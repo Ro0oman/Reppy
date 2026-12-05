@@ -133,7 +133,10 @@
     </div>
 
     <!-- Feed Tab -->
-    <SocialFeed v-if="activeTab === 'feed'" @viewProfile="$emit('viewProfile', $event)" />
+    <div v-if="activeTab === 'feed'" class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <SocialFeed class="min-w-0" @viewProfile="$emit('viewProfile', $event)" />
+      <FeedSidebar class="no-scrollbar hidden lg:sticky lg:top-4 lg:block lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" @viewProfile="$emit('viewProfile', $event)" />
+    </div>
 
     <!-- Battles Tab -->
     <PvpBattlesTab v-else-if="activeTab === 'battles'" />
@@ -318,6 +321,7 @@ import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import Leaderboard from '@/components/social/Leaderboard.vue';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import SocialFeed from '@/components/social/SocialFeed.vue';
+import FeedSidebar from '@/components/social/FeedSidebar.vue';
 import PvpBattlesTab from '@/components/social/PvpBattlesTab.vue';
 import AsyncChallengesTab from '@/components/social/AsyncChallengesTab.vue';
 import LivePresence from '@/components/ui/LivePresence.vue';

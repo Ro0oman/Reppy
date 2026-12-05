@@ -3,14 +3,41 @@ import { ref, watch } from 'vue';
 import { useAuthStore } from './auth';
 import axios from 'axios';
 
-// Las pieles de interfaz (Operative, Aurora, Vibe) se retiraron en nov 2026:
-// hay un tema único con modo claro/oscuro (tokens.css). users.ui_style
-// sigue en BD pero ya no se lee.
+// Estilos seleccionables (independientes de claro/oscuro): «grafito»
+// (grafito.css) es el de por defecto; «brasa» es la paleta de tokens.css.
+// Cualquier valor antiguo de users.ui_style (vibe, aurora…) cae en «grafito».
+export const UI_STYLES = ['grafito', 'brasa'];
 
 export const useThemeStore = defineStore('theme', () => {
   const authStore = useAuthStore();
   // Default to 'dark' if no preference is found
   const theme = ref((!import.meta.env.SSR && localStorage.getItem('reppy_theme')) || 'dark');
+
+  const storedStyle = !import.meta.env.SSR && localStorage.getItem('reppy_ui_style');
+  const uiStyle = ref(UI_STYLES.includes(storedStyle) ? storedStyle : 'grafito');
+
+  watch(uiStyle, (style) => {
+    if (import.meta.env.SSR) return;
+    document.documentElement.setAttribute('data-ui-style', style);
+    localStorage.setItem('reppy_ui_style', style);
+  }, { immediate: true });
+
+  // Al llegar el perfil (login u otro dispositivo), la BD manda.
+  watch(() => authStore.user?.ui_style, (dbStyle) => {
+    if (dbStyle) uiStyle.value = UI_STYLES.includes(dbStyle) ? dbStyle : 'grafito';
+  });
+
+  const setUiStyle = async (style) => {
+    if (!UI_STYLES.includes(style)) return;
+    uiStyle.value = style;
+    if (!authStore.isAuthenticated) return;
+    if (authStore.user) authStore.user.ui_style = style;
+    try {
+      await axios.patch('/api/users/profile', { ui_style: style });
+    } catch (error) {
+      console.error('Failed to sync ui_style to DB:', error);
+    }
+  };
 
   // Sync with DB if user theme changes (e.g., on login)
   watch(() => authStore.user?.theme, (newDbTheme) => {
@@ -77,6 +104,8 @@ export const useThemeStore = defineStore('theme', () => {
   return {
     theme,
     setTheme,
+    uiStyle,
+    setUiStyle,
     init
   };
 });

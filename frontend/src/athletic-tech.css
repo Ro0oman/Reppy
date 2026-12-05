@@ -12,12 +12,12 @@
   }
 
   html {
-    overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100dvw;
   }
 
   body {
-    @apply antialiased overflow-x-hidden font-sans;
+    @apply antialiased overflow-x-clip font-sans;
     max-width: 100dvw;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));

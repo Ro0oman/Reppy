@@ -4,13 +4,13 @@
       :id="'activity-' + activity.user_id + '-' + activity.date"
       class="social-card group relative flex flex-col transition-all duration-300"
       :class="[
-        activity.post_background_css ? 'has-custom-bg' : 'bg-surface/40 dark:bg-card/30',
-        highlighted ? 'ring-2 ring-primary-500/50 shadow-2xl shadow-primary-500/10' : 'border border-border/10',
+        activity.post_background_css ? 'has-custom-bg' : 'bg-surface',
+        highlighted ? 'ring-2 ring-primary-500/60' : 'border border-border',
         activity.has_crit ? 'is-critical' : ''
       ]"
     >
       <!-- Background Enhancement (Premium Effects) -->
-      <div v-if="activity.post_background_css" class="absolute inset-0 pointer-events-none overflow-hidden rounded-[1.5rem] z-0">
+      <div v-if="activity.post_background_css" class="absolute inset-0 pointer-events-none overflow-hidden rounded-[inherit] z-0">
         <div class="absolute inset-0 opacity-20" :class="activity.post_background_css">
           <!-- Matrix Rain Effect -->
           <template v-if="activity.post_background_css === 'post-bg-matrix'">
@@ -44,239 +44,146 @@
       </div>
 
       <!-- MAIN CONTENT AREA -->
-      <div class="relative z-10 p-4 md:p-5 flex flex-col gap-3">
-        
-        <!-- TOP ROW: Identity -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <div class="relative cursor-pointer" @click="$emit('viewProfile', activity.user_id)">
-              <AvatarFrame 
-                :src="activity.avatar_url" 
-                :border-css="activity.border_css" 
-                :size="40" 
-                class="ring-1 ring-border/20 shadow-sm"
-              />
-              <div class="absolute -bottom-2 -right-2 bg-primary-500 text-[11px] font-black text-white px-2 py-0.5 rounded-lg border-2 border-background shadow-xl z-20 flex items-center justify-center min-w-[24px]">
-                {{ activity.current_level }}
-              </div>
-            </div>
-            <div class="flex flex-col min-w-0">
-              <div class="flex items-center gap-1.5">
-                <h4 class="text-sm font-semibold text-foreground tracking-tight truncate">{{ activity.user_name }}</h4>
-                <Crown v-if="activity.global_rank === 1" class="w-3.5 h-3.5 text-amber-500" />
-                <span v-if="isDeveloper(activity.user_id)" class="text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">DEV</span>
-              </div>
-              <div class="flex items-center gap-1 text-[10px] font-medium text-muted/60">
-                {{ timeAgo }}
-              </div>
-            </div>
-          </div>
-          
-          <div class="flex items-center gap-2">
-            <button v-if="activity.user_id === authStore.user?.id" 
-                    @click="$emit('edit', activity)"
-                    class="text-[10px] font-black uppercase tracking-widest text-primary-500 bg-primary-500/10 hover:bg-primary-500/20 transition-all flex items-center gap-2 px-3 py-1.5 rounded-xl border border-primary-500/20 shadow-sm">
-              <Pencil class="w-3.5 h-3.5" />
-              <span>{{ i18n.t('ui_edit') || 'EDITAR' }}</span>
-            </button>
-            <button @click="showDetails = !showDetails" class="text-xs font-black uppercase tracking-widest text-muted/40 hover:text-primary-500 transition-colors flex items-center gap-1">
-              {{ showDetails ? i18n.t('ui_hide_build') || 'Ocultar build' : i18n.t('ui_show_build') || 'Ver build' }}
-              <ChevronRight class="w-3 h-3 transition-transform" :class="showDetails ? 'rotate-90' : ''" />
-            </button>
-          </div>
+      <div class="relative z-10 p-4 sm:p-6 flex flex-col">
+
+        <!-- Quién y cuándo -->
+        <div class="flex items-center justify-between gap-3">
+          <button type="button" class="flex min-w-0 items-center gap-4 text-left" @click="$emit('viewProfile', activity.user_id)">
+            <AvatarFrame :src="activity.avatar_url" :border-css="activity.border_css" :size="68" />
+            <span class="flex min-w-0 flex-col">
+              <span class="flex items-center gap-1.5">
+                <span class="truncate text-xl font-bold leading-tight text-foreground sm:text-2xl">{{ activity.user_name }}</span>
+                <Crown v-if="activity.global_rank === 1" class="h-3.5 w-3.5 shrink-0" style="color: var(--os-gold)" />
+                <span v-if="isDeveloper(activity.user_id)" class="rounded border border-border px-1 text-[10px] font-semibold text-muted">DEV</span>
+              </span>
+              <span v-if="activity.title_name" class="truncate text-sm font-semibold" style="color: var(--os-gold)">{{ activity.title_name }}</span>
+              <span class="text-xs text-muted">
+                {{ whenLabel }} · Nv. {{ activity.current_level }}<template v-if="activity.real_streak > 1"> · {{ streakLabel }}</template>
+              </span>
+            </span>
+          </button>
+          <button v-if="activity.user_id === authStore.user?.id" type="button"
+                  class="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
+                  :aria-label="i18n.t('ui_edit')" :title="i18n.t('ui_edit')"
+                  @click="$emit('edit', activity)">
+            <Pencil class="h-4 w-4" />
+          </button>
         </div>
 
-        <div v-if="activity.title || activity.description" class="mt-1 space-y-1">
-          <h3 v-if="activity.title" class="text-base md:text-lg font-bold text-foreground tracking-tight leading-snug break-words">
-            {{ activity.title }}
-          </h3>
-          <p v-if="activity.description" class="text-xs text-foreground/80 leading-relaxed font-medium">
-            {{ activity.description }}
+        <div v-if="activity.title || activity.description" class="mt-4 space-y-1">
+          <h3 v-if="activity.title" class="break-words text-lg font-semibold leading-snug text-foreground">{{ activity.title }}</h3>
+          <p v-if="activity.description" class="text-sm leading-relaxed text-foreground/80">{{ activity.description }}</p>
+        </div>
+
+        <!-- Cifras de la sesión -->
+        <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-b border-border pb-4">
+          <div v-for="stat in sessionStats" :key="stat.key">
+            <dt class="text-xs text-muted">{{ stat.label }}</dt>
+            <dd class="mt-0.5 flex items-center gap-1 text-base font-semibold tabular-nums" :class="stat.accent ? 'text-primary-500' : 'text-foreground'">
+              <Trophy v-if="stat.key === 'records'" class="h-4 w-4" style="color: var(--os-gold)" />
+              {{ stat.value }}
+            </dd>
+          </div>
+        </dl>
+
+        <!-- Ejercicios -->
+        <ul class="mt-2">
+          <li v-for="ex in visibleExercises" :key="ex.exercise_type" class="flex items-center gap-3 py-2">
+            <ExerciseSigil :exercise="ex" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm text-foreground">
+                <span class="font-semibold tabular-nums">{{ exerciseAmount(ex) }}</span>
+                {{ exerciseLabel(ex) }}
+              </p>
+              <p v-if="Number(ex.added_weight) > 0 || ex.active_multiplier > 1 || showDetails" class="text-xs text-muted tabular-nums">
+                <span v-if="Number(ex.added_weight) > 0">{{ i18n.t('feed_ballast', { kg: formatNumber(ex.added_weight) }) }}</span>
+                <span v-if="ex.active_multiplier > 1" class="ml-2 text-primary-500">x{{ ex.active_multiplier }}</span>
+                <span v-if="showDetails" class="ml-2">{{ formatNumber(ex.boss_damage || 0) }} {{ i18n.t('ui_dmg') }} · +{{ Math.ceil(exerciseEffectiveCount(ex) / 5) }} {{ getAttributeName(ex.exercise_type) }}</span>
+              </p>
+            </div>
+            <Trophy v-if="ex.is_pr" class="h-4 w-4 shrink-0" style="color: var(--os-gold)" :aria-label="i18n.t('feed_record_badge')" />
+          </li>
+        </ul>
+        <div class="flex items-center justify-between gap-3">
+          <button v-if="exerciseList.length > 3" type="button" class="py-1 text-sm text-muted hover:text-foreground" @click="showAllExercises = !showAllExercises">
+            {{ showAllExercises ? i18n.t('feed_less_exercises') : i18n.t('feed_more_exercises', { count: exerciseList.length - 3 }) }}
+          </button>
+          <button type="button" class="ml-auto flex items-center gap-1 py-1 text-sm text-muted hover:text-foreground" :aria-expanded="showDetails" @click="showDetails = !showDetails">
+            {{ i18n.t('feed_details') }}
+            <ChevronRight class="h-3.5 w-3.5 transition-transform" :class="showDetails ? 'rotate-90' : ''" />
+          </button>
+        </div>
+
+        <!-- Detalles: músculos, rangos, rival y equipo -->
+        <div v-if="showDetails" class="mt-3 space-y-5 border-t border-border pt-4">
+          <BodyMuscleMap v-if="hasMuscleData" :activation="muscleActivation" />
+
+          <div v-if="rankingBadges.length || xpGains.length" class="flex flex-wrap gap-2">
+            <span v-for="badge in rankingBadges" :key="badge.text" class="detail-chip">
+              <component :is="badge.icon" class="h-3 w-3" /> {{ badge.text }}
+            </span>
+            <span v-for="xp in xpGains" :key="xp.stat" class="detail-chip">+{{ xp.amount }} {{ i18n.t('ui_xp') }} {{ xp.stat }}</span>
+          </div>
+
+          <p v-if="activity.next_rank_rival" class="flex items-center gap-2 text-xs text-muted">
+            <Swords class="h-3.5 w-3.5 shrink-0" />
+            {{ i18n.t('ui_objective') }}: {{ i18n.t('ui_surpassing_rival', { name: activity.next_rank_rival.name, reps: activity.next_rank_rival.reps_diff }) }}
           </p>
-        </div>
 
-        <!-- HIGHLIGHT ROW: Reps & DMG -->
-        <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 py-1">
-          <div class="flex items-baseline gap-1.5">
-            <Flame class="w-5 h-5 self-center text-primary-500" />
-            <span class="text-3xl font-bold text-foreground tracking-tight tabular-nums">{{ activity.total_reps_today }}</span>
-            <span class="text-[10px] font-bold text-muted uppercase tracking-wide">{{ i18n.t('ui_reps') }}</span>
-          </div>
-          <div v-if="activity.total_damage_today" class="flex items-baseline gap-1.5">
-            <Zap class="w-4 h-4 self-center text-primary-500" />
-            <span class="text-lg font-black text-primary-500 tracking-tight tabular-nums">{{ animatedDamage }}</span>
-            <span class="text-xs font-bold text-primary-500/60 uppercase tracking-wide">{{ i18n.t('ui_dmg') }}</span>
-          </div>
-        </div>
-
-        <!-- BADGES & PROGRESS -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div v-if="activity.is_personal_best" class="flex items-center gap-1 px-2 py-1 bg-amber-500/10 text-amber-500 rounded-lg border border-amber-500/20 text-[10px] font-semibold">
-            <Trophy class="w-2.5 h-2.5" /> {{ i18n.t('ui_pb') }}
-          </div>
-          <div v-if="activity.real_streak > 1" class="flex items-center gap-1 px-2 py-1 bg-emerald-500/10 text-emerald-500 rounded-lg border border-emerald-500/20 text-[10px] font-semibold">
-            <Flame class="w-2.5 h-2.5" /> {{ streakLabel }}
-          </div>
-          
-          <!-- RANKING BADGES -->
-          <div v-for="badge in visibleRankingBadges" :key="badge.text" 
-               class="flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold transition-all hover:scale-105"
-               :class="badge.class">
-            <component :is="badge.icon" class="w-2.5 h-2.5" />
-            {{ badge.text }}
-          </div>
-          <button v-if="hiddenRankingBadges.length"
-                  @click="showExtraBadges = !showExtraBadges"
-                  class="flex items-center gap-1 px-2 py-1 rounded-lg border border-border/20 bg-foreground/[0.03] text-[10px] font-semibold text-muted/70 hover:text-foreground hover:bg-foreground/[0.06] transition-all">
-            {{ showExtraBadges ? 'Ver menos' : '+' + hiddenRankingBadges.length }}
-            <ChevronRight class="w-2.5 h-2.5 transition-transform" :class="showExtraBadges ? '-rotate-90' : 'rotate-90'" />
-          </button>
-          <!-- XP GAINS -->
-          <div v-for="xp in xpGains" :key="xp.stat" 
-               class="flex items-center gap-1 px-2 py-1 bg-primary-500/5 text-primary-500/80 rounded-lg border border-primary-500/10 text-[10px] font-semibold">
-            +{{ xp.amount }} {{ i18n.t('ui_xp') || 'XP' }} {{ xp.stat }}
-          </div>
-        </div>
-        
-        <!-- Rivalry context -->
-        <div v-if="activity.next_rank_rival" class="mt-1 flex items-center gap-2 text-[10px] text-muted font-bold italic">
-           <Swords class="w-3 h-3 text-amber-500" />
-           <span>{{ i18n.t('ui_objective') }}: {{ i18n.t('ui_surpassing_rival', { name: activity.next_rank_rival.name, reps: activity.next_rank_rival.reps_diff }) }}</span>
-        </div>
-
-        <!-- EXPANDED SECTION -->
-        <div v-if="showDetails" class="mt-3 pt-3 border-t border-border/10 space-y-5 animate-in slide-in-from-top-2 duration-300">
-          <!-- Detailed Exercises Breakdown -->
-          <div class="space-y-4">
-             <div class="flex items-center justify-between">
-                <h4 class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em] mb-4 flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-primary-500 animate-pulse"></span>
-                  {{ i18n.t('ui_detailed_ops') }}
-                </h4>
-             </div>
-
-             <div v-if="activity.surpassing_rival_name" class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-between group-hover:bg-amber-500/20 transition-all duration-500">
-              <div class="flex items-center gap-3">
-                <Trophy class="w-5 h-5" />
-                <p class="text-xs font-black uppercase tracking-widest italic">
-                  {{ i18n.t('ui_surpassing_rival', { name: props.activity.surpassing_rival_name, reps: props.activity.surpassing_rival_reps }) }}
-                </p>
-              </div>
-              <div class="text-xs font-black tracking-[0.2em] uppercase opacity-50">{{ i18n.t('ui_objective') }}</div>
-            </div>
-
-             <div class="space-y-4">
-                <div v-for="ex in activity.exercises" :key="ex.exercise_type" 
-                     class="grid grid-cols-2 gap-4 py-2 border-b border-border/5 last:border-0">
-                    <div class="flex flex-col gap-1">
-                       <span class="text-[10px] font-black uppercase tracking-wider text-foreground">
-                         {{ exerciseLabel(ex) }}
-                       </span>
-                       <span class="text-xs font-bold" :class="dominantStatColor(getAttributeName(ex.exercise_type).toLowerCase())">
-                          +{{ Math.ceil(exerciseEffectiveCount(ex) / 5) }} {{ getAttributeName(ex.exercise_type) }} {{ i18n.t('ui_xp') || 'XP' }}
-                       </span>
-                       <div v-if="ex.active_multiplier > 1" class="text-[10px] font-black text-amber-500 flex items-center gap-1">
-                          <Zap class="w-2.5 h-2.5" /> {{ i18n.t('ui_mult') || 'Multiplicador' }} x{{ ex.active_multiplier }}
-                       </div>
-                    </div>
-                    <div class="flex flex-col items-end justify-center">
-                       <span class="text-xl font-black italic text-foreground tracking-tighter">
-                         {{ ex.count }}{{ ex.unit === 'seconds' ? 's' : '' }}
-                         <span v-if="ex.unit !== 'seconds'" class="text-[10px] text-muted not-italic uppercase tracking-widest ml-1">{{ i18n.t('ui_reps') }}</span>
-                       </span>
-                       <span class="text-[10px] font-black text-primary-500 tracking-tight">{{ ex.boss_damage }} {{ i18n.t('ui_dmg') }}</span>
-                    </div>
-                </div>
-             </div>
-          </div>
-
-          <!-- MUSCLE MAP -->
-          <div v-if="hasMuscleData" class="space-y-2">
-             <p class="text-[10px] font-black text-muted/40 uppercase tracking-[0.3em]">{{ i18n.locale === 'es' ? 'Músculos trabajados' : 'Worked muscles' }}</p>
-             <div class="rounded-2xl border border-border/10 bg-foreground/[0.02] p-3">
-                <BodyMuscleMap :activation="muscleActivation" />
-             </div>
-          </div>
-
-          <!-- LOADOUT -->
           <div class="space-y-2">
-             <p class="text-[10px] font-black text-muted/40 uppercase tracking-[0.3em]">{{ i18n.t('ui_loadout_active') }}</p>
-             <div class="flex flex-wrap gap-2">
-                <div v-for="(item, slot) in activity.equipment" :key="slot" 
-                     @click="item?.name ? openItemDetails(item) : null"
-                     class="w-10 h-10 flex items-center justify-center rounded-lg bg-tactical border-2 relative group/item cursor-pointer"
-                     :class="item?.name ? getRarityClass(item.rarity, 'border') : 'border-dashed border-border/10 opacity-20'">
-                   <component :is="getSlotIcon(slot)" class="w-5 h-5" :class="item?.name ? getRarityClass(item.rarity) : ''" />
-                   <div v-if="item?.name" class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-primary-500 shadow-sm ring-2 ring-background"></div>
-                </div>
-             </div>
-          </div>
-        </div>
-
-        <!-- ACTION BAR -->
-        <div class="mt-2 pt-3 border-t border-border/10 flex flex-col gap-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
-              <button @click="toggleLike" 
-                      class="flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl transition-all hover:bg-foreground/5"
-                      :class="activity.user_has_liked ? 'text-amber-500' : 'text-muted/60'">
-                <BicepsFlexed class="w-4 h-4" :class="{ 'fill-current': activity.user_has_liked }" />
-                <span class="text-[10px] font-black tabular-nums">{{ activity.like_count }}</span>
-              </button>
-              <button @click="showComments = !showComments" 
-                      class="flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl transition-all hover:bg-foreground/5 text-muted/60">
-                <MessageSquare class="w-4 h-4" />
-                <span class="text-[10px] font-black tabular-nums">{{ activity.comment_count }}</span>
-              </button>
-              <button @click="challengeUser" class="flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl transition-all hover:bg-foreground/5 text-muted/60 hover:text-amber-500">
-                <Swords class="w-4 h-4" />
-                <span class="text-[10px] font-semibold">{{ i18n.t('ui_challenge') || 'Retar' }}</span>
-              </button>
-              <button @click="sharePost" class="flex-shrink-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl transition-all hover:bg-foreground/5 text-muted/60 hover:text-blue-500">
-                <Share2 class="w-4 h-4" />
-                <span class="text-[10px] font-semibold">{{ i18n.t('ui_share') || 'Compartir' }}</span>
-              </button>
-            </div>
-
-            <button @click="$emit('viewProfile', activity.user_id)" class="shrink-0 p-2 text-muted/30 hover:text-foreground transition-colors">
-              <Scan class="w-4 h-4" />
-            </button>
-          </div>
-
-          <!-- COMMENT PREVIEW -->
-          <div v-if="!showComments && activity.comment_count > 0 && latestComment" class="px-2 py-1.5 bg-foreground/[0.02] rounded-lg border border-border/5 flex gap-2 items-center">
-             <AvatarFrame :src="latestComment.avatar_url" :size="18" class="shrink-0" />
-             <p class="text-[10px] truncate flex-1">
-               <span class="font-bold text-primary-500">{{ latestComment.user_name }}:</span> 
-               <span class="text-muted ml-1">{{ latestComment.content }}</span>
-             </p>
-          </div>
-        </div>
-
-        <!-- FULL COMMENTS (Collapsible) -->
-        <div v-if="showComments" class="mt-1 space-y-4 animate-in slide-in-from-top-2">
-          <div v-if="authStore.isAuthenticated" class="flex gap-2">
-            <input 
-              v-model="commentText" @keyup.enter="submitComment" :placeholder="i18n.t('ui_comment_placeholder') || 'Comentar...'" 
-              class="flex-1 bg-foreground/5 border-none rounded-xl px-3 py-2 text-xs outline-none focus:ring-1 ring-primary-500/20"
-            />
-            <button @click="submitComment" class="text-[10px] font-black uppercase text-primary-500 disabled:opacity-30" :disabled="!commentText.trim() || submittingComment">
-              <span v-if="submittingComment" class="w-3 h-3 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mr-2"></span>
-              {{ i18n.t('ui_submit') || 'Ok' }}
-            </button>
-          </div>
-          <button v-else @click="promptLogin" class="w-full py-3 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-500 text-[10px] font-black uppercase tracking-widest">
-            {{ i18n.t('login') || 'Login' }}
-          </button>
-          <div class="space-y-3 max-h-40 overflow-y-auto custom-scrollbar">
-              <div v-for="comment in comments" :key="comment.id" class="flex gap-2 items-start">
-                  <AvatarFrame :src="comment.avatar_url" :size="24" class="shrink-0" />
-                  <div class="flex-1 min-w-0">
-                      <p class="text-[10px] font-bold text-primary-500">{{ comment.user_name }}</p>
-                      <p class="text-[11px] text-foreground/80 leading-snug">{{ comment.content }}</p>
-                  </div>
+            <p class="text-xs text-muted">{{ i18n.t('ui_loadout_active') }}</p>
+            <div class="flex flex-wrap gap-2">
+              <div v-for="(item, slot) in activity.equipment" :key="slot"
+                   class="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border bg-tactical"
+                   :class="item?.name ? getRarityClass(item.rarity, 'border') : 'border-dashed border-border opacity-30'"
+                   :title="item?.name"
+                   @click="item?.name ? openItemDetails(item) : null">
+                <component :is="getSlotIcon(slot)" class="h-5 w-5" :class="item?.name ? getRarityClass(item.rarity) : ''" />
               </div>
+            </div>
           </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="mt-3 flex items-center gap-1 border-t border-border pt-3">
+          <button type="button" class="action-btn" :class="activity.user_has_liked ? '!text-primary-500' : ''" :aria-pressed="!!activity.user_has_liked" @click="toggleLike">
+            <BicepsFlexed class="h-5 w-5" :class="{ 'fill-current': activity.user_has_liked }" />
+            <span class="tabular-nums">{{ activity.like_count }}</span>
+          </button>
+          <button type="button" class="action-btn" :aria-expanded="showComments" @click="showComments = !showComments">
+            <MessageSquare class="h-5 w-5" />
+            <span class="tabular-nums">{{ activity.comment_count }}</span>
+          </button>
+          <button type="button" class="action-btn" :aria-label="i18n.t('ui_share')" :title="i18n.t('ui_share')" @click="sharePost">
+            <Share2 class="h-5 w-5" />
+          </button>
+          <button v-if="activity.user_id !== authStore.user?.id" type="button" class="action-btn ml-auto" @click="challengeUser">
+            <Swords class="h-5 w-5" />
+            <span>{{ i18n.t('ui_challenge') }}</span>
+          </button>
+        </div>
+
+        <!-- Comentarios -->
+        <div v-if="showComments && comments.length" class="custom-scrollbar mt-2 max-h-48 space-y-3 overflow-y-auto">
+          <div v-for="comment in comments" :key="comment.id" class="flex items-start gap-2">
+            <AvatarFrame :src="comment.avatar_url" :size="24" class="shrink-0" />
+            <p class="min-w-0 flex-1 text-sm leading-snug text-foreground/90">
+              <span class="mr-1 font-semibold text-foreground">{{ comment.user_name }}</span>{{ comment.content }}
+            </p>
+          </div>
+        </div>
+        <p v-else-if="latestComment" class="mt-2 truncate text-sm text-muted">
+          <span class="mr-1 font-semibold text-foreground">{{ latestComment.user_name }}</span>{{ latestComment.content }}
+        </p>
+
+        <div v-if="authStore.isAuthenticated" class="mt-3 flex items-center gap-3">
+          <AvatarFrame :src="authStore.user?.avatar_url" :size="32" class="shrink-0" />
+          <input v-model="commentText" :placeholder="i18n.t('ui_comment_placeholder')" :aria-label="i18n.t('ui_comment_placeholder')"
+                 class="h-10 min-w-0 flex-1 rounded-md border border-border bg-foreground/[0.04] px-3 text-sm text-foreground outline-none focus:border-primary-500/60"
+                 @keyup.enter="submitComment" />
+          <button type="button" class="shrink-0 text-sm font-semibold text-primary-500 disabled:text-muted disabled:opacity-60" :disabled="!commentText.trim() || submittingComment" @click="submitComment">
+            {{ i18n.t('feed_publish') }}
+          </button>
         </div>
       </div>
     </div>
@@ -390,13 +297,10 @@ import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import { 
-    BicepsFlexed, MessageSquare, Share2, 
-    Swords, ChevronRight, Trophy, Zap, 
-    Flame, TrendingUp, Dumbbell, 
-    ArrowBigUp, Crown, Scan, 
-    Shield, Sword, Footprints,
-    CircleDot, Ghost, Gem, Hammer,
-    Medal, Award, Pencil, X, FlaskConical, Sparkles,
+    BicepsFlexed, MessageSquare, Share2,
+    Swords, ChevronRight, Trophy,
+    Crown, Scan, Shield, Sword, Footprints,
+    Medal, Pencil, X, FlaskConical, Sparkles,
     Package
 } from 'lucide-vue-next';
 import axios from 'axios';
@@ -406,6 +310,7 @@ import ItemIcon from '@/components/ui/ItemIcon.vue';
 import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
 import ChestIcon from '@/components/ui/ChestIcon.vue';
 import BodyMuscleMap from '@/components/training/BodyMuscleMap.vue';
+import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import { isDeveloper } from '@/utils/developers';
 import { aggregateMuscleActivation } from '@/utils/muscleMap';
 import { buildMuscleShareImage } from '@/composables/useMuscleShare';
@@ -435,10 +340,9 @@ const showComments = ref(false);
 const commentText = ref('');
 const comments = ref([]);
 const loadingComments = ref(false);
-const animatedDamage = ref(0);
 const feedbacks = ref([]);
 const showDetails = ref(false);
-const showExtraBadges = ref(false);
+const showAllExercises = ref(false);
 const showItemModal = ref(false);
 const selectedItem = ref(null);
 const loadingItem = ref(false);
@@ -488,30 +392,42 @@ const openItemDetails = async (item) => {
 
 const getRarityLabel = (rarity) => rarityLabelUtil(rarity);
 
-const timeAgo = computed(() => {
-    try {
-        const date = props.activity.created_at ? new Date(props.activity.created_at) : new Date(props.activity.date);
-        return compactTimeAgo(date);
-    } catch (e) { return ''; }
+const whenLabel = computed(() => {
+    const date = new Date(props.activity.created_at || props.activity.date);
+    if (Number.isNaN(date.getTime())) return '';
+    const locale = i18n.locale === 'es' ? 'es-ES' : 'en-GB';
+    const time = date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+    const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / 86400000);
+    if (days === 0) return i18n.t('feed_today_at', { time });
+    if (days === 1) return i18n.t('feed_yesterday_at', { time });
+    return date.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 });
 
-const compactTimeAgo = (date) => {
-    const diffMs = Date.now() - date.getTime();
-    const seconds = Math.max(0, Math.floor(diffMs / 1000));
-    const units = [
-        { limit: 60, value: 1, es: 's', en: 's' },
-        { limit: 3600, value: 60, es: 'min', en: 'm' },
-        { limit: 86400, value: 3600, es: 'h', en: 'h' },
-        { limit: 604800, value: 86400, es: 'd', en: 'd' },
-        { limit: 2629800, value: 604800, es: 'sem', en: 'w' },
-        { limit: 31557600, value: 2629800, es: 'mes', en: 'mo' },
-        { limit: Infinity, value: 31557600, es: 'a', en: 'y' }
-    ];
-    const unit = units.find(u => seconds < u.limit);
-    const amount = Math.max(1, Math.floor(seconds / unit.value));
-    const suffix = i18n.locale === 'es' ? unit.es : unit.en;
-    return i18n.locale === 'es' ? `hace ${amount} ${suffix}` : `${amount}${suffix} ago`;
+const formatNumber = (n) => Number(n || 0).toLocaleString(i18n.locale === 'es' ? 'es-ES' : 'en-GB', { maximumFractionDigits: 1 });
+
+const exerciseList = computed(() => props.activity.exercises || []);
+const visibleExercises = computed(() => showAllExercises.value || showDetails.value ? exerciseList.value : exerciseList.value.slice(0, 3));
+
+const exerciseAmount = (ex) => ex.unit === 'seconds' ? `${formatNumber(ex.count)} s` : `${formatNumber(ex.count)} ${i18n.t('ui_reps').toLowerCase()} ·`;
+
+const formatDuration = (seconds) => {
+    const minutes = Math.max(1, Math.round(seconds / 60));
+    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 };
+
+const sessionStats = computed(() => {
+    const a = props.activity;
+    const volume = exerciseList.value.reduce((sum, ex) => sum + (ex.unit === 'seconds' ? 0 : Number(ex.count || 0) * Number(ex.added_weight || 0)), 0);
+    const records = exerciseList.value.filter(ex => ex.is_pr).length;
+    return [
+        a.duration_seconds && { key: 'duration', label: i18n.t('feed_duration'), value: formatDuration(a.duration_seconds) },
+        { key: 'reps', label: i18n.t('session_reps'), value: formatNumber(a.total_reps_today) },
+        volume > 0 && { key: 'volume', label: i18n.t('feed_volume'), value: `${formatNumber(Math.round(volume))} kg` },
+        Number(a.total_damage_today) > 0 && { key: 'damage', label: i18n.t('ui_dmg'), value: formatNumber(a.total_damage_today), accent: true },
+        records > 0 && { key: 'records', label: i18n.t('feed_records'), value: records },
+    ].filter(Boolean);
+});
 
 const sharePost = async () => {
   const text = i18n.locale === 'es'
@@ -615,15 +531,6 @@ const rankingBadges = computed(() => {
     return badges;
 });
 
-const visibleRankingBadges = computed(() => {
-    if (showExtraBadges.value) return rankingBadges.value;
-    return rankingBadges.value.slice(0, 1);
-});
-
-const hiddenRankingBadges = computed(() => {
-    return rankingBadges.value.slice(1);
-});
-
 const streakLabel = computed(() => {
     const days = Number(props.activity.real_streak) || 0;
     const label = i18n.locale === 'es' ? 'dias de racha' : 'day streak';
@@ -634,15 +541,6 @@ const latestComment = computed(() => {
     if (comments.value.length > 0) return comments.value[0];
     return null;
 });
-
-const dominantStatColor = (stat) => {
-    switch(stat) {
-        case 'str': return 'text-red-500';
-        case 'end': return 'text-blue-500';
-        case 'agi': return 'text-emerald-500';
-        default: return 'text-primary-500';
-    }
-};
 
 // Human-readable exercise name. Never leak a raw `hevy_<templateId>` slug from
 // unmapped Hevy imports (issue #294) — show a generic label instead.
@@ -668,14 +566,6 @@ const exerciseEffectiveCount = (exercise) => {
     return exercise?.unit === 'seconds' ? Math.max(0, Math.round(count / 10)) : count;
 };
 
-const getExerciseIcon = (type) => {
-    const t = type.toLowerCase();
-    if (['pullups', 'weighted_pullups', 'chinups', 'muscleups'].includes(t)) return ArrowBigUp;
-    if (['pushups', 'squats', 'lunges'].includes(t)) return Shield;
-    if (['dips', 'handstand', 'legraises'].includes(t)) return Footprints;
-    return Dumbbell;
-};
-
 const getSlotIcon = (slot) => {
     switch(slot) {
         case 'head': return Crown;
@@ -690,16 +580,6 @@ const getSlotIcon = (slot) => {
 // especiales del feed se pintaban con el estilo de común.
 const getRarityClass = (rarity, part = 'text') =>
     part === 'border' ? rarityBorderClass(rarity) : rarityCssClass(rarity);
-
-const hasActiveBuffs = (exercises) => {
-    if (!exercises) return false;
-    return exercises.some(ex => ex.active_multiplier > 1) || props.activity.has_crit;
-};
-
-const getMaxMultiplier = (exercises) => {
-    if (!exercises) return 1;
-    return Math.max(...exercises.map(ex => ex.active_multiplier || 1));
-};
 
 const addFeedback = (text, type = 'xp') => {
   const id = Date.now();
@@ -778,26 +658,38 @@ watch(showComments, (val) => {
     if (val && comments.value.length === 0) fetchComments();
 });
 
+// Vista previa del último comentario (solo si hay alguno)
 onMounted(() => {
-    const endDamage = Number(props.activity.total_damage_today) || 0;
-    const duration = 1000;
-    const startTime = Date.now();
-    const run = () => {
-        const progress = Math.min((Date.now() - startTime) / duration, 1);
-        const ease = 1 - Math.pow(1 - progress, 4);
-        animatedDamage.value = Math.floor(endDamage * ease);
-        if (progress < 1) requestAnimationFrame(run);
-    };
-    if (endDamage > 0) requestAnimationFrame(run);
-    
-    // Auto-fetch latest comment preview
-    fetchComments();
+    if (Number(props.activity.comment_count) > 0) fetchComments();
 });
 </script>
 
 <style scoped>
+.action-btn {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--os-radius);
+  padding: 0 0.7rem;
+  font-size: 0.875rem;
+  color: hsl(var(--muted));
+}
+.action-btn:hover { background: hsla(var(--foreground) / 0.05); color: hsl(var(--foreground)); }
+
+.detail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: var(--os-radius);
+  border: 1px solid var(--os-line-strong);
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  color: hsl(var(--muted));
+}
+
 .social-card {
-  border-radius: 1.5rem;
+  border-radius: var(--os-radius-card);
   overflow: hidden;
   position: relative;
 }

@@ -54,7 +54,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
   try {
     // Try to find the user. If they have a 'user_' prefix or not, we want to be robust.
     let userResult = await query(`
-        SELECT u.id, u.name, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
+        SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
                u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
                u.current_level, u.level_chests_claimed, u.level_chests,
                u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
@@ -85,7 +85,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       const altId = rawId.startsWith('user_') ? rawId.replace('user_', '') : `user_${rawId}`;
       console.log(`[PROFILE_API] Not found with ${rawId}, trying ${altId}`);
       userResult = await query(`
-        SELECT u.id, u.name, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
+        SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
                u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
                u.current_level, u.level_chests_claimed, u.level_chests,
                u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
@@ -137,7 +137,9 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       hasNewInventoryRes,
       favResult,
       breakdownRes,
-      purchasedBundles
+      purchasedBundles,
+      socialRes,
+      durationRes
     ] = await Promise.all([
       query(
         `SELECT TO_CHAR(date, 'YYYY-MM-DD') AS date, exercise_type, SUM(count)::int as count FROM reps
@@ -171,7 +173,25 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
         SELECT i.bundle_items FROM user_items ui
         JOIN items i ON ui.item_id = i.id
         WHERE ui.user_id = $1 AND i.type = 'bundle' AND i.bundle_items IS NOT NULL
-      `, [userId])
+      `, [userId]),
+      query(
+        `SELECT
+           (SELECT COUNT(DISTINCT date) FROM reps WHERE user_id = $1)::int AS workouts,
+           (SELECT COUNT(*) FROM friendships WHERE user_id_2 = $1 AND status = 'accepted')::int AS followers,
+           (SELECT COUNT(*) FROM friendships WHERE user_id_1 = $1 AND status = 'accepted')::int AS following`,
+        [userId]
+      ),
+      // Minutos por día: solo las sesiones guiadas guardan duración.
+      query(
+        `SELECT TO_CHAR(completed_at::date, 'YYYY-MM-DD') AS date,
+                ROUND(SUM(EXTRACT(EPOCH FROM (completed_at - started_at))) / 60)::int AS minutes
+           FROM workout_sessions
+          WHERE user_id = $1 AND status = 'completed'
+            AND completed_at - started_at < INTERVAL '6 hours'
+            AND completed_at > CURRENT_DATE - 120
+          GROUP BY 1`,
+        [userId]
+      )
     ]);
 
     const totalReps = parseInt(totalRes.rows[0]?.total || 0);
@@ -234,6 +254,8 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     res.json({
       user: finalUser,
       heatmap: heatmapResult.rows || [],
+      social: socialRes.rows[0],
+      durations: durationRes.rows,
       stats: { 
         totalReps: finalUser.total_reps, 
         streak: finalUser.streak, 

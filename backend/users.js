@@ -16,6 +16,20 @@ const toSafeUser = (row) => {
   return safe;
 };
 
+// Solo http(s): el enlace se pinta como <a href> en el perfil público.
+// Devuelve null si viene vacío y false si no es válido.
+const normalizeProfileLink = (raw) => {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
+    if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) return false;
+    return url.href.length <= 255 ? url.href : false;
+  } catch {
+    return false;
+  }
+};
+
 // Get current user profile
 router.get('/me', authenticate, async (req, res) => {
   try {
@@ -67,9 +81,35 @@ router.get('/me', authenticate, async (req, res) => {
   }
 });
 
+// Portada del perfil. `banner: null` la quita.
+router.post('/banner', authenticate, async (req, res) => {
+  const { banner } = req.body || {};
+  let value = null;
+  if (banner !== null) {
+    if (typeof banner !== 'string' || !banner.startsWith('data:image/')) {
+      return res.status(400).json({ message: 'Formato de imagen no válido' });
+    }
+    try {
+      const buffer = Buffer.from(banner.split(';base64,').pop(), 'base64');
+      const optimized = await sharp(buffer).resize(1200, 360, { fit: 'cover' }).webp({ quality: 70 }).toBuffer();
+      value = `data:image/webp;base64,${optimized.toString('base64')}`;
+    } catch (error) {
+      console.error('Banner processing failed:', error);
+      return res.status(400).json({ message: 'No se pudo procesar la imagen' });
+    }
+  }
+  try {
+    await query('UPDATE users SET banner_url = $1 WHERE id = $2', [value, req.user.id]);
+    res.json({ banner_url: value });
+  } catch (error) {
+    console.error('Error updating banner:', error);
+    res.status(500).json({ message: 'Error al guardar la portada' });
+  }
+});
+
 // Update user profile
 router.patch('/profile', authenticate, async (req, res) => {
-  const { is_private, name, daily_goal, body_weight, theme, ui_style } = req.body;
+  const { is_private, name, daily_goal, body_weight, theme, ui_style, bio, profile_link } = req.body;
   
   try {
     // Dynamically build the update query
@@ -97,9 +137,20 @@ router.patch('/profile', authenticate, async (req, res) => {
       updateFields.push(`theme = $${i++}`);
       params.push(theme);
     }
-    if (ui_style && ['operative', 'aurora', 'vibe', 'classic'].includes(ui_style)) {
+    if (ui_style && ['brasa', 'grafito', 'operative', 'aurora', 'vibe', 'classic'].includes(ui_style)) {
       updateFields.push(`ui_style = $${i++}`);
       params.push(ui_style);
+    }
+
+    if (bio !== undefined) {
+      updateFields.push(`bio = $${i++}`);
+      params.push(String(bio || '').trim().slice(0, 200) || null);
+    }
+    if (profile_link !== undefined) {
+      const link = normalizeProfileLink(profile_link);
+      if (link === false) return res.status(400).json({ message: 'El enlace debe ser una dirección web válida' });
+      updateFields.push(`profile_link = $${i++}`);
+      params.push(link);
     }
 
     if (updateFields.length === 0) return res.json({ message: 'No changes provided' });

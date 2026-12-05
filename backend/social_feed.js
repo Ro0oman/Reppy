@@ -332,6 +332,8 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
   try {
     let whereClause = 'WHERE u.is_private = false';
     let params = [userId, offset];
+    // `?user=<id>`: solo los entrenos de esa persona (perfil). Los privados solo los ve su dueño.
+    const profileUser = typeof req.query.user === 'string' && req.query.user ? req.query.user : null;
 
     if (filter === 'following' && userId) {
       whereClause = `
@@ -346,6 +348,12 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
           )
       `;
     }
+
+    if (profileUser) {
+      whereClause = 'WHERE (u.is_private = false OR u.id = $1) AND u.id = $3';
+      params.push(profileUser);
+    }
+    const othersFilter = profileUser ? 'AND false' : '';
 
     const feedRes = await query(`
       WITH feed_keys AS MATERIALIZED (
@@ -363,7 +371,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
         FROM pvp_fights f
         JOIN users u1 ON f.challenger_id = u1.id
         JOIN users u2 ON f.challenged_id = u2.id
-        WHERE f.status != 'pending' AND u1.is_private = false AND u2.is_private = false
+        WHERE f.status != 'pending' AND u1.is_private = false AND u2.is_private = false ${othersFilter}
 
         UNION ALL
         SELECT 'challenge'::text, ac.challenger_id,
@@ -372,12 +380,12 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
         FROM async_challenges ac
         JOIN users u1 ON u1.id = ac.challenger_id
         JOIN users u2 ON u2.id = ac.challenged_id
-        WHERE ac.status IN ('active', 'finished') AND u1.is_private = false AND u2.is_private = false
+        WHERE ac.status IN ('active', 'finished') AND u1.is_private = false AND u2.is_private = false ${othersFilter}
 
         UNION ALL
         SELECT 'boss_kill'::text, bkp.killer_user_id, bkp.created_at::date, bkp.id, bkp.created_at
         FROM boss_kill_posts bkp
-        WHERE bkp.created_at >= NOW() - INTERVAL '48 hours'
+        WHERE bkp.created_at >= NOW() - INTERVAL '48 hours' ${othersFilter}
 
         ORDER BY created_at DESC
         LIMIT ${limit} OFFSET $2
@@ -429,6 +437,8 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
                 'is_crit', COALESCE(r.is_crit, false),
                 'unit', (SELECT unit FROM exercises WHERE slug = r.exercise_type),
                 'title_key', (SELECT title_key FROM exercises WHERE slug = r.exercise_type),
+                'muscle_group', (SELECT primary_muscle_group FROM exercises WHERE slug = r.exercise_type),
+                'added_weight', COALESCE(r.added_weight, 0),
                 'boss_damage', r.boss_damage_dealt,
                 'base_damage', r.base_damage,
                 'gear_bonus', r.gear_bonus,
@@ -660,6 +670,14 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
             AND COALESCE(e2.unit, 'reps') != 'seconds'
         ), 0) as total_reps_today,
         COALESCE((SELECT SUM(boss_damage_dealt) FROM reps WHERE user_id = f.user_id AND date = f.date::date), 0) as total_damage_today,
+        -- Duración: solo existe para sesiones guiadas (las olvidadas abiertas >6h no cuentan)
+        (SELECT ROUND(SUM(EXTRACT(EPOCH FROM (ws.completed_at - ws.started_at))))::int
+           FROM workout_sessions ws
+          WHERE ws.user_id = f.user_id
+            AND ws.status = 'completed'
+            AND ws.completed_at::date = f.date::date
+            AND ws.completed_at - ws.started_at < INTERVAL '6 hours'
+        ) as duration_seconds,
         -- Dominant stat calculation
         (SELECT 
             CASE 

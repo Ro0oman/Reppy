@@ -35,6 +35,51 @@ router.get('/search', optionalAuthenticate, async (req, res) => {
   }
 });
 
+// Columna lateral del feed: mi resumen, mi última actividad y a quién seguir.
+router.get('/sidebar', authenticate, async (req, res) => {
+  const userId = req.user.id;
+  try {
+    const [me, recent, suggested] = await Promise.all([
+      query(
+        `SELECT
+           (SELECT COUNT(DISTINCT date) FROM reps WHERE user_id = $1)::int AS workouts,
+           (SELECT COUNT(*) FROM friendships WHERE user_id_2 = $1 AND status = 'accepted')::int AS followers,
+           (SELECT COUNT(*) FROM friendships WHERE user_id_1 = $1 AND status = 'accepted')::int AS following`,
+        [userId]
+      ),
+      query(
+        `SELECT TO_CHAR(r.date, 'YYYY-MM-DD') AS date, ds.title, MAX(r.created_at) AS created_at
+         FROM reps r
+         LEFT JOIN daily_summaries ds ON ds.user_id = r.user_id AND ds.date::date = r.date
+         WHERE r.user_id = $1
+         GROUP BY r.date, ds.title
+         ORDER BY r.date DESC
+         LIMIT 1`,
+        [userId]
+      ),
+      query(
+        `SELECT u.id, u.name, u.username, u.avatar_url, u.current_level, b.css_value AS border_css
+         FROM users u
+         LEFT JOIN items b ON u.equipped_border_id = b.id
+         WHERE u.id != $1
+           AND u.is_private = false
+           AND NOT EXISTS (
+             SELECT 1 FROM friendships f
+             WHERE (f.user_id_1 = $1 AND f.user_id_2 = u.id) OR (f.user_id_1 = u.id AND f.user_id_2 = $1)
+           )
+           AND EXISTS (SELECT 1 FROM reps r WHERE r.user_id = u.id AND r.date > CURRENT_DATE - 30)
+         ORDER BY u.total_reps DESC
+         LIMIT 5`,
+        [userId]
+      ),
+    ]);
+    res.json({ ...me.rows[0], recent: recent.rows[0] || null, suggested: suggested.rows });
+  } catch (error) {
+    console.error('Error fetching social sidebar:', error);
+    res.status(500).json({ message: 'Error fetching sidebar' });
+  }
+});
+
 // Add a friend
 router.post('/add', authenticate, async (req, res) => {
   const { friendId } = req.body;

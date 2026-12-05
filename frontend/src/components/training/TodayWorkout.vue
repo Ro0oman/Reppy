@@ -83,151 +83,117 @@
       </button>
     </div>
 
-    <div v-else class="mt-5 space-y-3">
-      <!-- Overall session progress -->
-      <div class="rounded-2xl border border-primary-500/25 bg-primary-500/[0.06] p-4">
-        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wide">
-          <span class="text-muted">{{ i18n.locale === 'es' ? 'Progreso de la sesión' : 'Session progress' }}</span>
-          <span class="text-primary-500 tabular-nums">{{ completedSetsCount }}/{{ totalSetsCount }} sets</span>
-        </div>
-        <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-foreground/10">
-          <div
-            class="h-full rounded-full transition-all duration-500"
-            :class="setsProgress >= 100 ? 'bg-emerald-500' : 'bg-primary-500'"
-            :style="{ width: setsProgress + '%' }"
-          ></div>
-        </div>
-      </div>
+    <template v-else>
+      <button v-if="!sessionOpen" type="button" class="btn-reppy mt-5 w-full !py-4 sm:w-auto sm:px-8" @click="sessionOpen = true">
+        {{ i18n.t('session_resume') }} · {{ elapsedLabel }}
+      </button>
 
-      <article
-        v-for="block in workout.blocks"
-        :key="block.id"
-        class="rounded-2xl border border-border bg-deep-abyss/70 p-4"
-      >
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div class="min-w-0">
-            <p class="text-xs font-semibold uppercase tracking-wide text-primary-500">{{ block.blockType }}</p>
-            <h4 class="mt-1 text-lg font-bold text-foreground cursor-pointer hover:text-primary-500 transition flex items-center gap-2 select-none" @click="openExerciseDetail(block.exerciseType || 'pullups')">
-              {{ block.title }}
-              <Info class="h-3.5 w-3.5 opacity-40 hover:opacity-100 transition" />
-            </h4>
-            <p class="mt-1 text-sm font-semibold leading-relaxed text-muted/70">{{ block.instructions }}</p>
-          </div>
-          <div class="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-muted">
-            <TimerReset class="h-4 w-4 text-primary-500" />
-            {{ block.restSeconds }}s
-          </div>
-        </div>
-
-        <div class="mt-4 space-y-2">
-          <div
-            v-for="set in setsForBlock(block.id)"
-            :key="`${block.id}-${set.setIndex}`"
-            class="grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl border border-border bg-foreground/[0.03] p-3"
-          >
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-muted">
-                Set {{ set.setIndex }} · {{ set.targetReps }} {{ unitLabel(set.unit) }}
-              </p>
-              <p class="mt-1 text-lg font-bold text-foreground">{{ formatSetValue(set.actualReps, set.unit) }}</p>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <button type="button" class="icon-btn" @click="decrement(set)" :aria-label="isTimedSet(set) ? 'Restar tiempo' : 'Restar rep'">
-                <Minus class="h-4 w-4" />
-              </button>
-              <button type="button" class="icon-btn" @click="increment(set)" :aria-label="isTimedSet(set) ? 'Sumar tiempo' : 'Sumar rep'">
-                <Plus class="h-4 w-4" />
-              </button>
-              <button
-                v-if="isTimedSet(set)"
-                type="button"
-                class="inline-flex h-10 min-w-[5rem] items-center justify-center gap-1 rounded-xl border border-primary-500/30 bg-primary-500/10 px-3 text-[10px] font-semibold uppercase tracking-wide text-primary-400 transition hover:bg-primary-500/20 active:scale-95"
-                @click="toggleWorkTimer(set)"
-                :aria-label="set.workTimerActive ? 'Parar contador' : 'Iniciar contador'"
-              >
-                <Square v-if="set.workTimerActive" class="h-3.5 w-3.5" />
-                <Play v-else class="h-3.5 w-3.5" />
-                {{ set.workTimerActive ? 'Stop' : 'Start' }}
-              </button>
-               <button
-                type="button"
-                class="rounded-xl px-3 py-2 text-[10px] font-semibold uppercase tracking-wide transition active:scale-95"
-                :class="set.completed ? 'bg-emerald-500 text-white' : 'bg-foreground/10 text-foreground hover:bg-foreground/15'"
-                @click="markDone(set)"
-              >
-                <Check class="h-4 w-4" />
-              </button>
-            </div>
-            <div v-if="isTimedSet(set)" class="col-span-2 h-1.5 overflow-hidden rounded-full bg-foreground/10">
-              <div
-                class="h-full rounded-full bg-primary-500 transition-all"
-                :style="{ width: `${timedProgress(set)}%` }"
-              ></div>
-            </div>
-
-            <!-- Rest countdown: progress bar + countdown + ±15s controls -->
-            <div
-              v-if="set.timerActive"
-              class="col-span-2 mt-1 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] p-3"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
-                  <Clock class="h-3.5 w-3.5 animate-pulse" />
-                  {{ i18n.locale === 'es' ? 'Descanso' : 'Rest' }}
-                </span>
-                <span class="text-lg font-black tabular-nums text-amber-200">{{ set.restTimer }}s</span>
-              </div>
-              <div class="mt-2 h-2 overflow-hidden rounded-full bg-amber-950/40">
-                <div
-                  class="h-full rounded-full bg-amber-400 transition-all duration-1000 ease-linear"
-                  :style="{ width: `${restProgress(set)}%` }"
-                ></div>
-              </div>
-              <div class="mt-3 flex items-center gap-2">
-                <button type="button" class="rest-btn" @click="adjustRest(set, -15)">−15s</button>
-                <button type="button" class="rest-btn" @click="adjustRest(set, 15)">+15s</button>
-                <button type="button" class="rest-btn ml-auto !text-amber-200" @click="skipRest(set)">
-                  {{ i18n.locale === 'es' ? 'Saltar' : 'Skip' }}
+      <!-- Modo entreno: pantalla completa, una hoja de series por ejercicio -->
+      <Teleport to="body">
+        <div v-if="sessionOpen" class="session" role="dialog" aria-modal="true" :aria-label="i18n.t(workout.day.titleKey)">
+          <header class="session-bar">
+            <div class="mx-auto w-full max-w-2xl px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <div class="flex items-center gap-3">
+                <button type="button" class="step-btn" :aria-label="i18n.t('session_minimize')" :title="i18n.t('session_minimize')" @click="sessionOpen = false">
+                  <ChevronDown class="h-5 w-5" />
+                </button>
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs text-muted">{{ i18n.t('session_label') }}</p>
+                  <h2 class="truncate text-lg font-semibold leading-tight text-foreground">{{ i18n.t(workout.day.titleKey) }}</h2>
+                </div>
+                <button type="button" class="finish-btn" :disabled="loading" @click="finishWorkout">
+                  <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
+                  <span v-else>{{ i18n.t('session_finish') }}</span>
                 </button>
               </div>
+              <dl class="mt-3 grid grid-cols-3 gap-3">
+                <div>
+                  <dt class="text-xs text-muted">{{ i18n.t('session_duration') }}</dt>
+                  <dd class="text-xl font-semibold tabular-nums text-primary-500">{{ elapsedLabel }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-muted">{{ i18n.t('session_reps') }}</dt>
+                  <dd class="text-xl font-semibold tabular-nums text-foreground">{{ doneReps }}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-muted">{{ i18n.t('session_sets') }}</dt>
+                  <dd class="text-xl font-semibold tabular-nums text-foreground">{{ completedSetsCount }}/{{ totalSetsCount }}</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="h-0.5 bg-foreground/10">
+              <div class="h-full bg-primary-500 transition-all duration-500" :style="{ width: setsProgress + '%' }"></div>
+            </div>
+          </header>
+
+          <div class="mx-auto w-full max-w-2xl pb-40">
+            <article v-for="block in workout.blocks" :key="block.id" class="border-b border-border py-5">
+              <div class="flex items-center gap-3 px-4">
+                <ExerciseSigil :exercise="{ exercise_type: block.exerciseType || 'pullups' }" :size="52" />
+                <button type="button" class="min-w-0 flex-1 text-left" @click="openExerciseDetail(block.exerciseType || 'pullups')">
+                  <span class="flex items-center gap-1.5 text-base font-semibold text-primary-500">
+                    {{ block.title }} <Info class="h-3.5 w-3.5 shrink-0 opacity-60" />
+                  </span>
+                  <span class="flex items-center gap-1 text-xs text-muted">
+                    <TimerReset class="h-3.5 w-3.5" /> {{ i18n.t('session_rest') }} {{ formatClock(block.restSeconds || 0) }}
+                  </span>
+                </button>
+              </div>
+              <p v-if="block.instructions" class="mt-2 px-4 text-sm leading-relaxed text-muted">{{ block.instructions }}</p>
+
+              <div class="set-row mt-3 px-4 pb-1 text-xs text-muted">
+                <span class="text-center">{{ i18n.t('session_set') }}</span>
+                <span>{{ i18n.t('session_target') }}</span>
+                <span class="text-center">{{ unitLabel(block.unit || 'reps') }}</span>
+                <span class="sr-only">{{ i18n.t('session_done') }}</span>
+              </div>
+              <div v-for="set in setsForBlock(block.id)" :key="`${block.id}-${set.setIndex}`" class="set-row relative px-4 py-1.5" :class="{ 'is-done': set.completed }">
+                <span class="text-center text-sm font-semibold tabular-nums text-foreground">{{ set.setIndex }}</span>
+                <span class="flex items-center gap-1 text-sm tabular-nums text-muted">
+                  {{ set.targetReps }}{{ isTimedSet(set) ? ' s' : '' }}
+                  <button v-if="isTimedSet(set)" type="button" class="step-btn !text-primary-500" :aria-label="set.workTimerActive ? i18n.t('session_stop_timer') : i18n.t('session_start_timer')" @click="toggleWorkTimer(set)">
+                    <Square v-if="set.workTimerActive" class="h-4 w-4" />
+                    <Play v-else class="h-4 w-4" />
+                  </button>
+                </span>
+                <div class="flex items-center justify-center gap-1">
+                  <button type="button" class="step-btn" :aria-label="i18n.t('session_less')" @click="decrement(set)"><Minus class="h-4 w-4" /></button>
+                  <input :value="set.actualReps" type="number" min="0" inputmode="numeric" class="reps-field" :aria-label="`${block.title} · ${i18n.t('session_set')} ${set.setIndex}`" @change="typeReps(set, $event)" />
+                  <button type="button" class="step-btn" :aria-label="i18n.t('session_more')" @click="increment(set)"><Plus class="h-4 w-4" /></button>
+                </div>
+                <button type="button" class="check-btn" :aria-pressed="set.completed" :aria-label="i18n.t('session_done')" @click="toggleDone(set)">
+                  <Check class="h-5 w-5" />
+                </button>
+                <div v-if="isTimedSet(set) && set.workTimerActive" class="absolute inset-x-4 bottom-0 h-0.5 bg-foreground/10">
+                  <div class="h-full bg-primary-500" :style="{ width: `${timedProgress(set)}%` }"></div>
+                </div>
+              </div>
+            </article>
+
+            <div class="px-4 pt-5">
+              <p v-if="incompleteSets.length" class="mb-3 text-center text-sm text-muted">{{ incompleteSetsLabel }}</p>
+              <button type="button" class="discard-btn" :disabled="loading" @click="abandonSession">{{ i18n.t('session_discard') }}</button>
+            </div>
+          </div>
+
+          <!-- Descanso: barra fija abajo, se ve desde cualquier punto de la hoja -->
+          <div v-if="restingSet" class="rest-bar">
+            <div class="h-1 bg-foreground/10">
+              <div class="h-full bg-primary-500 transition-all duration-1000 ease-linear" :style="{ width: `${100 - restProgress(restingSet)}%` }"></div>
+            </div>
+            <div class="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <button type="button" class="rest-btn" @click="adjustRest(restingSet, -15)">−15</button>
+              <div class="text-center">
+                <p class="text-xs text-muted">{{ i18n.t('session_rest') }}</p>
+                <p class="text-3xl font-semibold tabular-nums leading-none text-foreground">{{ formatClock(restingSet.restTimer) }}</p>
+              </div>
+              <button type="button" class="rest-btn" @click="adjustRest(restingSet, 15)">+15</button>
+              <button type="button" class="finish-btn" @click="skipRest(restingSet)">{{ i18n.t('session_skip') }}</button>
             </div>
           </div>
         </div>
-      </article>
-
-      <div class="sticky bottom-3 z-10 rounded-2xl border border-border bg-deep-abyss/95 p-3 backdrop-blur-xl sm:static sm:bg-transparent sm:p-0 sm:backdrop-blur-0">
-        <div class="mb-3 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-muted sm:hidden">
-          <span>{{ totalProgressLabel }}</span>
-          <span>{{ completionRate }}%</span>
-        </div>
-        <p
-          v-if="incompleteSets.length"
-          class="mb-3 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-amber-300"
-        >
-          {{ incompleteSetsLabel }}
-        </p>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            class="rounded-2xl border border-border bg-foreground/[0.04] px-4 py-4 text-[10px] font-semibold uppercase tracking-wide text-muted transition hover:border-red-500/30 hover:text-red-300 active:scale-95 disabled:opacity-40"
-            :disabled="loading"
-            @click="abandonSession"
-          >
-            {{ i18n.locale === 'es' ? 'Salir' : 'Exit' }}
-          </button>
-          <button
-            type="button"
-            class="btn-reppy flex-1 !py-4 disabled:opacity-40"
-            :disabled="loading"
-            @click="finishWorkout"
-          >
-            <Loader2 v-if="loading" class="h-4 w-4 animate-spin" />
-            <span v-else>{{ i18n.t('today_finish_workout') }}</span>
-          </button>
-        </div>
-      </div>
-    </div>
+      </Teleport>
+    </template>
 
     </template>
 
@@ -251,7 +217,8 @@
 
 <script setup>
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { Check, Clock, Coins, Loader2, Minus, Play, Plus, Sparkles, Square, TimerReset, Info } from 'lucide-vue-next';
+import { Check, ChevronDown, Clock, Coins, Loader2, Minus, Play, Plus, Sparkles, Square, TimerReset, Info } from 'lucide-vue-next';
+import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import ExerciseDetailModal from '@/components/modals/ExerciseDetailModal.vue';
 import WorkoutSummaryModal from '@/components/training/WorkoutSummaryModal.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -331,8 +298,40 @@ watch(
 
 onUnmounted(() => {
   if (unlockTicker) clearInterval(unlockTicker);
+  if (sessionTicker) clearInterval(sessionTicker);
+  if (sessionOpen.value) document.body.style.overflow = '';
   clearAllTimers();
 });
+
+// Modo entreno a pantalla completa. Minimizar no pierde la sesión.
+const sessionOpen = ref(false);
+const elapsedSeconds = ref(0);
+let sessionTicker = null;
+
+watch(session, (current) => {
+  if (sessionTicker) clearInterval(sessionTicker);
+  sessionTicker = null;
+  sessionOpen.value = !!current;
+  if (!current) return;
+  const startedAt = Date.now();
+  elapsedSeconds.value = 0;
+  sessionTicker = setInterval(() => {
+    elapsedSeconds.value = Math.floor((Date.now() - startedAt) / 1000);
+  }, 1000);
+});
+
+watch(sessionOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : '';
+});
+
+const formatClock = (total) => {
+  const s = Math.max(0, Number(total) || 0);
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};
+const elapsedLabel = computed(() => formatClock(elapsedSeconds.value));
 
 const createSetLogs = () => {
   if (!props.workout) {
@@ -369,14 +368,13 @@ watch(() => props.workout?.day?.id, () => {
 
 const setsForBlock = (blockId) => setLogs.value.filter(set => set.blockId === blockId);
 
-const totalActualReps = computed(() => setLogs.value.reduce((sum, set) => sum + Number(set.actualReps || 0), 0));
-const totalTargetReps = computed(() => setLogs.value.reduce((sum, set) => sum + Number(set.targetReps || 0), 0));
+const doneReps = computed(() => setLogs.value.reduce((sum, set) => sum + (set.completed && (set.unit || 'reps') !== 'seconds' ? Number(set.actualReps || 0) : 0), 0));
+const restingSet = computed(() => setLogs.value.find(set => set.timerActive) || null);
 const unitLabel = (unit) => {
   if (unit === 'seconds') return i18n.locale === 'es' ? 'seg' : 'sec';
   return i18n.t('ui_reps');
 };
 const isTimedSet = (set) => (set?.unit || 'reps') === 'seconds';
-const formatSetValue = (value, unit) => unit === 'seconds' ? `${Number(value || 0)}s` : Number(value || 0);
 const timedProgress = (set) => {
   const target = Number(set?.targetReps || 0);
   if (!target) return 0;
@@ -392,10 +390,6 @@ const totalProgressLabel = computed(() => {
   if (totals.reps) parts.push(`${totals.reps} ${unitLabel('reps')}`);
   if (totals.seconds) parts.push(`${totals.seconds} ${unitLabel('seconds')}`);
   return parts.join(' | ') || `0 ${unitLabel('reps')}`;
-});
-const completionRate = computed(() => {
-  if (!totalTargetReps.value) return 0;
-  return Math.max(0, Math.min(100, Math.round((totalActualReps.value / totalTargetReps.value) * 100)));
 });
 const setTargetValue = (set) => Number(set.targetReps || 0);
 const setActualValue = (set) => Number(set.actualReps || 0);
@@ -537,6 +531,19 @@ const adjustRest = (set, delta) => {
 
 const skipRest = (set) => stopRest(set);
 
+const typeReps = (set, event) => {
+  set.actualReps = Math.max(0, Math.floor(Number(event.target.value) || 0));
+  event.target.value = set.actualReps;
+  if (setActualValue(set) < setTargetValue(set)) set.completed = false;
+};
+
+// Volver a tocar el check desmarca la serie.
+const toggleDone = (set) => {
+  if (!set.completed) return markDone(set);
+  set.completed = false;
+  stopRest(set);
+};
+
 const abandonSession = () => {
   notificationStore.confirm(
     i18n.locale === 'es' ? 'Salir del entrenamiento' : 'Exit workout',
@@ -636,36 +643,78 @@ const finishWorkout = async () => {
 </script>
 
 <style scoped>
-.icon-btn {
+.session {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: hsl(var(--background));
+}
+.session-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: hsl(var(--surface));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.set-row {
   display: grid;
-  height: 2.5rem;
-  width: 2.5rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) 8.5rem 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.set-row.is-done { background: color-mix(in srgb, var(--os-success) 16%, transparent); }
+.step-btn, .check-btn, .rest-btn, .finish-btn {
+  display: grid;
   place-items: center;
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border));
-  background: hsla(var(--foreground) / 0.05);
-  color: hsla(var(--foreground) / 0.8);
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.icon-btn:active {
-  transform: scale(0.95);
-}
-
-.icon-btn:hover {
-  background: hsla(var(--foreground) / 0.1);
-}
-
-.rest-btn {
-  border-radius: 0.6rem;
-  border: 1px solid hsl(45 93% 47% / 0.35);
-  background: hsl(45 93% 47% / 0.12);
-  padding: 0.4rem 0.7rem;
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: hsl(45 93% 70%);
+  border-radius: var(--os-radius);
   transition: background 0.15s ease, transform 0.15s ease;
 }
-.rest-btn:hover { background: hsl(45 93% 47% / 0.22); }
-.rest-btn:active { transform: scale(0.95); }
+.step-btn:active, .check-btn:active, .rest-btn:active, .finish-btn:active { transform: scale(0.95); }
+.step-btn { height: 2.75rem; width: 2.25rem; color: hsl(var(--muted)); flex: none; }
+.step-btn:hover { background: hsla(var(--foreground) / 0.07); color: hsl(var(--foreground)); }
+.reps-field {
+  height: 2.75rem;
+  width: 3.5rem;
+  border-radius: var(--os-radius);
+  border: 1px solid var(--os-line-strong);
+  background: var(--os-panel-raised);
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+  appearance: textfield;
+}
+.reps-field::-webkit-outer-spin-button,
+.reps-field::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.check-btn { height: 2.75rem; width: 2.75rem; background: hsla(var(--foreground) / 0.1); color: hsl(var(--muted)); }
+.check-btn[aria-pressed='true'] { background: var(--os-success); color: #fff; }
+.finish-btn {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  background: hsl(var(--primary));
+  color: var(--os-on-primary, #14120f);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.finish-btn:disabled { opacity: 0.5; }
+.discard-btn {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: var(--os-radius);
+  border: 1px solid var(--os-line-strong);
+  color: var(--os-danger);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.rest-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 3;
+  background: hsl(var(--surface));
+  border-top: 1px solid var(--os-line-strong);
+}
+.rest-btn { height: 2.75rem; width: 3.5rem; background: hsla(var(--foreground) / 0.08); color: hsl(var(--foreground)); font-weight: 700; font-variant-numeric: tabular-nums; }
 </style>

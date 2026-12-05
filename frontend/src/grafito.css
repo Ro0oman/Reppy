@@ -1,0 +1,101 @@
+/* Estilo «Grafito»: negro puro, tarjetas gris carbón, azul para la acción,
+   sans redonda y barra lateral ancha con texto. Se activa con
+   <html data-ui-style="grafito"> (Ajustes → Estilo). */
+
+html[data-ui-style='grafito'] {
+  color-scheme: light;
+  --background: 240 10% 96%;
+  --surface: 0 0% 100%;
+  --card: 0 0% 100%;
+  --foreground: 240 6% 10%;
+  --muted: 240 3% 42%;
+  --border: 240 6% 88%;
+  --primary: 211 100% 43%;
+  --ring: 211 100% 43% / 0.35;
+  --white-to-gray: 240 6% 10%;
+  --neon: 240 6% 10%;
+  --neon-violet: 211 100% 43%;
+  --heatmap-bg: 0 0% 100%;
+  --heatmap-l0: 240 6% 90%;
+  --heatmap-l1: 211 80% 84%;
+  --heatmap-l2: 211 85% 70%;
+  --heatmap-l3: 211 90% 56%;
+  --heatmap-l4: 211 100% 43%;
+  --os-void: #f4f4f6;
+  --os-ink: #ffffff;
+  --os-panel: #ffffff;
+  --os-panel-raised: #ececef;
+  --os-line: rgba(0, 0, 0, 0.08);
+  --os-line-strong: rgba(0, 0, 0, 0.14);
+  --os-blue: #006edb;
+  --os-cyan: #55555c;
+  --os-gold: #18181b;
+  --os-text: #18181b;
+  --os-muted: #67676e;
+  --os-on-primary: #ffffff;
+  --os-font-display: Figtree, Inter, system-ui, sans-serif;
+  --os-font-body: Figtree, Inter, system-ui, sans-serif;
+  --os-font-mono: Figtree, Inter, system-ui, sans-serif;
+  --os-radius: 8px;
+  --os-radius-card: 12px;
+  --os-radius-sheet: 14px;
+}
+
+html.dark[data-ui-style='grafito'],
+html[data-ui-style='grafito']:not(.dark) :is(.battle-view, .os-arena, .os-mission, .social-card.has-custom-bg) {
+  color-scheme: dark;
+  --background: 0 0% 0%;
+  --surface: 240 4% 10%;
+  --card: 240 4% 10%;
+  --foreground: 0 0% 100%;
+  --muted: 240 2% 56%;
+  --border: 240 3% 17%;
+  --primary: 210 100% 52%;
+  --ring: 210 100% 52% / 0.45;
+  --white-to-gray: 0 0% 100%;
+  --neon: 0 0% 100%;
+  --neon-violet: 210 100% 52%;
+  --heatmap-bg: 0 0% 0%;
+  --heatmap-l0: 240 3% 15%;
+  --heatmap-l1: 210 55% 22%;
+  --heatmap-l2: 210 70% 32%;
+  --heatmap-l3: 210 85% 42%;
+  --heatmap-l4: 210 100% 52%;
+  --os-void: #000000;
+  --os-ink: #18181a;
+  --os-panel: #18181a;
+  --os-panel-raised: #2a2a2d;
+  --os-line: rgba(255, 255, 255, 0.08);
+  --os-line-strong: rgba(255, 255, 255, 0.14);
+  --os-blue: #0a84ff;
+  --os-cyan: #a1a1a8;
+  --os-gold: #ffffff;
+  --os-text: #ffffff;
+  --os-muted: #8e8e93;
+}
+
+/* Sin la viñeta ni el marco doble de «ceniza y brasa» */
+html[data-ui-style='grafito'] .os-shell { background-image: none; font-family: var(--os-font-body); }
+html[data-ui-style='grafito'] .os-panel { box-shadow: none; border-color: var(--os-line); }
+html[data-ui-style='grafito'] .os-command { box-shadow: none; }
+html[data-ui-style='grafito'] .social-card { border-color: transparent; }
+
+/* ── Barra lateral ancha ─────────────────────────────────── */
+@media (min-width: 1024px) {
+  html[data-ui-style='grafito'] .os-shell nav.os-rail { width: 240px; align-items: stretch; gap: 4px; padding: 20px 16px; }
+  html[data-ui-style='grafito'] .os-shell > main,
+  html[data-ui-style='grafito'] .os-shell > footer { padding-left: 240px; }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__logo { margin: 0 12px 16px; font-size: 1.4rem; letter-spacing: 0.08em; color: var(--os-text); }
+  html[data-ui-style='grafito'] .os-rail__logo .os-rail__word { display: inline; }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail :is(.os-rail__item, .wheels-rail) {
+    display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 14px;
+    width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: var(--os-radius);
+    font: 500 0.9375rem var(--os-font-body); letter-spacing: 0; color: var(--os-text);
+  }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail :is(.os-rail__item, .wheels-rail):hover { background: var(--os-panel-raised); }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__item--active { background: color-mix(in srgb, var(--os-blue) 16%, transparent); color: var(--os-blue); }
+  html[data-ui-style='grafito'] .os-rail__text { display: inline; }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__wallet span { font-size: 0.875rem; }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__count { position: static; margin-left: auto; }
+  html[data-ui-style='grafito'] .os-notif-pop { left: 248px; }
+}

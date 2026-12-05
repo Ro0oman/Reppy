@@ -39,6 +39,14 @@
                   <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('daily_goal') }}</label>
                   <input v-model.number="form.daily_goal" type="number" class="input-tactical w-full h-12" />
                 </div>
+                <label class="space-y-2 md:col-span-2">
+                  <span class="block px-1 text-sm font-semibold text-muted">{{ i18n.t('profile_bio') }}</span>
+                  <textarea v-model="form.bio" maxlength="200" rows="2" class="input-tactical w-full py-3" :placeholder="i18n.t('profile_bio_placeholder')"></textarea>
+                </label>
+                <label class="space-y-2 md:col-span-2">
+                  <span class="block px-1 text-sm font-semibold text-muted">{{ i18n.t('profile_link') }}</span>
+                  <input v-model="form.profile_link" type="text" maxlength="255" class="input-tactical w-full h-12" placeholder="https://" />
+                </label>
               </div>
             </div>
 
@@ -47,6 +55,16 @@
               <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">VISUAL INTERFACE</h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
                 <div class="space-y-3">
+                  <p class="px-1 text-sm font-semibold text-muted">{{ i18n.t('settings_style') }}</p>
+                  <div class="mb-3 grid grid-cols-2 gap-2">
+                    <button v-for="style in UI_STYLES" :key="style" type="button" :aria-pressed="themeStore.uiStyle === style"
+                      class="flex min-h-[48px] items-center gap-2 rounded-md border px-3 text-sm font-semibold text-foreground transition-colors"
+                      :class="themeStore.uiStyle === style ? 'border-primary-500 bg-primary-500/10' : 'border-border hover:bg-surface/40'"
+                      @click="themeStore.setUiStyle(style)">
+                      <span class="h-5 w-5 shrink-0 rounded-full border border-border" :style="{ background: STYLE_SWATCH[style] }"></span>
+                      {{ i18n.t(`settings_style_${style}`) }}
+                    </button>
+                  </div>
                   <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">THEME_ENGINE</label>
                   <div class="flex items-center bg-surface/40 border border-border rounded-xl p-1 h-12">
                     <button v-for="m in ['light', 'dark', 'system']" :key="m" @click="themeStore.setTheme(m)"
@@ -149,7 +167,7 @@
 import { ref, watch, onUnmounted } from 'vue';
 import { X, Sun, Moon, Monitor, LogOut, ChevronRight, Link2 } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
-import { useThemeStore } from '@/stores/theme';
+import { useThemeStore, UI_STYLES } from '@/stores/theme';
 import { useAuthStore } from '@/stores/auth';
 import { useNotificationStore } from '@/stores/notification';
 import axios from 'axios';
@@ -163,6 +181,10 @@ const emit = defineEmits(['close', 'updated']);
 
 const i18n = useI18nStore();
 const themeStore = useThemeStore();
+const STYLE_SWATCH = {
+  brasa: 'linear-gradient(135deg, #0e0d0b 50%, #d9822b 50%)',
+  grafito: 'linear-gradient(135deg, #000 50%, #0a84ff 50%)',
+};
 const authStore = useAuthStore();
 const notificationStore = useNotificationStore();
 
@@ -267,7 +289,7 @@ const save = async () => {
     emit('updated', res.data.user || res.data);
     emit('close');
   } catch (error) {
-    notificationStore.notify(i18n.t('ERR_SERVER'), 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('ERR_SERVER'), 'error');
   } finally {
     saving.value = false;
   }

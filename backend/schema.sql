@@ -947,3 +947,19 @@ BEGIN
     INSERT INTO app_migrations (id) VALUES ('2026-10-vibe-por-defecto');
   END IF;
 END $$;
+
+-- Dic 2026: Grafito pasa a ser el estilo por defecto para todos (decisión de
+-- Roman). La migración no se repite: quien vuelva a «brasa» en Ajustes se queda.
+ALTER TABLE users ALTER COLUMN ui_style SET DEFAULT 'grafito';
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE id = '2026-12-grafito-por-defecto') THEN
+    UPDATE users SET ui_style = 'grafito';
+    INSERT INTO app_migrations (id) VALUES ('2026-12-grafito-por-defecto');
+  END IF;
+END $$;
+
+-- Perfil: biografía, enlace y portada (webp en base64, como los avatares propios).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio VARCHAR(200);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_link VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_url TEXT;

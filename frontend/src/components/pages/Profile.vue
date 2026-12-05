@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full max-w-7xl mx-auto px-4 pt-4 pb-24 space-y-6 animate-in relative z-10 overflow-x-hidden">
+  <div class="w-full max-w-5xl mx-auto px-4 pt-4 pb-24 space-y-6 animate-in relative z-10 overflow-x-clip">
     <div v-if="loading" class="flex flex-col items-center justify-center py-32">
       <div class="w-12 h-12 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
       <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em] mt-8">{{ i18nStore.t('profile_decrypting') }}</p>
@@ -7,70 +7,9 @@
     
     <template v-else>
 
-      <!-- ── HEADER: avatar + identity + actions en una sola fila ── -->
-      <div class="flex items-start gap-4">
-
-        <!-- Avatar (tappable para zoom/cambiar) -->
-        <div class="relative shrink-0">
-          <div class="cursor-pointer active:scale-95 transition-transform" @click="showZoom = true">
-            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="72" />
-          </div>
-          <button v-if="isOwnProfile"
-                  @click.stop="showAvatarSelector = true"
-                  :title="i18nStore.locale === 'es' ? 'Cambiar avatar' : 'Change avatar'"
-                  class="absolute -bottom-1 -right-1 w-7 h-7 bg-primary-500 rounded-xl flex items-center justify-center text-white shadow-lg active:scale-90 transition-transform">
-            <UserIcon class="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <!-- Identity -->
-        <div class="flex-1 min-w-0 pt-0.5">
-          <span class="os-label os-label--muted">{{ (user.title_name || i18nStore.t('profile_recruit')).toUpperCase() }} // LV.{{ user.current_level || 1 }}</span>
-          <h1 class="os-display text-2xl sm:text-3xl leading-none truncate mt-0.5">{{ user.name }}</h1>
-          <!-- XP bar -->
-          <div class="mt-2.5 flex items-center gap-2">
-            <div class="os-minibar flex-1" style="height: 5px;">
-              <i :style="{ width: `${((user.xp_into_level||0)/(user.xp_for_next_level||1000))*100}%` }" />
-            </div>
-            <span class="os-label shrink-0 os-num">
-              {{ (user.xp_for_next_level||1000)-(user.xp_into_level||0) }} XP → LV.{{ (user.current_level || 1) + 1 }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Own profile: settings + logout -->
-        <div v-if="isOwnProfile" class="flex items-center gap-1.5 shrink-0 pt-0.5">
-          <button @click="showSettingsModal = true"
-                  :title="i18nStore.t('stats_settings')"
-                  class=" p-2 rounded-xl bg-foreground/[0.04] border border-border text-muted hover:text-foreground hover:bg-foreground/[0.08] transition-all active:scale-95">
-            <Settings class="w-4 h-4" />
-          </button>
-          <button @click="handleLogout"
-                  :title="i18nStore.t('sign_out')"
-                  class="bg-red-600 p-2 rounded-xl bg-foreground/[0.04] border border-border text-muted text-white hover:bg-red-500/10 transition-all active:scale-95">
-            <LogOut class="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      <!-- ── STATS ROW: 3 números clave ── -->
-      <div class="grid grid-cols-3 gap-3">
-        <div class="rounded-2xl border border-border bg-foreground/[0.02] px-4 py-3 text-center">
-          <p class="text-2xl font-bold text-foreground tabular-nums" style="font-family: var(--os-font-display); letter-spacing: 0.02em;">{{ stats.totalReps || 0 }}</p>
-          <p class="text-[10px] text-muted mt-0.5 uppercase tracking-wide">{{ i18nStore.t('stats_reps') }}</p>
-        </div>
-        <div class="rounded-2xl border border-border bg-foreground/[0.02] px-4 py-3 text-center">
-          <div class="flex items-center justify-center gap-1">
-            <p class="text-2xl font-bold text-orange-500 tabular-nums" style="font-family: var(--os-font-display); letter-spacing: 0.02em;">{{ stats.streak || 0 }}</p>
-            <Flame class="w-4 h-4 text-orange-500" />
-          </div>
-          <p class="text-[10px] text-muted mt-0.5 uppercase tracking-wide">{{ i18nStore.locale === 'es' ? 'Racha' : 'Streak' }}</p>
-        </div>
-        <div class="rounded-2xl border border-border bg-foreground/[0.02] px-4 py-3 text-center">
-          <p class="text-2xl font-bold text-foreground tabular-nums" style="font-family: var(--os-font-display); letter-spacing: 0.02em;">{{ ((stats.totalVolume||0)/1000).toFixed(1) }}T</p>
-          <p class="text-[10px] text-muted mt-0.5 uppercase tracking-wide">{{ i18nStore.locale === 'es' ? 'Tonelaje' : 'Volume' }}</p>
-        </div>
-      </div>
+      <ProfileHeader :user="user" :social="social" :is-own="isOwnProfile"
+        @edit="showSettingsModal = true" @logout="handleLogout" @zoom="showZoom = true"
+        @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" />
 
       <!-- ── ACCIONES RÁPIDAS (solo otros perfiles) ── -->
       <div v-if="!isOwnProfile && authStore.isAuthenticated" class="flex flex-wrap gap-2">
@@ -87,6 +26,10 @@
           </button>
         </template>
       </div>
+
+      <ProfileStats :heatmap="heatmapData" :durations="durations" />
+
+      <ProfilePosts :key="user.id" :user-id="user.id" @view-profile="$emit('viewProfile', $event)" />
 
       <!-- ── ATRIBUTOS RPG ── -->
       <div v-if="attributes?.length" class="rounded-2xl border border-border bg-foreground/[0.02] p-4">
@@ -297,6 +240,9 @@ import { useRouter } from 'vue-router';
 import Heatmap from '@/components/training/Heatmap.vue';
 import ActivityHistory from '@/components/training/ActivityHistory.vue';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import ProfileHeader from '@/components/profile/ProfileHeader.vue';
+import ProfileStats from '@/components/profile/ProfileStats.vue';
+import ProfilePosts from '@/components/profile/ProfilePosts.vue';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import CodexModal from '@/components/modals/CodexModal.vue';
 import SettingsModal from '@/components/modals/SettingsModal.vue';
@@ -332,6 +278,8 @@ onUnmounted(() => {
 });
 const stats = ref({});
 const heatmapData = ref([]);
+const social = ref({ workouts: 0, followers: 0, following: 0 });
+const durations = ref([]);
 const transactions = ref([]);
 const loading = ref(true);
 const activeExercise = ref('all');
@@ -475,7 +423,9 @@ const onProfileUpdated = (updatedUser) => {
   settingsForm.value = { 
     name: updatedUser.name, 
     daily_goal: updatedUser.daily_goal, 
-    body_weight: updatedUser.body_weight 
+    body_weight: updatedUser.body_weight,
+    bio: updatedUser.bio || '',
+    profile_link: updatedUser.profile_link || ''
   };
 };
 
@@ -500,13 +450,15 @@ const fetchProfile = async () => {
     user.value = res.data.user;
     stats.value = res.data.stats;
     heatmapData.value = res.data.heatmap;
+    social.value = res.data.social || social.value;
+    durations.value = res.data.durations || [];
     transactions.value = res.data.transactions || [];
     
     // Check if there might be more based on default limit (20)
     hasMoreTransactions.value = (res.data.transactions || []).length === 20;
 
     if (isOwnProfile.value) {
-      settingsForm.value = { name: user.value.name, daily_goal: user.value.daily_goal, body_weight: user.value.body_weight };
+      settingsForm.value = { name: user.value.name, daily_goal: user.value.daily_goal, body_weight: user.value.body_weight, bio: user.value.bio || '', profile_link: user.value.profile_link || '' };
       // Sync global header
       await authStore.fetchProfile();
     }

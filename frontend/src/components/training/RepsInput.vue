@@ -1,29 +1,13 @@
 <template>
   <div class="flex flex-col gap-3">
 
-    <!-- Exercise label + damage chip (subtle, not prominent) -->
-    <div class="flex items-center justify-between px-1">
-      <p class="text-sm font-semibold text-muted">{{ activeLabel }}</p>
-      <div v-if="damagePreview.total > 0" class="flex items-center gap-1.5 text-xs text-muted/60">
-        <Zap class="w-3.5 h-3.5 text-primary-500/60" />
-        <span class="tabular-nums">{{ damagePreview.total }} dmg</span>
+    <!-- Ejercicio elegido, con el mismo medallón que en el feed y en el modo entreno -->
+    <div class="flex items-center gap-3">
+      <ExerciseSigil :exercise="{ exercise_type: exerciseType }" :size="48" />
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-base font-semibold text-foreground">{{ activeLabel }}</p>
+        <p v-if="damagePreview.total > 0" class="text-xs text-muted tabular-nums">{{ damagePreview.total }} {{ i18n.t('ui_dmg') }}</p>
       </div>
-    </div>
-
-    <!-- Quick presets -->
-    <div class="grid grid-cols-4 gap-2">
-      <button
-        v-for="preset in quickPresets"
-        :key="preset"
-        @click="setReps(preset)"
-        :disabled="loading"
-        class="touch-action-manipulation h-14 rounded-2xl border text-lg font-bold transition-all active:scale-95"
-        :class="selectedReps === preset
-          ? 'bg-primary-500 text-white border-primary-500 shadow-lg shadow-primary-500/25'
-          : 'bg-foreground/[0.04] border-border text-foreground hover:border-primary-500/40 hover:bg-foreground/[0.07]'"
-      >
-        {{ preset }}
-      </button>
     </div>
 
     <!-- Custom counter -->
@@ -32,7 +16,7 @@
       <button
         @click="decrementReps"
         :disabled="loading || selectedReps <= 1"
-        class="touch-action-manipulation h-14 w-full rounded-2xl border border-border/80 bg-foreground/[0.08] text-foreground font-bold active:scale-95 disabled:opacity-30 flex items-center justify-center hover:bg-foreground/[0.12] transition-colors"
+        class="touch-action-manipulation h-16 w-full rounded-md border border-border/80 bg-foreground/[0.08] text-foreground font-bold active:scale-95 disabled:opacity-30 flex items-center justify-center hover:bg-foreground/[0.12] transition-colors"
         aria-label="Quitar rep"
       >
         <Minus class="w-5 h-5" />
@@ -43,15 +27,32 @@
         min="1"
         inputmode="numeric"
         pattern="[0-9]*"
-        class="touch-action-manipulation h-14 w-full min-w-0 rounded-2xl border border-border bg-foreground/[0.03] px-2 text-center text-3xl font-bold text-foreground focus:outline-none focus:border-primary-500/50 focus:ring-2 focus:ring-primary-500/20 transition-all"
+        class="touch-action-manipulation h-16 w-full min-w-0 rounded-md border border-border bg-foreground/[0.03] px-2 text-center text-4xl font-semibold tabular-nums text-foreground focus:outline-none focus:border-primary-500/50 focus:ring-2 focus:ring-primary-500/20 transition-all"
       />
       <button
         @click="incrementReps"
         :disabled="loading"
-        class="touch-action-manipulation h-14 w-full rounded-2xl border border-primary-500/40 bg-primary-500/10 text-primary-500 font-bold active:scale-95 disabled:opacity-30 flex items-center justify-center hover:bg-primary-500/20 transition-colors"
+        class="touch-action-manipulation h-16 w-full rounded-md border border-primary-500/40 bg-primary-500/10 text-primary-500 font-bold active:scale-95 disabled:opacity-30 flex items-center justify-center hover:bg-primary-500/20 transition-colors"
         aria-label="Añadir rep"
       >
         <Plus class="w-5 h-5" />
+      </button>
+    </div>
+
+    <!-- Atajos de cantidad -->
+    <div class="grid grid-cols-4 gap-2">
+      <button
+        v-for="preset in quickPresets"
+        :key="preset"
+        type="button"
+        @click="setReps(preset)"
+        :disabled="loading"
+        class="touch-action-manipulation h-11 rounded-md border text-base font-semibold tabular-nums transition active:scale-95"
+        :class="selectedReps === preset
+          ? 'border-primary-500 bg-primary-500/15 text-primary-500'
+          : 'border-border bg-foreground/[0.03] text-muted hover:text-foreground'"
+      >
+        {{ preset }}
       </button>
     </div>
 
@@ -81,7 +82,7 @@
     <button
       @click="submitReps"
       :disabled="!canSubmit"
-      class="touch-action-manipulation h-14 w-full rounded-2xl bg-primary-500 hover:bg-primary-600 active:bg-primary-700 disabled:opacity-40 disabled:grayscale text-white font-bold text-base tracking-tight transition-all active:scale-[0.98] flex items-center justify-center gap-2.5 shadow-lg shadow-primary-500/20"
+      class="touch-action-manipulation h-14 w-full rounded-md bg-primary-500 hover:bg-primary-600 active:bg-primary-700 disabled:opacity-40 disabled:grayscale text-white font-bold text-base tracking-tight transition-all active:scale-[0.98] flex items-center justify-center gap-2.5"
     >
       <Check v-if="!loading" class="w-5 h-5" />
       <div v-else class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
@@ -93,7 +94,8 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { Zap, Check, Sword, Plus, Minus } from 'lucide-vue-next';
+import { Check, Plus, Minus } from 'lucide-vue-next';
+import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useRepLogger } from '@/composables/useRepLogger';

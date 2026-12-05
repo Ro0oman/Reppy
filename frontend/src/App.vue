@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen selection:bg-primary-500/30 relative text-foreground transition-colors duration-500 overflow-x-hidden" :class="[
+  <div class="min-h-screen selection:bg-primary-500/30 relative text-foreground transition-colors duration-500 overflow-x-clip" :class="[
     authStore.user?.background_css ? 'bg-transparent' : 'bg-background',
     { 'has-custom-bg': authStore.user?.background_css, 'os-shell': true }
   ]">
@@ -20,7 +20,7 @@
 
     <!-- Left rail: navegación por iconos, un único destino activo -->
     <nav v-if="showChrome" class="os-rail hidden lg:flex" :aria-label="i18n.t('nav_dashboard')">
-      <router-link :to="`/${i18n.locale}/dashboard`" class="os-rail__logo" title="Reppy">R</router-link>
+      <router-link :to="`/${i18n.locale}/dashboard`" class="os-rail__logo" title="Reppy">R<span class="os-rail__word">EPPY</span></router-link>
       <router-link v-for="nav in railLinks" :key="nav.id"
         :to="{ name: nav.id, params: { lang: i18n.locale, ...(nav.id === 'profile' ? { userId: authStore.user?.id } : {}) } }"
         class="os-rail__item" :class="{ 'os-rail__item--active': $route.name === nav.id }"
@@ -31,6 +31,22 @@
           class="os-rail__dot" aria-hidden="true"></i>
       </router-link>
       <div class="os-rail__spacer"></div>
+      <button type="button" class="os-rail__item os-rail__wallet" :title="i18n.t('economy_history_title')" @click="showCoinsInfo = true">
+        <span class="os-num"><Coins class="w-3.5 h-3.5 text-amber-400" />{{ compactNumber(authStore.user?.reppy_coins) }}</span>
+        <span class="os-num"><Gem class="w-3.5 h-3.5" style="color: var(--os-cyan)" />{{ compactNumber(authStore.user?.reppy_gems) }}</span>
+      </button>
+      <WheelsMenu v-if="authStore.isAuthenticated" :quick-cooldown="quickCooldown" :daily-cooldown="dailyCooldown"
+        placement="rail" button-class="relative" />
+      <button type="button" class="os-rail__item" :title="i18n.t('notif_dropdown_title')" :aria-label="i18n.t('notif_dropdown_title')" @click="handleBellClick">
+        <Bell class="w-5 h-5" />
+        <span class="os-rail__text">{{ i18n.t('notif_dropdown_title') }}</span>
+        <b v-if="notifStore.unreadCount > 0" class="os-rail__count os-num">{{ notifStore.unreadCount }}</b>
+      </button>
+      <Teleport to="body">
+        <div v-if="showNotifications" class="os-notif-pop fixed bottom-4 left-[84px] z-[150]">
+          <NotificationsDropdown @close="showNotifications = false" />
+        </div>
+      </Teleport>
       <router-link v-if="authStore.user?.is_admin" :to="`/${i18n.locale}/admin`"
         class="os-rail__item" title="Admin">
         <Shield class="w-5 h-5" />
@@ -43,59 +59,6 @@
         <span>{{ i18n.t('dock_profile') }}</span>
       </router-link>
     </nav>
-
-    <!-- Right telemetry rail: piloto, racha, economía, squad en vivo -->
-    <aside v-if="showChrome" class="os-telemetry hidden xl:flex">
-      <router-link :to="{ name: 'profile', params: { lang: i18n.locale, userId: authStore.user?.id } }"
-        class="os-telemetry__pilot">
-        <AvatarFrame :src="authStore.user?.avatar_url" :size="42" />
-        <div class="min-w-0">
-          <strong class="block truncate">{{ (authStore.user?.name || 'OPERATIVE').toUpperCase() }} // LV.{{ authStore.user?.current_level || 1 }}</strong>
-          <span class="os-minibar mt-1.5 block"><i :style="{ width: shellXpPct + '%' }"></i></span>
-          <small class="os-num">{{ authStore.user?.xp_into_level || 0 }} / {{ authStore.user?.xp_for_next_level || 1000 }} XP</small>
-        </div>
-      </router-link>
-
-      <div v-if="shellStreak > 0" class="os-telemetry__streak">
-        <b class="os-num">{{ shellStreak }} {{ shellStreak === 1 ? (i18n.locale === 'es' ? 'DÍA' : 'DAY') : (i18n.locale === 'es' ? 'DÍAS' : 'DAYS') }}</b>
-        <span>{{ i18n.t('shell_streak_label') }}</span>
-      </div>
-
-      <div class="os-label" style="margin-top: 4px;">{{ i18n.locale === 'es' ? 'Recursos' : 'Resources' }}</div>
-      <button @click="showCoinsInfo = true" class="os-telemetry__strip" :title="i18n.t('economy_history_title')">
-        <span class="flex items-center gap-2"><Coins class="w-3.5 h-3.5 text-amber-400" />{{ i18n.t('shell_coins') }}</span>
-        <b class="os-num">{{ authStore.user?.reppy_coins || 0 }} RC</b>
-      </button>
-      <button @click="showCoinsInfo = true" class="os-telemetry__strip" :title="i18n.t('economy_gems')">
-        <span class="flex items-center gap-2"><Gem class="w-3.5 h-3.5" style="color: var(--os-cyan)" />{{ i18n.t('shell_gems') }}</span>
-        <b class="os-num">{{ authStore.user?.reppy_gems || 0 }}</b>
-      </button>
-      <WheelsMenu v-if="authStore.isAuthenticated" :quick-cooldown="quickCooldown" :daily-cooldown="dailyCooldown"
-        variant="strip" button-class="os-telemetry__strip w-full relative" />
-      <div class="relative">
-        <button @click="handleBellClick" class="os-telemetry__strip w-full">
-          <span class="flex items-center gap-2"><Bell class="w-3.5 h-3.5" />{{ i18n.t('notif_dropdown_title') }}</span>
-          <b v-if="notifStore.unreadCount > 0" class="os-telemetry__count os-num">{{ notifStore.unreadCount }}</b>
-        </button>
-        <!-- Al <body>: el rail tiene backdrop-filter, que convierte al rail en el
-             contenedor de los elementos fixed y recortaba el desplegable. -->
-        <Teleport to="body">
-          <div v-if="showNotifications" class="fixed top-16 right-[288px] z-[150] bg-transparent">
-            <NotificationsDropdown @close="showNotifications = false" />
-          </div>
-        </Teleport>
-      </div>
-
-      <template v-if="squadActive.length">
-        <div class="os-label" style="margin-top: 16px;">SQUAD ACTIVE NOW</div>
-        <router-link v-for="op in squadActive" :key="op.id"
-          :to="{ name: 'profile', params: { lang: i18n.locale, userId: op.id } }" class="os-telemetry__member">
-          <span class="os-telemetry__presence" aria-hidden="true"></span>
-          <span class="truncate">{{ (op.name || 'OPERATIVE').toUpperCase() }}</span>
-          <small>LIVE</small>
-        </router-link>
-      </template>
-    </aside>
 
     <!-- Mobile top strip: identidad + economía + avisos -->
     <nav v-if="showChrome" class="os-topstrip lg:hidden sticky top-0 z-50">
@@ -173,9 +136,9 @@
     </nav>
 
     <!-- Main Operational View -->
-    <main :class="['flex-1 flex flex-col min-w-0 overflow-x-hidden',
+    <main :class="['flex-1 flex flex-col min-w-0 overflow-x-clip',
       chromeless ? 'p-0' : 'pt-4 pb-20',
-      showChrome ? 'lg:pl-[76px] xl:pr-[276px]' : '']">
+      showChrome ? 'lg:pl-[76px]' : '']">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" @start="onStartAction" @viewProfile="openProfile" />
@@ -184,7 +147,7 @@
     </main>
 
     <footer v-if="!chromeless" class="mt-auto py-12 pb-24 md:pb-12 border-t border-border/5"
-      :class="showChrome ? 'lg:pl-[76px] xl:pr-[276px]' : ''">
+      :class="showChrome ? 'lg:pl-[76px]' : ''">
       <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6 text-muted/40">
         <span class="text-[10px] font-medium tracking-wider">{{ i18n.t('economy_reppy_core') }}</span>
         <div class="flex items-center gap-6">
@@ -421,27 +384,7 @@ const chromeless = computed(() =>
 // Chrome visible en vistas autenticadas no inmersivas (ambos estilos).
 const showChrome = computed(() => authStore.isAuthenticated && !chromeless.value);
 
-const shellXpPct = computed(() => {
-  const into = authStore.user?.xp_into_level || 0;
-  const next = authStore.user?.xp_for_next_level || 1000;
-  return Math.min(100, Math.round((into / Math.max(1, next)) * 100));
-});
-
-// Racha para el rail de telemetría (misma fuente que el dashboard).
-const shellStreak = ref(0);
-const fetchShellStreak = async () => {
-  try {
-    const res = await axios.get('/api/streak/status');
-    shellStreak.value = res.data?.streak || 0;
-  } catch (_) { /* non-critical */ }
-};
-
-// Operativos conectados ahora (presencia realtime), sin uno mismo.
-const squadActive = computed(() =>
-  (socketStore.activeOperatives || [])
-    .filter((op) => op.id !== authStore.user?.id)
-    .slice(0, 4)
-);
+const compactNumber = (n) => new Intl.NumberFormat(i18n.locale === 'es' ? 'es-ES' : 'en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n) || 0);
 
 // Global Scroll Lock for App-level modals
 watch([() => rouletteStore.showModal, showCoinsInfo], ([roulette, coins]) => {
@@ -582,7 +525,6 @@ const initializeApp = async () => {
   notifStore.fetchNotifications();
   badgesStore.fetchBadges();
   featureSeenStore.load();
-  fetchShellStreak();
 
   // Periodic presence ping for Pusher/Backend tracking
   const pingInterval = setInterval(() => {
@@ -649,9 +591,6 @@ onUnmounted(() => {
 @media (max-width: 1023.98px) {
   .os-rail { display: none !important; }
 }
-@media (max-width: 1279.98px) {
-  .os-telemetry { display: none !important; }
-}
 @media (min-width: 1024px) {
   .os-topstrip { display: none !important; }
 }
@@ -669,7 +608,14 @@ onUnmounted(() => {
   padding: 18px 0;
   background: var(--os-ink);
   border-right: 1px solid var(--os-line);
-  backdrop-filter: blur(10px);
+}
+.os-rail__word, .os-rail__text { display: none; }
+.os-rail__wallet { background: none; cursor: pointer; font-size: 11px; color: var(--os-text); }
+.os-rail__wallet span { display: flex; align-items: center; gap: 4px; }
+.os-rail__count {
+  position: absolute; top: 8px; right: 14px;
+  min-width: 16px; padding: 1px 4px; border-radius: 9999px;
+  background: var(--os-blue); color: var(--os-on-primary, #14120f); font-size: 10px;
 }
 .os-rail__logo {
   font: 800 1.5rem / 1 var(--os-font-display);
@@ -708,103 +654,6 @@ onUnmounted(() => {
 }
 .os-rail__spacer { flex: 1; }
 
-/* Rail de telemetría */
-.os-telemetry {
-  position: fixed;
-  right: 0; top: 0; bottom: 0;
-  width: 276px;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 22px 18px;
-  background: var(--os-ink);
-  border-left: 1px solid var(--os-line);
-  backdrop-filter: blur(10px);
-  overflow-y: auto;
-}
-.os-telemetry__pilot {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  border-bottom: 1px solid var(--os-line);
-  padding-bottom: 16px;
-  text-decoration: none;
-  color: var(--os-text);
-}
-.os-telemetry__pilot strong { font-size: 0.78rem; letter-spacing: 0.4px; }
-.os-telemetry__pilot small {
-  font: 500 9px var(--os-font-mono);
-  letter-spacing: 0.8px;
-  color: var(--os-cyan);
-}
-.os-telemetry__streak {
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--os-orange) 10%, var(--os-panel));
-  border-left: 3px solid var(--os-orange);
-  border-radius: 8px;
-}
-.os-telemetry__streak b {
-  font: 700 1.7rem / 0.85 var(--os-font-display);
-  color: var(--os-orange);
-  display: block;
-}
-.os-telemetry__streak span {
-  display: block;
-  font: 500 9px var(--os-font-mono);
-  letter-spacing: 1px;
-  color: var(--os-muted);
-  margin-top: 6px;
-}
-.os-telemetry__strip {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 10px;
-  border: 1px solid var(--os-line);
-  border-radius: 8px;
-  background: var(--os-panel);
-  color: var(--os-muted);
-  font: 500 10px var(--os-font-mono);
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: border-color 0.15s var(--os-ease);
-}
-.os-telemetry__strip:hover { border-color: var(--os-line-strong); color: var(--os-text); }
-.os-telemetry__strip b { color: var(--os-text); font-weight: 500; }
-.os-telemetry__count {
-  background: var(--os-danger);
-  color: #fff;
-  border-radius: 8px;
-  padding: 2px 6px;
-  font-weight: 700;
-}
-.os-telemetry__member {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 38px;
-  border-top: 1px solid var(--os-line);
-  font-size: 0.72rem;
-  color: var(--os-text);
-  text-decoration: none;
-}
-.os-telemetry__member small {
-  margin-left: auto;
-  font: 400 9px var(--os-font-mono);
-  letter-spacing: 0.8px;
-  color: var(--os-muted);
-}
-.os-telemetry__presence {
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--os-success);
-  box-shadow: 0 0 8px var(--os-success);
-  flex: none;
-}
 
 /* Top strip móvil */
 .os-topstrip {
