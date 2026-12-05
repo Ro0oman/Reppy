@@ -160,6 +160,7 @@
 </template>
 
 <script setup>
+import { formatDuration } from '@/utils/duration';
 import { computed, ref } from 'vue';
 import { useI18nStore } from '@/stores/i18n';
 import { Dumbbell, Zap, Flame, Target, Trophy, Globe, X as XIcon } from 'lucide-vue-next';
@@ -364,10 +365,7 @@ const exerciseLabel = (item) => {
 const formatBreakdownCount = (item) => {
   const n = Number(item.count) || 0;
   if (item.unit !== 'seconds') return n.toLocaleString();
-  if (n < 60) return `${n}s`;
-  const m = Math.floor(n / 60);
-  const s = n % 60;
-  return s === 0 ? `${m}min` : `${m}:${String(s).padStart(2, '0')}`;
+  return formatDuration(n);
 };
 </script>
 

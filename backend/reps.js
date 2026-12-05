@@ -627,7 +627,7 @@ router.put('/:id', authenticate, async (req, res) => {
 
     // 1. Get old values
     const oldRes = await client.query(
-      `SELECT r.count, r.exercise_type, r.boss_damage_dealt, r.date, r.boss_fight_id,
+      `SELECT r.count, r.exercise_type, r.boss_damage_dealt, r.date, r.boss_fight_id, r.added_weight,
               COALESCE(e.unit, 'reps') AS exercise_unit,
               e.difficulty_multiplier,
               e.coin_multiplier

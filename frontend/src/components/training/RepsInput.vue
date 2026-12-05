@@ -10,6 +10,19 @@
       </div>
     </div>
 
+    <!-- Ejercicio por tiempo: horas, minutos y segundos -->
+    <template v-if="timed">
+      <DurationInput v-model="seconds" :label="activeLabel" />
+      <div class="grid grid-cols-4 gap-2">
+        <button v-for="min in [5, 15, 30, 60]" :key="min" type="button" :disabled="loading" @click="seconds = min * 60"
+          class="h-11 rounded-md border text-sm font-semibold tabular-nums transition active:scale-95"
+          :class="seconds === min * 60 ? 'border-primary-500 bg-primary-500/15 text-primary-500' : 'border-border bg-foreground/[0.03] text-muted hover:text-foreground'">
+          {{ formatDuration(min * 60) }}
+        </button>
+      </div>
+    </template>
+
+    <template v-else>
     <!-- Custom counter -->
     <!-- grid garantiza que el + nunca se empuje fuera, sin importar el min-width del input -->
     <div class="grid items-center gap-2" style="grid-template-columns: 3.5rem 1fr 3.5rem">
@@ -56,6 +69,8 @@
       </button>
     </div>
 
+    </template>
+
     <!-- Extra weight for weighted pullups -->
     <transition
       enter-active-class="transition duration-200 ease-out"
@@ -96,6 +111,9 @@
 import { ref, computed, watch } from 'vue';
 import { Check, Plus, Minus } from 'lucide-vue-next';
 import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
+import DurationInput from '@/components/training/DurationInput.vue';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
+import { formatDuration } from '@/utils/duration';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useRepLogger } from '@/composables/useRepLogger';
@@ -112,6 +130,10 @@ const props = defineProps({
 });
 
 const i18n = useI18nStore();
+const { isTimed } = useExerciseUnits();
+const timed = computed(() => isTimed(props.exerciseType));
+const seconds = ref(0);
+watch(() => props.exerciseType, () => { seconds.value = 0; });
 const emit = defineEmits(['updated']);
 // Cantidades sugeridas y cantidad inicial según «tu energía hoy» (Vibe);
 // fuera de Vibe es el perfil 'mid', idéntico al comportamiento de siempre.
@@ -132,7 +154,8 @@ const activeLabel = computed(() => {
 });
 
 const damagePreview = computed(() => {
-  const reps = Number(selectedReps.value) || 0;
+  // Igual que el backend: 30 s equivalen a una repetición.
+  const reps = timed.value ? seconds.value / 30 : Number(selectedReps.value) || 0;
   return estimateDamage(authStore.user, reps, props.exerciseType);
 });
 
@@ -142,9 +165,11 @@ const normalizedReps = computed(() => {
   return Math.max(0, Math.floor(parsed));
 });
 
-const canSubmit = computed(() => normalizedReps.value > 0 && !loading.value);
+const canSubmit = computed(() => (timed.value ? seconds.value > 0 : normalizedReps.value > 0) && !loading.value);
 
-const ctaText = computed(() => `${uiText.value.cta} ${Math.max(1, normalizedReps.value)} ${i18n.t('ui_reps')}`);
+const ctaText = computed(() => timed.value
+  ? `${uiText.value.cta} ${formatDuration(seconds.value)}`
+  : `${uiText.value.cta} ${Math.max(1, normalizedReps.value)} ${i18n.t('ui_reps')}`);
 
 const setReps = (value) => {
   selectedReps.value = value;
@@ -159,11 +184,12 @@ const decrementReps = () => {
 };
 
 const submitReps = async () => {
-  const repsToSubmit = Math.max(1, normalizedReps.value);
+  const repsToSubmit = timed.value ? seconds.value : Math.max(1, normalizedReps.value);
   const res = await logReps({
     count: repsToSubmit,
     exerciseType: props.exerciseType,
     addedWeight: addedWeight.value || 0,
+    timed: timed.value,
   });
   if (res) emit('updated');
 };

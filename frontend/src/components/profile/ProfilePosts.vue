@@ -1,8 +1,8 @@
 <template>
   <section class="space-y-4">
     <h2 class="text-base font-semibold text-foreground">{{ i18n.t('profile_posts') }}</h2>
-    <ActivityCard v-for="post in posts" :key="post.date" :activity="post"
-      @toggle-like="like(post)" @view-profile="$emit('view-profile', $event)" @edit="goToFeed(post)" @challenge="goToFeed(post)" />
+    <ActivityCard v-for="post in posts.filter(p => p.exercises.length)" :key="post.date" :activity="post"
+      @toggle-like="like(post)" @view-profile="$emit('view-profile', $event)" @challenge="goToFeed(post)" />
     <p v-if="!loading && !posts.length" class="py-6 text-center text-sm text-muted">{{ i18n.t('profile_no_posts') }}</p>
     <button v-if="hasMore" type="button" class="os-command os-command--secondary w-full" :disabled="loading" @click="load">
       {{ i18n.t('profile_load_more') }}
@@ -56,7 +56,7 @@ const like = async (post) => {
   }
 };
 
-// Editar y retar viven en el feed: se abre esa publicación allí.
+// Retar vive en el feed: se abre esa publicación allí.
 const goToFeed = (post) => router.push({ name: 'social', params: { lang: i18n.locale }, query: { user: post.user_id, date: post.date } });
 
 onMounted(load);

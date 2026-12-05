@@ -107,7 +107,6 @@
             @toggleLike="handleLike(activity)"
             @commentAdded="handleComment"
             @viewProfile="$emit('viewProfile', $event)"
-            @edit="openEditModal(activity)"
             @compare="openCompareModal(activity)"
             @challenge="openChallengeModal(activity)"
           />
@@ -139,40 +138,6 @@
       <!-- Sentinel for Infinite Scroll -->
       <div ref="sentinel" class="h-10 w-full absolute bottom-0 opacity-0 pointer-events-none"></div>
     </div>
-
-    <!-- Edit Modal (Teleported) -->
-    <Teleport to="body">
-      <div v-if="editingActivity" class="cursor-pointer fixed inset-0 z-[100] flex items-center justify-center p-4 bg-background/90 backdrop-blur-md" @click.self="editingActivity = null">
-        <div class="card-stats max-w-xl w-full p-6 md:p-12 border-border space-y-8 relative overflow-y-auto max-h-[90vh]">
-             <div class="flex items-center justify-between">
-                <div class="space-y-1">
-                    <h2 class="text-2xl font-black text-industrial text-foreground uppercase italic tracking-tighter">DATA<span class="text-primary-500">.</span>OVERRIDE</h2>
-                    <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em]">Set your mission objective for {{ editingActivity.date }}</p>
-                </div>
-                <button @click="editingActivity = null" class="p-2 bg-surface/10 rounded-xl hover:bg-surface/20 transition-all">
-                    <X class="w-5 h-5 text-foreground" />
-                </button>
-             </div>
-
-             <div class="space-y-6">
-                <div class="space-y-3">
-                    <label class="text-[10px] font-black text-primary-500 uppercase tracking-widest pl-1">TITULO DEL POST</label>
-                    <input v-model="editForm.title" type="text" placeholder="Ponle un título a tu entrenamiento..." class="w-full bg-foreground/[0.04] border border-border rounded-2xl px-6 py-4 text-sm font-black uppercase italic focus:outline-none focus:border-primary-500/50 transition-all" />
-                </div>
-
-                <div class="space-y-3">
-                    <label class="text-[10px] font-black text-primary-500 uppercase tracking-widest pl-1">RESUMEN DE ACTIVIDAD</label>
-                    <textarea v-model="editForm.description" rows="4" placeholder="¿Cómo fue el entrenamiento de hoy?" class="w-full bg-foreground/[0.04] border border-border rounded-3xl px-6 py-4 text-sm font-medium focus:outline-none focus:border-primary-500/50 transition-all resize-none"></textarea>
-                </div>
-             </div>
-
-             <button @click="saveEdit" 
-                     class="w-full py-5 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-black uppercase tracking-[0.3em] transition-all shadow-2xl shadow-primary-500/20 active:scale-[0.98]">
-                UPDATE CORE REGISTRY
-             </button>
-        </div>
-      </div>
-    </Teleport>
 
     <!-- Comparison Modal (Teleported) -->
     <Teleport to="body">
@@ -236,11 +201,6 @@ let observer = null;
 
 const lastScrolledTarget = ref(null); // Pattern: user-date
 
-const editingActivity = ref(null);
-const editForm = reactive({
-    title: '',
-    description: ''
-});
 
 const comparingUser = ref(null);
 const challengingUser = ref(null);
@@ -705,31 +665,6 @@ const handleComment = (activity) => {
     authStore.fetchProfile(); // Charisma XP update
 };
 
-const openEditModal = (activity) => {
-    editingActivity.value = activity;
-    editForm.title = activity.title || '';
-    editForm.description = activity.description || '';
-};
-
-const saveEdit = async () => {
-    try {
-        await axios.put('/api/social-feed/summary', {
-            date: editingActivity.value.date,
-            title: editForm.title,
-            description: editForm.description
-        });
-        
-        // Update local state
-        editingActivity.value.title = editForm.title;
-        editingActivity.value.description = editForm.description;
-        
-        notificationStore.notify('Status updated in the core registry', 'success');
-        editingActivity.value = null;
-    } catch (e) {
-        console.error('Error saving edit:', e);
-        notificationStore.notify('Failed to update registry', 'error');
-    }
-};
 
 const openCompareModal = async (activity) => {
     // If we only have basic info from the card, we might want to fetch full stats

@@ -33,7 +33,7 @@
             </div>
             <div v-if="stats.seconds" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
               <Clock class="mx-auto h-4 w-4 text-primary-500" />
-              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ stats.seconds }}s</p>
+              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ formatDuration(stats.seconds) }}</p>
               <p class="text-xs font-bold uppercase tracking-widest text-muted">{{ i18n.locale === 'es' ? 'Tiempo' : 'Time' }}</p>
             </div>
             <div v-if="stats.damage" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
@@ -107,6 +107,7 @@ import { Clock, Coins, Flame, Loader2, X, Zap } from 'lucide-vue-next';
 import BodyMuscleMap from '@/components/training/BodyMuscleMap.vue';
 import { aggregateMuscleActivation } from '@/utils/muscleMap';
 import { useI18nStore } from '@/stores/i18n';
+import { formatDuration } from '@/utils/duration';
 import { useNotificationStore } from '@/stores/notification';
 import { getLocalDateString } from '@/utils/dateUtils.js';
 

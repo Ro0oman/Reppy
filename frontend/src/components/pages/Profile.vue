@@ -9,7 +9,10 @@
 
       <ProfileHeader :user="user" :social="social" :is-own="isOwnProfile"
         @edit="showSettingsModal = true" @logout="handleLogout" @zoom="showZoom = true"
-        @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" />
+        @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" @level="showRpg = true" />
+
+      <RpgModal v-if="showRpg" :user="user" :stats="stats" :attributes="attributes"
+        @close="showRpg = false" @select="showRpg = false; codexTab = $event; showInfoModal = true" />
 
       <!-- ── ACCIONES RÁPIDAS (solo otros perfiles) ── -->
       <div v-if="!isOwnProfile && authStore.isAuthenticated" class="flex flex-wrap gap-2">
@@ -27,7 +30,7 @@
         </template>
       </div>
 
-      <ProfileStats :heatmap="heatmapData" :durations="durations" />
+      <ProfileStats :heatmap="heatmapData" />
 
       <ProfilePosts :key="user.id" :user-id="user.id" @view-profile="$emit('viewProfile', $event)" />
 
@@ -95,10 +98,10 @@
               </div>
               <div>
                 <p class="text-sm font-semibold text-foreground">{{ i18nStore.t(item.type)||item }}</p>
-                <p class="text-xs text-muted tabular-nums">{{ item.count }} {{ i18nStore.t('ui_reps') }}</p>
+                <p class="text-xs text-muted tabular-nums">{{ item.unit === 'seconds' ? formatDuration(item.count) : `${item.count} ${i18nStore.t('ui_reps')}` }}</p>
               </div>
             </div>
-            <span class="text-xs font-bold text-muted tabular-nums">{{ ((item.volume||0)/1000).toFixed(1) }}T</span>
+            <span v-if="item.unit !== 'seconds'" class="text-xs font-bold text-muted tabular-nums">{{ ((item.volume||0)/1000).toFixed(1) }}T</span>
           </div>
         </div>
       </div>
@@ -243,12 +246,14 @@ import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import ProfileHeader from '@/components/profile/ProfileHeader.vue';
 import ProfileStats from '@/components/profile/ProfileStats.vue';
 import ProfilePosts from '@/components/profile/ProfilePosts.vue';
+import RpgModal from '@/components/profile/RpgModal.vue';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import CodexModal from '@/components/modals/CodexModal.vue';
 import SettingsModal from '@/components/modals/SettingsModal.vue';
 import PvpConfigModal from '@/components/modals/PvpConfigModal.vue';
 import UserCompareModal from '@/components/modals/UserCompareModal.vue';
 import axios from 'axios';
+import { formatDuration } from '@/utils/duration';
 import { Moon, Sun, Monitor } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -279,11 +284,11 @@ onUnmounted(() => {
 const stats = ref({});
 const heatmapData = ref([]);
 const social = ref({ workouts: 0, followers: 0, following: 0 });
-const durations = ref([]);
 const transactions = ref([]);
 const loading = ref(true);
 const activeExercise = ref('all');
 const showInfoModal = ref(false);
+const showRpg = ref(false);
 const codexTab = ref('STR');
 const showSettingsModal = ref(false);
 const showAvatarSelector = ref(false);
@@ -451,7 +456,6 @@ const fetchProfile = async () => {
     stats.value = res.data.stats;
     heatmapData.value = res.data.heatmap;
     social.value = res.data.social || social.value;
-    durations.value = res.data.durations || [];
     transactions.value = res.data.transactions || [];
     
     // Check if there might be more based on default limit (20)

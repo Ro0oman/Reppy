@@ -8,6 +8,7 @@ import { getLocalDateString } from '@/utils/dateUtils.js';
 import { markPushPromptEligible } from '@/utils/pushEligibility.js';
 import { useAudio } from '@/composables/useAudio';
 import { logError } from '@/utils/logger';
+import { formatDuration } from '@/utils/duration';
 
 // Shared rep-logging flow used by RepsInput, the Battle reps panel and the
 // quick-log FAB sheet. POST /api/reps → flying damage → SFX → toasts/jackpot →
@@ -18,7 +19,7 @@ export function useRepLogger() {
   const loading = ref(false);
   const { playHit } = useAudio();
 
-  async function logReps({ count, exerciseType = 'pullups', addedWeight = 0, origin = null } = {}) {
+  async function logReps({ count, exerciseType = 'pullups', addedWeight = 0, origin = null, timed = false } = {}) {
     const repsToSubmit = Math.max(1, Math.floor(Number(count) || 0));
     if (loading.value || repsToSubmit < 1) return null;
 
@@ -56,7 +57,7 @@ export function useRepLogger() {
         } catch (_) {}
       } else {
         // «+10 reps · +10 RC · 1.240 de daño»: lo que acaba de ganar, de un vistazo.
-        const parts = [i18n.t('replog_reps', { n: repsToSubmit })];
+        const parts = [timed ? `+${formatDuration(repsToSubmit)}` : i18n.t('replog_reps', { n: repsToSubmit })];
         if (res.data.earnedCoins > 0) parts.push(i18n.t('replog_coins', { n: res.data.earnedCoins }));
         if (damageToAnimate > 0) parts.push(i18n.t('replog_damage', { n: Math.round(damageToAnimate).toLocaleString(i18n.locale) }));
         notificationStore.notify(parts.join(' · '), 'success');

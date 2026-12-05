@@ -138,11 +138,18 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       favResult,
       breakdownRes,
       purchasedBundles,
-      socialRes,
-      durationRes
+      socialRes
     ] = await Promise.all([
       query(
-        `SELECT TO_CHAR(date, 'YYYY-MM-DD') AS date, exercise_type, SUM(count)::int as count FROM reps
+        `SELECT TO_CHAR(date, 'YYYY-MM-DD') AS date, exercise_type, SUM(count)::int as count,
+                COALESCE((SELECT unit FROM exercises WHERE slug = exercise_type), 'reps') AS unit,
+                (SELECT title_key FROM exercises WHERE slug = exercise_type) AS title_key,
+                SUM(COALESCE(boss_damage_dealt, 0))::float AS damage,
+                SUM(COALESCE(base_damage, 0))::float AS base,
+                SUM(COALESCE(gear_bonus, 0))::float AS gear,
+                SUM(COALESCE(buff_bonus, 0))::float AS buff,
+                BOOL_OR(COALESCE(is_crit, false)) AS crit
+         FROM reps
          WHERE user_id = $1 ${typeFilter}
          GROUP BY date, exercise_type ORDER BY date ASC`,
         params
@@ -160,12 +167,14 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       query('SELECT exercise_type, SUM(count) as total FROM reps WHERE user_id = $1 GROUP BY exercise_type ORDER BY total DESC LIMIT 1', [userId]),
       query(
         `SELECT r.exercise_type as type, 
+                COALESCE(e.unit, 'reps') as unit,
                 SUM(r.count)::int as count,
-                SUM(r.count * (COALESCE(r.added_weight, 0) + u.body_weight))::float as volume
+                SUM(CASE WHEN e.unit = 'seconds' THEN 0 ELSE r.count * (COALESCE(r.added_weight, 0) + u.body_weight) END)::float as volume
          FROM reps r
+         LEFT JOIN exercises e ON e.slug = r.exercise_type
          JOIN users u ON r.user_id = u.id
          WHERE r.user_id = $1 
-         GROUP BY r.exercise_type 
+         GROUP BY r.exercise_type, e.unit 
          ORDER BY volume DESC`,
         [userId]
       ),
@@ -179,17 +188,6 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
            (SELECT COUNT(DISTINCT date) FROM reps WHERE user_id = $1)::int AS workouts,
            (SELECT COUNT(*) FROM friendships WHERE user_id_2 = $1 AND status = 'accepted')::int AS followers,
            (SELECT COUNT(*) FROM friendships WHERE user_id_1 = $1 AND status = 'accepted')::int AS following`,
-        [userId]
-      ),
-      // Minutos por día: solo las sesiones guiadas guardan duración.
-      query(
-        `SELECT TO_CHAR(completed_at::date, 'YYYY-MM-DD') AS date,
-                ROUND(SUM(EXTRACT(EPOCH FROM (completed_at - started_at))) / 60)::int AS minutes
-           FROM workout_sessions
-          WHERE user_id = $1 AND status = 'completed'
-            AND completed_at - started_at < INTERVAL '6 hours'
-            AND completed_at > CURRENT_DATE - 120
-          GROUP BY 1`,
         [userId]
       )
     ]);
@@ -255,7 +253,6 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       user: finalUser,
       heatmap: heatmapResult.rows || [],
       social: socialRes.rows[0],
-      durations: durationRes.rows,
       stats: { 
         totalReps: finalUser.total_reps, 
         streak: finalUser.streak, 

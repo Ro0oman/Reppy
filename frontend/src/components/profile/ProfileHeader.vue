@@ -26,7 +26,11 @@
         <div class="min-w-0">
           <h1 class="break-words text-3xl font-bold leading-tight text-foreground">{{ user.name }}</h1>
           <p v-if="user.username" class="text-sm text-muted">@{{ user.username }}</p>
-          <p class="mt-1 text-sm font-semibold" style="color: var(--os-gold)">{{ user.title_name }} · Nv. {{ user.current_level || 1 }}</p>
+          <button type="button" class="soft-btn mt-2" aria-haspopup="dialog" @click="$emit('level')">
+            <span style="color: var(--os-gold)">{{ user.title_name }} · Nv. {{ user.current_level || 1 }}</span>
+            <span class="font-normal text-muted">{{ i18n.t('profile_rpg_open') }}</span>
+            <ChevronRight class="h-4 w-4 text-muted" />
+          </button>
         </div>
         <div v-if="isOwn" class="flex gap-2">
           <button type="button" class="soft-btn" @click="$emit('edit')"><Pencil class="h-4 w-4" /> {{ i18n.t('profile_edit') }}</button>
@@ -44,12 +48,12 @@
       <p v-if="user.bio" class="mt-4 whitespace-pre-line break-words text-sm text-foreground">{{ user.bio }}</p>
       <a v-if="safeLink" :href="safeLink" target="_blank" rel="noopener noreferrer nofollow ugc" class="mt-1 block truncate text-sm text-primary-500 hover:underline">{{ safeLink }}</a>
 
-      <div class="mt-4 flex items-center gap-3">
+      <button type="button" class="mt-4 flex min-h-[32px] w-full items-center gap-3" :aria-label="i18n.t('profile_rpg_title')" @click="$emit('level')">
         <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
           <div class="h-full bg-primary-500" :style="{ width: xpPct + '%' }"></div>
         </div>
         <span class="shrink-0 text-xs tabular-nums text-muted">{{ user.xp_into_level || 0 }} / {{ user.xp_for_next_level || 1000 }} XP</span>
-      </div>
+      </button>
     </div>
   </section>
 </template>
@@ -57,7 +61,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import axios from 'axios';
-import { Camera, LogOut, Pencil, Trash2, User as UserIcon } from 'lucide-vue-next';
+import { Camera, ChevronRight, LogOut, Pencil, Trash2, User as UserIcon } from 'lucide-vue-next';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
@@ -67,7 +71,7 @@ const props = defineProps({
   social: { type: Object, required: true },
   isOwn: { type: Boolean, default: false },
 });
-const emit = defineEmits(['edit', 'logout', 'zoom', 'change-avatar', 'banner']);
+const emit = defineEmits(['edit', 'logout', 'zoom', 'change-avatar', 'banner', 'level']);
 
 const i18n = useI18nStore();
 const notifications = useNotificationStore();

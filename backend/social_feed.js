@@ -432,6 +432,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
             (SELECT name FROM boss_fights bf WHERE bf.id = MAX(r.boss_fight_id)) as boss_name,
             (SELECT image_url FROM boss_fights bf WHERE bf.id = MAX(r.boss_fight_id)) as boss_image,
             JSON_AGG(JSON_BUILD_OBJECT(
+                'id', r.id,
                 'exercise_type', r.exercise_type,
                 'count', r.count,
                 'is_crit', COALESCE(r.is_crit, false),

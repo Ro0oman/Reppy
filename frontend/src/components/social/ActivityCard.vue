@@ -63,10 +63,10 @@
             </span>
           </button>
           <button v-if="activity.user_id === authStore.user?.id" type="button"
-                  class="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-foreground/5 hover:text-foreground"
-                  :aria-label="i18n.t('ui_edit')" :title="i18n.t('ui_edit')"
-                  @click="$emit('edit', activity)">
+                  class="action-btn shrink-0 border border-border font-semibold"
+                  @click="editing = true">
             <Pencil class="h-4 w-4" />
+            {{ i18n.t('workout_edit_short') }}
           </button>
         </div>
 
@@ -187,6 +187,8 @@
         </div>
       </div>
     </div>
+
+    <EditWorkoutModal v-if="editing" :activity="activity" :label-for="exerciseLabel" @close="editing = false" />
 
     <!-- Teleport to body to keep the modal outside of card's overflow -->
     <Teleport to="body">
@@ -311,6 +313,8 @@ import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
 import ChestIcon from '@/components/ui/ChestIcon.vue';
 import BodyMuscleMap from '@/components/training/BodyMuscleMap.vue';
 import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
+import EditWorkoutModal from '@/components/training/EditWorkoutModal.vue';
+import { formatDuration, workoutSeconds } from '@/utils/duration';
 import { isDeveloper } from '@/utils/developers';
 import { aggregateMuscleActivation } from '@/utils/muscleMap';
 import { buildMuscleShareImage } from '@/composables/useMuscleShare';
@@ -324,7 +328,7 @@ const props = defineProps({
 const muscleActivation = computed(() => aggregateMuscleActivation(props.activity.exercises));
 const hasMuscleData = computed(() => Object.keys(muscleActivation.value).length > 0);
 
-const emit = defineEmits(['toggleLike', 'viewProfile', 'commentAdded', 'compare', 'challenge', 'edit']);
+const emit = defineEmits(['toggleLike', 'viewProfile', 'commentAdded', 'compare', 'challenge']);
 
 const authStore = useAuthStore();
 const i18n = useI18nStore();
@@ -343,6 +347,7 @@ const loadingComments = ref(false);
 const feedbacks = ref([]);
 const showDetails = ref(false);
 const showAllExercises = ref(false);
+const editing = ref(false);
 const showItemModal = ref(false);
 const selectedItem = ref(null);
 const loadingItem = ref(false);
@@ -409,20 +414,16 @@ const formatNumber = (n) => Number(n || 0).toLocaleString(i18n.locale === 'es' ?
 const exerciseList = computed(() => props.activity.exercises || []);
 const visibleExercises = computed(() => showAllExercises.value || showDetails.value ? exerciseList.value : exerciseList.value.slice(0, 3));
 
-const exerciseAmount = (ex) => ex.unit === 'seconds' ? `${formatNumber(ex.count)} s` : `${formatNumber(ex.count)} ${i18n.t('ui_reps').toLowerCase()} ·`;
-
-const formatDuration = (seconds) => {
-    const minutes = Math.max(1, Math.round(seconds / 60));
-    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
-};
+const exerciseAmount = (ex) => ex.unit === 'seconds' ? `${formatDuration(ex.count)} ·` : `${formatNumber(ex.count)} ${i18n.t('ui_reps').toLowerCase()} ·`;
 
 const sessionStats = computed(() => {
     const a = props.activity;
     const volume = exerciseList.value.reduce((sum, ex) => sum + (ex.unit === 'seconds' ? 0 : Number(ex.count || 0) * Number(ex.added_weight || 0)), 0);
     const records = exerciseList.value.filter(ex => ex.is_pr).length;
     return [
-        a.duration_seconds && { key: 'duration', label: i18n.t('feed_duration'), value: formatDuration(a.duration_seconds) },
-        { key: 'reps', label: i18n.t('session_reps'), value: formatNumber(a.total_reps_today) },
+        // «≈» cuando parte de la duración sale de estimar repeticiones.
+        exerciseList.value.length && { key: 'duration', label: i18n.t('feed_duration'), value: `${exerciseList.value.some(ex => ex.unit !== 'seconds') ? '≈ ' : ''}${formatDuration(workoutSeconds(exerciseList.value))}` },
+        Number(a.total_reps_today) > 0 && { key: 'reps', label: i18n.t('session_reps'), value: formatNumber(a.total_reps_today) },
         volume > 0 && { key: 'volume', label: i18n.t('feed_volume'), value: `${formatNumber(Math.round(volume))} kg` },
         Number(a.total_damage_today) > 0 && { key: 'damage', label: i18n.t('ui_dmg'), value: formatNumber(a.total_damage_today), accent: true },
         records > 0 && { key: 'records', label: i18n.t('feed_records'), value: records },
