@@ -101,6 +101,7 @@ import { Dumbbell, Zap, Flame, Target, Trophy, Globe, Star } from 'lucide-vue-ne
 import FavoritesModal from '@/components/modals/FavoritesModal.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
 
 const i18n = useI18nStore();
 const authStore = useAuthStore();
@@ -122,7 +123,8 @@ const props = defineProps({
   },
 });
 
-defineEmits(['update:modelValue']);
+const emit = defineEmits(['update:modelValue', 'favorites']);
+const { nameOf } = useExerciseUnits();
 
 const isEs = computed(() => i18n.locale !== 'en');
 
@@ -140,6 +142,7 @@ const fetchFavorites = async () => {
       const data = await res.json();
       if (Array.isArray(data)) {
         customFavorites.value = data;
+        emit('favorites', data.map(f => f.slug));
       }
     }
   } catch (error) {
@@ -233,6 +236,13 @@ const exercises = computed(() => {
     ];
   } else {
     list = defaultExercises;
+  }
+  // Lo que está seleccionado siempre se ve: si no está entre los favoritos, se añade.
+  const selected = props.modelValue;
+  if (selected && selected !== 'all' && !list.some(ex => ex.id === selected)) {
+    const known = defaultExercises.find(ex => ex.id === selected)
+      || { id: selected, icon: Dumbbell, fallbackEs: nameOf(selected), fallbackEn: nameOf(selected) };
+    list = [...list, known];
   }
   return props.hideOverview ? list.filter(ex => ex.id !== 'all') : list;
 });

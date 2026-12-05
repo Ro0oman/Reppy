@@ -209,7 +209,7 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     }
 
     // Async challenge scores
-    updateChallengeScores(userId, { reps: rawCount, damage: actualDamageDealt }).catch(() => {});
+    updateChallengeScores(userId, { reps: isTimedExerciseUnit(exerciseUnit) ? 0 : rawCount, damage: actualDamageDealt }).catch(() => {});
 
     // Mission: Night Owl (Reps after 22:00)
     const currentHour = new Date().getHours();
@@ -388,11 +388,13 @@ router.get('/stats', authenticate, async (req, res) => {
   const { type } = req.query;
   try {
     const isGlobal = !type || type === 'all';
-    const typeFilter = isGlobal ? '' : 'AND exercise_type = $2';
+    const typeFilter = isGlobal ? '' : 'AND r.exercise_type = $2';
+    // Un ejercicio por tiempo puntúa como en las recompensas (30 s = 1), nunca por segundo.
+    const points = `CASE WHEN COALESCE(e.unit, 'reps') = 'seconds' THEN r.count / 30.0 ELSE r.count END`;
     const params = isGlobal ? [userId] : [userId, type];
 
     const totalRes = await query(
-      `SELECT SUM(count)::int as total FROM reps WHERE user_id = $1 ${typeFilter}`,
+      `SELECT ROUND(SUM(${points}))::int as total FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type WHERE r.user_id = $1 ${typeFilter}`,
       params
     );
     const totalReps = parseInt(totalRes.rows[0]?.total) || 0;
@@ -403,9 +405,9 @@ router.get('/stats', authenticate, async (req, res) => {
 
     // 3. Top Month for this exercise (or all)
     const topMonthRes = await query(
-      `SELECT TO_CHAR(date, 'Month') as month, SUM(count) as total 
-       FROM reps 
-       WHERE user_id = $1 ${typeFilter}
+      `SELECT TO_CHAR(date, 'Month') as month, ROUND(SUM(${points})) as total 
+       FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type
+       WHERE r.user_id = $1 ${typeFilter}
        GROUP BY TO_CHAR(date, 'Month'), date_trunc('month', date)
        ORDER BY total DESC, date_trunc('month', date) DESC 
        LIMIT 1`,
@@ -416,7 +418,7 @@ router.get('/stats', authenticate, async (req, res) => {
 
     // 4. Current Streak for this exercise (or all)
     const datesRes = await query(
-      `SELECT DISTINCT date FROM reps WHERE user_id = $1 ${typeFilter} ORDER BY date DESC`,
+      `SELECT DISTINCT date FROM reps r WHERE r.user_id = $1 ${typeFilter} ORDER BY date DESC`,
       params
     );
     
@@ -442,11 +444,11 @@ router.get('/stats', authenticate, async (req, res) => {
 
     // 5. Total Volume (Kg moved) for this exercise (or all)
     // IMPORTANT: Fix parameter indices here to avoid conflicts
-    let volumeQuery = 'SELECT SUM(count * (COALESCE($2, 75.0) + added_weight))::float as volume FROM reps WHERE user_id = $1';
+    let volumeQuery = "SELECT SUM(CASE WHEN e.unit = 'seconds' THEN 0 ELSE r.count * (COALESCE($2, 75.0) + r.added_weight) END)::float as volume FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type WHERE r.user_id = $1";
     let volumeParams = [userId, body_weight];
     
     if (!isGlobal) {
-      volumeQuery += ' AND exercise_type = $3';
+      volumeQuery += ' AND r.exercise_type = $3';
       volumeParams.push(type);
     }
     
@@ -458,10 +460,10 @@ router.get('/stats', authenticate, async (req, res) => {
     // `today` lo manda el cliente (su fecha local); sin él, la del servidor.
     const todayParam = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '') ? req.query.today : getLocalDateString();
     const overallRes = await query(
-      `SELECT COALESCE(SUM(count), 0)::int AS total_reps,
-              COALESCE(SUM(count * (COALESCE($2, 75.0) + added_weight)), 0)::float AS volume,
-              COALESCE(SUM(count) FILTER (WHERE date = $3::date), 0)::int AS today_reps
-       FROM reps WHERE user_id = $1`,
+      `SELECT COALESCE(ROUND(SUM(${points})), 0)::int AS total_reps,
+              COALESCE(SUM(CASE WHEN e.unit = 'seconds' THEN 0 ELSE r.count * (COALESCE($2, 75.0) + r.added_weight) END), 0)::float AS volume,
+              COALESCE(ROUND(SUM(${points}) FILTER (WHERE r.date = $3::date)), 0)::int AS today_reps
+       FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type WHERE r.user_id = $1`,
       [userId, body_weight, todayParam]
     );
     const overall = {

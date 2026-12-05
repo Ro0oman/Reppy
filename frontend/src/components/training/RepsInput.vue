@@ -114,6 +114,7 @@ import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import DurationInput from '@/components/training/DurationInput.vue';
 import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { formatDuration } from '@/utils/duration';
+import { getLastLogFor } from '@/utils/lastLog';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useRepLogger } from '@/composables/useRepLogger';
@@ -130,16 +131,22 @@ const props = defineProps({
 });
 
 const i18n = useI18nStore();
-const { isTimed } = useExerciseUnits();
+const { isTimed, nameOf } = useExerciseUnits();
 const timed = computed(() => isTimed(props.exerciseType));
 const seconds = ref(0);
-watch(() => props.exerciseType, () => { seconds.value = 0; });
 const emit = defineEmits(['updated']);
 // Cantidades sugeridas y cantidad inicial según «tu energía hoy» (Vibe);
 // fuera de Vibe es el perfil 'mid', idéntico al comportamiento de siempre.
 const energyStore = useEnergyStore();
 const selectedReps = ref(energyStore.profile.defaultReps);
 const addedWeight = ref(null);
+// Cada ejercicio se abre con lo último que registraste en él.
+watch(() => props.exerciseType, (slug) => {
+  const previous = getLastLogFor(authStore.user?.id, slug);
+  selectedReps.value = previous && !previous.timed ? previous.count : energyStore.profile.defaultReps;
+  seconds.value = previous?.timed ? previous.count : 0;
+  addedWeight.value = previous?.addedWeight || null;
+}, { immediate: true });
 const quickPresets = computed(() => energyStore.profile.presets);
 watch(() => energyStore.effective, () => { selectedReps.value = energyStore.profile.defaultReps; });
 
@@ -150,7 +157,7 @@ const uiText = computed(() => isEs.value
   : { extraWeight: 'Extra weight', cta: 'Log' });
 
 const activeLabel = computed(() => {
-  return i18n.t(props.exerciseType);
+  return nameOf(props.exerciseType);
 });
 
 const damagePreview = computed(() => {
@@ -168,7 +175,8 @@ const normalizedReps = computed(() => {
 const canSubmit = computed(() => (timed.value ? seconds.value > 0 : normalizedReps.value > 0) && !loading.value);
 
 const ctaText = computed(() => timed.value
-  ? `${uiText.value.cta} ${formatDuration(seconds.value)}`
+  ? !seconds.value ? i18n.t('strike_pick_time') :
+  `${uiText.value.cta} ${formatDuration(seconds.value)}`
   : `${uiText.value.cta} ${Math.max(1, normalizedReps.value)} ${i18n.t('ui_reps')}`);
 
 const setReps = (value) => {

@@ -9,6 +9,7 @@ import { markPushPromptEligible } from '@/utils/pushEligibility.js';
 import { useAudio } from '@/composables/useAudio';
 import { logError } from '@/utils/logger';
 import { formatDuration } from '@/utils/duration';
+import { rememberLog } from '@/utils/lastLog';
 
 // Shared rep-logging flow used by RepsInput, the Battle reps panel and the
 // quick-log FAB sheet. POST /api/reps → flying damage → SFX → toasts/jackpot →
@@ -38,6 +39,8 @@ export function useRepLogger() {
         exercise_type: exerciseType,
         added_weight: addedWeight || 0,
       });
+
+      rememberLog(authStore.user?.id, { exerciseType, count: repsToSubmit, addedWeight: addedWeight || 0, timed }, res.data.id);
 
       // Flying damage numbers (over the boss when origin is provided).
       const damageToAnimate = res.data.damage_dealt_this_set ?? res.data.boss_damage_dealt;

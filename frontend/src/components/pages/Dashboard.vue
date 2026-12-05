@@ -2,7 +2,22 @@
   <div class="os-dashboard max-w-7xl mx-auto w-full px-4 space-y-4 sm:space-y-6 pt-2 sm:pt-4 animate-in fade-in slide-in-from-bottom-4 duration-700"
     :class="'pb-24'">
 
-    <!-- Piel Vibe: saludo en serif + energía de hoy, antes del marco de misión -->
+    <!-- Registrar es lo primero de la pantalla: poco también cuenta. -->
+    <section ref="repsInputSection" class="log-card" :class="highlightRepsInput ? 'ring-2 ring-primary-500/60' : ''">
+      <div class="mb-3 flex items-baseline justify-between gap-2">
+        <h2 class="text-base font-semibold text-foreground">{{ i18n.t('dash_quick_log') }}</h2>
+        <span class="text-xs text-muted tabular-nums"><b class="text-sm text-primary-500">{{ animatedTodayProgress }}</b> / {{ stats.dailyGoal }} {{ i18n.t('dash_pts_short') }} · {{ i18n.t('comp_today') }}</span>
+      </div>
+      <div class="space-y-3">
+        <QuickStrike @updated="refreshAfterLog" />
+        <div class="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-5">
+          <ExerciseSelector v-model="activeExercise" compact hide-overview class="w-full" @favorites="pickFavorite" />
+          <RepsInput :exercise-type="logExercise" @updated="refreshAfterLog" class="w-full" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Saludo + energía de hoy (ajusta las cantidades sugeridas) -->
     <VibeGreeting />
 
     <!-- ✦ MISSION FRAME — el boss/batalla actual es la misión dominante ✦ -->
@@ -24,58 +39,13 @@
         <div class="os-track"><div class="os-track__fill" :style="{ width: bossHpPercent + '%' }"></div></div>
       </div>
 
-      <template #consequence>
-        <span class="os-num" style="color: var(--os-cyan); font-size: 1.9rem; margin-right: 8px;">{{ animatedTodayProgress }}</span>
-        <span>/ {{ stats.dailyGoal }} {{ i18n.t('dash_pts_short') }} · {{ i18n.t('comp_today') }}</span>
-      </template>
-
       <template #action>
-        <span class="os-label" style="margin-bottom: 12px;">{{ i18n.t('dash_quick_log') }} <NewBadge feature-key="battle_view" /></span>
-
-        <!-- Desktop: el input de combate vive DENTRO del mission frame -->
-        <template v-if="!isMobile">
-          <ExerciseSelector v-model="activeExercise" compact hide-overview class="w-full mb-3" />
-          <RepsInput :exercise-type="logExercise" @updated="refreshAfterLog" class="w-full" />
-          <router-link
-            :to="{ name: 'battle', params: { lang: i18n.locale } }"
-            class="os-command os-command--quiet w-full mt-2"
-          >
-            {{ dayRingPercent > 0 ? i18n.t('camp_resume_adventure') : i18n.t('camp_start_adventure') }} →
-          </router-link>
-        </template>
-
-        <!-- Móvil: CTA directo; el quick log está justo debajo del frame -->
-        <template v-else>
-          <button type="button" class="os-command w-full" style="min-height: 56px;" @click="scrollToRepsInput">
-            {{ i18n.t('dash_log_reps_cta') }}
-          </button>
-          <router-link
-            :to="{ name: 'battle', params: { lang: i18n.locale } }"
-            class="os-command os-command--secondary w-full mt-3"
-          >
-            {{ dayRingPercent > 0 ? i18n.t('camp_resume_adventure') : i18n.t('camp_start_adventure') }}
-          </router-link>
-        </template>
+        <router-link :to="{ name: 'battle', params: { lang: i18n.locale } }" class="os-command os-command--secondary w-full">
+          {{ dayRingPercent > 0 ? i18n.t('camp_resume_adventure') : i18n.t('camp_start_adventure') }}
+          <NewBadge feature-key="battle_view" />
+        </router-link>
       </template>
     </OsMissionFrame>
-
-    <!-- Quick log (mobile): register on entry — exercise pre-selected, no scroll -->
-    <div
-      v-if="isMobile"
-      ref="repsInputSectionMobile"
-      class="rounded-2xl border border-[hsl(var(--neon))]/30 bg-[hsl(var(--neon))]/[0.05] p-3.5 transition-all duration-500"
-      :class="highlightRepsInput ? 'ring-2 ring-[hsl(var(--neon))]/60' : ''"
-    >
-      <div class="mb-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <Zap class="h-4 w-4 text-[hsl(var(--neon))]" aria-hidden="true" />
-          <h2 class="os-label os-label--muted">{{ i18n.t('dash_quick_log') }}</h2>
-        </div>
-        <span class="text-xs text-muted/70 tabular-nums"><b class="text-[hsl(var(--neon))] font-bold">{{ animatedTodayProgress }}</b> / {{ stats.dailyGoal }} {{ i18n.t('comp_today') }}</span>
-      </div>
-      <ExerciseSelector v-model="activeExercise" compact hide-overview class="w-full" />
-      <RepsInput :exercise-type="logExercise" @updated="refreshAfterLog" class="mt-3" />
-    </div>
 
     <!-- Streak at-risk alert (retention: keep the freeze CTA prominent) -->
     <div
@@ -114,7 +84,6 @@
     <div v-if="!guidedTrainingStateLoaded" class="space-y-4 pt-1" aria-hidden="true">
       <div class="h-4 w-28 rounded bg-foreground/10 animate-pulse"></div>
       <div class="h-28 rounded-2xl border border-border/60 bg-foreground/[0.03] animate-pulse"></div>
-      <div v-if="!isMobile" class="h-72 rounded-3xl border border-border/60 bg-foreground/[0.03] animate-pulse"></div>
     </div>
 
     <!-- ===== MIS RUTINAS (rutinas fijas / creadas) ===== -->
@@ -219,16 +188,6 @@
       </div>
     </section>
 
-    <div v-if="shouldShowFreeLogToggle" class="flex justify-center">
-      <button
-        type="button"
-        class="rounded-xl border border-border bg-foreground/[0.03] px-4 py-2 text-xs font-semibold text-muted transition hover:border-primary-500/30 hover:text-foreground active:scale-95"
-        @click="showFreeLog = !showFreeLog"
-      >
-        {{ i18n.t('today_free_log') }}
-      </button>
-    </div>
-
     <!-- Mission card skeleton: only while the mission slot is the one that will
          render (no guided workout for today) — avoids a placeholder that pops in
          then vanishes once the data says there's no mission card to show. -->
@@ -289,68 +248,6 @@
           >
             {{ todayMissionActionLabel }}
           </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== REGISTRO RÁPIDO (desktop) — en móvil se muestra bajo el héroe ===== -->
-    <section
-      v-if="!isMobile && guidedTrainingStateLoaded && (!trainingStore.todayWorkout || showFreeLog)"
-      class="space-y-4"
-    >
-      <div class="flex items-center gap-2">
-        <Zap class="h-4 w-4 text-primary-500" aria-hidden="true" />
-        <h2 class="os-label os-label--muted">
-          {{ i18n.locale === 'es' ? 'Registro rápido' : 'Quick log' }}
-        </h2>
-      </div>
-
-      <!-- Desktop/tablet: ring/overview + glanceable stats fill the row -->
-      <div class="w-full space-y-4">
-        <ExerciseSelector v-model="activeExercise" compact hide-overview class="w-full" />
-
-        <!-- Overview mode: no single exercise picked yet -->
-        <div v-if="activeExercise === 'all'" class="bg-surface/5 border border-dashed border-border rounded-3xl flex flex-col items-center justify-center text-center p-8 sm:p-10">
-          <Globe aria-hidden="true" class="w-10 h-10 text-muted/50 mb-3" />
-          <h3 class="text-lg font-bold tracking-tight text-foreground">{{ i18n.t('dash_overview_mode') }}</h3>
-          <p class="text-xs text-muted/60 max-w-[320px] mx-auto mt-1.5">{{ i18n.t('dash_overview_hint') }}</p>
-          <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 w-full max-w-md">
-            <button
-              v-for="option in quickLogOptions"
-              :key="option.id"
-              @click="activeExercise = option.id"
-              class="h-10 rounded-xl border border-border bg-foreground/[0.03] hover:bg-primary-500/10 hover:border-primary-500/30 text-xs font-semibold text-foreground/90 transition-all active:scale-[0.98]"
-            >
-              {{ option.label }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Day ring + glanceable stats (left) and the log counter (fills the row) -->
-        <div
-          v-else
-          ref="repsInputSectionDesktop"
-          class="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center transition-all duration-500 rounded-3xl border border-border/60 bg-foreground/[0.02] p-6"
-          :class="highlightRepsInput ? 'ring-2 ring-primary-500/60' : ''"
-        >
-          <div class="flex flex-col items-center gap-4">
-            <RadialProgress :progress="dayRingPercent" :size="184" :stroke-width="12">
-              <div class="flex flex-col items-center">
-                <span class="text-4xl font-bold tabular-nums leading-none text-foreground">{{ animatedTodayProgress }}</span>
-                <span class="mt-2 text-xs text-muted/80">{{ i18n.t('dash_ring_of') }} {{ stats.dailyGoal }} · {{ activeExerciseLabel }}</span>
-              </div>
-            </RadialProgress>
-            <div class="flex items-center gap-2">
-              <div class="flex items-center gap-1.5 rounded-xl border border-border/60 bg-foreground/[0.03] px-3 py-2">
-                <Sword class="w-3.5 h-3.5 text-primary-500 shrink-0" aria-hidden="true" />
-                <span class="text-sm font-bold text-foreground tabular-nums">{{ stats.combatPower.total }}</span>
-                <span class="text-[10px] text-muted/80">{{ i18n.t('comp_stat_power') }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Inline counter: fills the remaining width, no dead space -->
-          <RepsInput :exercise-type="activeExercise" @updated="refreshAfterLog" class="w-full" />
         </div>
       </div>
     </section>
@@ -640,6 +537,8 @@ import { useBadgesStore } from '@/stores/badges';
 import RadialProgress from '@/components/ui/RadialProgress.vue';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import RepsInput from '@/components/training/RepsInput.vue';
+import QuickStrike from '@/components/training/QuickStrike.vue';
+import { getLastLog } from '@/utils/lastLog';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import BossHealth from '@/components/boss/BossHealth.vue';
 import RPGReleaseModal from '@/components/modals/RPGReleaseModal.vue';
@@ -685,7 +584,13 @@ const reps = ref([]);
 const totalReps = ref(0);
 // Totales de todos los ejercicios (stats.overall); null hasta que llegan.
 const overall = ref(null);
-const activeExercise = ref('pullups');
+// Se abre con lo último que registraste.
+const remembered = getLastLog(authStore.user?.id)?.exerciseType;
+const activeExercise = ref(remembered || 'pullups');
+// Sin historial en este dispositivo manda el primer favorito.
+const pickFavorite = (slugs) => {
+  if (!remembered && slugs.length && activeExercise.value === 'pullups' && !slugs.includes('pullups')) activeExercise.value = slugs[0];
+};
 // «Tu energía hoy» (Vibe): con energía baja se preselecciona un ejercicio más suave.
 // Solo si el usuario no había cambiado el ejercicio; al subir la energía se deshace.
 const energyStore = useEnergyStore();
@@ -710,11 +615,9 @@ const showRPGModal = ref(false);
 const showQuickStartModal = ref(false);
 const showGoalOnboarding = ref(false);
 const showRoutineCarousel = ref(false);
-const showFreeLog = ref(false);
 const unclaimedMissions = ref(0);
 const highlightRepsInput = ref(false);
-const repsInputSectionMobile = ref(null);
-const repsInputSectionDesktop = ref(null);
+const repsInputSection = ref(null);
 const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth < 768 : true);
 const quickStartEvaluated = ref(false);
 const showWeeklyCard = ref(false);
@@ -1006,17 +909,11 @@ const useRestDay = async () => {
   }
 };
 
-// Surfaces the inline rep counter into view (single logging surface — no modal).
-// Ensures a concrete exercise is selected, reveals the desktop section if it was
-// hidden by a guided workout, scrolls to it and briefly highlights it.
+// Lleva la vista al registro (arriba del todo) y lo resalta un momento.
 const scrollToRepsInput = async () => {
-  if (activeExercise.value === 'all') {
-    activeExercise.value = 'pullups';
-  }
-  showFreeLog.value = true;
+  if (activeExercise.value === 'all') activeExercise.value = 'pullups';
   await nextTick();
-  const target = isMobile.value ? repsInputSectionMobile.value : repsInputSectionDesktop.value;
-  target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  repsInputSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   highlightRepsInput.value = true;
   setTimeout(() => { highlightRepsInput.value = false; }, 1200);
 };
@@ -1086,14 +983,6 @@ const greeting = computed(() => {
   if (hour < 20) return i18n.t('greeting_afternoon');
   return i18n.t('greeting_evening');
 });
-
-const quickLogOptions = computed(() => [
-  { id: 'pullups', label: i18n.t('pullups') },
-  { id: 'pushups', label: i18n.t('pushups') },
-  { id: 'dips', label: i18n.t('dips') },
-  { id: 'muscleups', label: i18n.t('muscleups') },
-  { id: 'legs', label: i18n.t('legs') },
-]);
 
 // Reps de HOY sumando todos los ejercicios (la meta diaria es global). Mientras no
 // llega `overall` se cae al ejercicio seleccionado, como antes.
@@ -1286,11 +1175,6 @@ const shouldShowPlanPromo = computed(() => {
   if (!guidedTrainingStateLoaded.value) return false;
   if (trainingStore.activePlan) return false;
   return !planPromoDismissed.value;
-});
-
-const shouldShowFreeLogToggle = computed(() => {
-  if (!guidedTrainingStateLoaded.value) return false;
-  return !!trainingStore.todayWorkout;
 });
 
 const KNOWN_GOAL_TYPES = ['reps', 'damage', 'streak', 'xp_str', 'xp_pwr', 'xp_end', 'xp_agi', 'social_likes', 'buy_any', 'buy_legendary', 'use_consumable', 'night_owl', 'personal_record'];
@@ -1509,14 +1393,12 @@ const handleTodayMissionAction = async () => {
 };
 
 const handleGuidedWorkoutCompleted = async () => {
-  showFreeLog.value = false;
   await fetchData();
 };
 
 const handleGuidedPlanSelected = async () => {
   clearGoalOnboardingDismissed();
   clearPlanPromoDismissed();
-  showFreeLog.value = false;
   await fetchData();
 };
 
@@ -1635,6 +1517,7 @@ watch(
 </script>
 
 <style scoped>
+.log-card { scroll-margin-top: 72px; border-radius: var(--os-radius-card); border: 1px solid hsl(var(--border)); background: hsl(var(--surface)); padding: 0.875rem; }
 .plan-action {
   border-radius: 0.75rem;
   border: 1px solid hsl(var(--border));

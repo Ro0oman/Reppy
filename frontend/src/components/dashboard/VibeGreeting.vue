@@ -67,7 +67,7 @@ const subtitle = computed(() => {
 .vibe-greeting__title {
   font-family: var(--os-font-display);
   font-weight: 500;
-  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-size: 1.25rem;
   line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--os-text);
