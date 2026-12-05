@@ -63,10 +63,15 @@
             </span>
           </button>
           <button v-if="activity.user_id === authStore.user?.id" type="button"
-                  class="action-btn shrink-0 border border-border font-semibold"
+                  class="action-btn ml-auto shrink-0 border border-border font-semibold" :aria-label="i18n.t('photo_add')" :title="i18n.t('photo_add')"
+                  @click="editing = true">
+            <Camera class="h-4 w-4" />
+          </button>
+          <button v-if="activity.user_id === authStore.user?.id" type="button"
+                  class="action-btn shrink-0 border border-border font-semibold" :aria-label="i18n.t('workout_edit')"
                   @click="editing = true">
             <Pencil class="h-4 w-4" />
-            {{ i18n.t('workout_edit_short') }}
+            <span class="hidden sm:inline">{{ i18n.t('workout_edit_short') }}</span>
           </button>
         </div>
 
@@ -85,6 +90,8 @@
             </dd>
           </div>
         </dl>
+
+        <PhotoCarousel v-if="activity.photos?.length" :key="activity.photos.length" :photos="activity.photos" />
 
         <!-- Ejercicios -->
         <ul class="mt-2">
@@ -302,7 +309,7 @@ import {
     BicepsFlexed, MessageSquare, Share2,
     Swords, ChevronRight, Trophy,
     Crown, Scan, Shield, Sword, Footprints,
-    Medal, Pencil, X, FlaskConical, Sparkles,
+    Camera, Medal, Pencil, X, FlaskConical, Sparkles,
     Package
 } from 'lucide-vue-next';
 import axios from 'axios';
@@ -313,6 +320,7 @@ import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
 import ChestIcon from '@/components/ui/ChestIcon.vue';
 import BodyMuscleMap from '@/components/training/BodyMuscleMap.vue';
 import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
+import PhotoCarousel from '@/components/social/PhotoCarousel.vue';
 import EditWorkoutModal from '@/components/training/EditWorkoutModal.vue';
 import { formatDuration, workoutSeconds } from '@/utils/duration';
 import { isDeveloper } from '@/utils/developers';

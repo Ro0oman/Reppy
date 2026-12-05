@@ -55,6 +55,10 @@
             </div>
           </div>
 
+          <div v-if="show" class="mt-5 px-5">
+            <PhotoPicker :date="date || getLocalDateString()" />
+          </div>
+
           <!-- Editable post -->
           <div class="mt-5 space-y-3 px-5">
             <p class="text-[10px] font-black uppercase tracking-widest text-muted/60">
@@ -104,6 +108,7 @@
 import { computed, ref, watch } from 'vue';
 import axios from 'axios';
 import { Clock, Coins, Flame, Loader2, X, Zap } from 'lucide-vue-next';
+import PhotoPicker from '@/components/training/PhotoPicker.vue';
 import BodyMuscleMap from '@/components/training/BodyMuscleMap.vue';
 import { aggregateMuscleActivation } from '@/utils/muscleMap';
 import { useI18nStore } from '@/stores/i18n';

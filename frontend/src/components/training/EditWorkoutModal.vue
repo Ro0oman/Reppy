@@ -10,6 +10,8 @@
         <input v-model="title" maxlength="120" class="text-field mt-4" :placeholder="i18n.t('workout_title_placeholder')" :aria-label="i18n.t('workout_title_placeholder')" />
         <textarea v-model="description" maxlength="500" rows="2" class="text-field mt-2 py-2" :placeholder="i18n.t('workout_description_placeholder')" :aria-label="i18n.t('workout_description_placeholder')"></textarea>
 
+        <PhotoPicker :date="activity.date" class="mt-3" @change="activity.photos = $event" />
+
         <ul class="mt-3 divide-y divide-border">
           <li v-for="row in rows" :key="row.id" class="py-3">
             <div class="flex items-center justify-between gap-2">
@@ -39,6 +41,7 @@
 import { onMounted, onUnmounted, reactive, ref } from 'vue';
 import axios from 'axios';
 import { Trash2, Undo2, X } from 'lucide-vue-next';
+import PhotoPicker from '@/components/training/PhotoPicker.vue';
 import DurationInput from '@/components/training/DurationInput.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';

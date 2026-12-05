@@ -755,6 +755,7 @@ router.put('/:id', authenticate, async (req, res) => {
     );
     if (parseInt(remainingRes.rows[0].count) === 0) {
       await query('DELETE FROM daily_summaries WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
+      await query('DELETE FROM workout_photos WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
     }
 
     res.json(updateResult.rows[0]);
@@ -855,6 +856,7 @@ router.delete('/:id', authenticate, async (req, res) => {
     );
     if (parseInt(remainingRes.rows[0].count) === 0) {
       await query('DELETE FROM daily_summaries WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
+      await query('DELETE FROM workout_photos WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
     }
 
     res.json({ message: 'Rep deleted successfully' });

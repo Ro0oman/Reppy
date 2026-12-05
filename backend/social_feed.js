@@ -671,6 +671,10 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
             AND COALESCE(e2.unit, 'reps') != 'seconds'
         ), 0) as total_reps_today,
         COALESCE((SELECT SUM(boss_damage_dealt) FROM reps WHERE user_id = f.user_id AND date = f.date::date), 0) as total_damage_today,
+        (SELECT JSON_AGG(JSON_BUILD_OBJECT('id', p.id, 'token', p.token) ORDER BY p.id)
+           FROM workout_photos p
+          WHERE f.post_type = 'reps' AND p.user_id = f.user_id AND p.date = f.date::date
+        ) as photos,
         -- Duración: solo existe para sesiones guiadas (las olvidadas abiertas >6h no cuentan)
         (SELECT ROUND(SUM(EXTRACT(EPOCH FROM (ws.completed_at - ws.started_at))))::int
            FROM workout_sessions ws

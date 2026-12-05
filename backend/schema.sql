@@ -963,3 +963,14 @@ END $$;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS bio VARCHAR(200);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_link VARCHAR(255);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_url TEXT;
+
+-- Fotos de los entrenamientos (un entrenamiento = usuario + día).
+CREATE TABLE IF NOT EXISTS workout_photos (
+    id SERIAL PRIMARY KEY,
+    token VARCHAR(40) NOT NULL UNIQUE,
+    user_id VARCHAR(255) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    image BYTEA NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_workout_photos_user_date ON workout_photos(user_id, date);
