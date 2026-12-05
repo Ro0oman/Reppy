@@ -1,6 +1,8 @@
 <template>
   <section class="panel overflow-hidden">
-    <div class="banner relative h-36 sm:h-52" :style="user.banner_url ? { backgroundImage: `url(${user.banner_url})` } : null">
+    <!-- Con fotos publicadas, la cabecera es su carrusel; sin ellas, la portada. -->
+    <PhotoStrip v-if="photos.length" :photos="photos" />
+    <div v-else class="banner relative h-36 sm:h-52" :style="user.banner_url ? { backgroundImage: `url(${user.banner_url})` } : null">
       <div v-if="isOwn" class="absolute right-3 top-3 flex gap-2">
         <button type="button" class="banner-btn" :disabled="saving" :aria-label="i18n.t('profile_banner')" @click="input.click()">
           <Camera class="h-4 w-4" /> <span class="hidden sm:inline">{{ i18n.t('profile_banner') }}</span>
@@ -13,7 +15,7 @@
     </div>
 
     <div class="px-4 pb-5 sm:px-6">
-      <div class="relative -mt-14 w-fit">
+      <div class="relative z-10 -mt-14 w-fit">
         <button type="button" @click="$emit('zoom')">
           <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="112" />
         </button>
@@ -59,7 +61,8 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import PhotoStrip from '@/components/profile/PhotoStrip.vue';
 import axios from 'axios';
 import { Camera, ChevronRight, LogOut, Pencil, Trash2, User as UserIcon } from 'lucide-vue-next';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
@@ -77,6 +80,21 @@ const i18n = useI18nStore();
 const notifications = useNotificationStore();
 const input = ref(null);
 const saving = ref(false);
+const photos = ref([]);
+
+const loadPhotos = async () => {
+  const id = props.user.id;
+  if (!id) return;
+  try {
+    const res = await axios.get(`/api/photos/user/${id}`);
+    if (id === props.user.id) photos.value = Array.isArray(res.data) ? res.data : [];
+  } catch (error) {
+    console.error('Error loading profile photos:', error);
+  }
+};
+watch(() => props.user.id, () => { photos.value = []; loadPhotos(); });
+onMounted(() => { loadPhotos(); window.addEventListener('reppy:photos-changed', loadPhotos); });
+onUnmounted(() => window.removeEventListener('reppy:photos-changed', loadPhotos));
 
 const counters = computed(() => [
   { label: i18n.t('side_workouts'), value: props.social.workouts },

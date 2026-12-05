@@ -251,7 +251,11 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     
     res.json({
       user: finalUser,
-      heatmap: heatmapResult.rows || [],
+      // Sin campos vacíos y con cada nombre de ejercicio una sola vez: el heatmap
+      // es casi todo el peso de esta respuesta.
+      heatmap: heatmapResult.rows.map(({ title_key, ...row }) =>
+        Object.fromEntries(Object.entries(row).filter(([key, value]) => key === 'count' || (value && !(key === 'unit' && value === 'reps'))))),
+      titles: Object.fromEntries(heatmapResult.rows.filter(r => r.title_key).map(r => [r.exercise_type, r.title_key])),
       social: socialRes.rows[0],
       stats: { 
         totalReps: finalUser.total_reps, 

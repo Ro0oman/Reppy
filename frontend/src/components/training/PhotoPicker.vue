@@ -2,7 +2,7 @@
   <div>
     <ul v-if="photos.length" class="mb-2 grid grid-cols-4 gap-2">
       <li v-for="photo in photos" :key="photo.id" class="relative aspect-square">
-        <img :src="`/api/photos/${photo.token}`" alt="" class="h-full w-full rounded-md object-cover" />
+        <img :src="`/api/photos/${photo.token}?thumb=1`" alt="" class="h-full w-full rounded-md object-cover" />
         <button type="button" class="remove" :disabled="busy" :aria-label="i18n.t('photo_delete')" :title="i18n.t('photo_delete')" @click="remove(photo)">
           <X class="h-4 w-4" />
         </button>
@@ -56,15 +56,19 @@ const video = ref(null);
 const stream = ref(null);
 let alive = true;
 
-const publish = () => emit('change', [...photos.value]);
+const publish = () => {
+  emit('change', [...photos.value]);
+  window.dispatchEvent(new Event('reppy:photos-changed'));
+};
 
 const upload = async (source) => {
-  const scale = Math.min(1, 1600 / Math.max(source.width, source.height));
+  // Se reduce antes de subir: menos datos móviles y el servidor trabaja menos.
+  const scale = Math.min(1, 1080 / Math.max(source.width, source.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(source.width * scale);
   canvas.height = Math.round(source.height * scale);
   canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-  const res = await axios.post('/api/photos', { date: props.date, image: canvas.toDataURL('image/jpeg', 0.85) });
+  const res = await axios.post('/api/photos', { date: props.date, image: canvas.toDataURL('image/jpeg', 0.82) });
   photos.value.push(res.data);
   publish();
 };

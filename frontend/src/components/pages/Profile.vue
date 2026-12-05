@@ -454,7 +454,7 @@ const fetchProfile = async () => {
     });
     user.value = res.data.user;
     stats.value = res.data.stats;
-    heatmapData.value = res.data.heatmap;
+    heatmapData.value = res.data.heatmap.map(row => ({ ...row, title_key: res.data.titles?.[row.exercise_type] }));
     social.value = res.data.social || social.value;
     transactions.value = res.data.transactions || [];
     
