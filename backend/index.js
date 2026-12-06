@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -133,6 +134,8 @@ const corsOptions = {
   credentials: true,
 };
 app.use(cors(corsOptions));
+// Las respuestas JSON del feed y el perfil rondan los 100 KB sin comprimir.
+app.use(compression());
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {

@@ -216,18 +216,21 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     }
 
     // RPG CALCULATIONS - Now handled by shared utility
-    const statsResult = await recalculateUserStats(userId);
+    // Los stats ya se recalculan en cada registro: ver un perfil no necesita rehacerlos
+    // (eran ~10 consultas en serie en cada visita, lo más lento del perfil).
+    const statsResult = await recalculateUserStats(userId, false, 5 * 60 * 1000);
     
     // Dynamic Title Selection
     const totalXPForTitle = statsResult.total_xp || 0;
-    let dynamicTitle = 'Novato de Midgard';
-    if (totalXPForTitle > 40000) dynamicTitle = 'Espectro de Reppy';
-    else if (totalXPForTitle > 15000) dynamicTitle = 'Dios de la Guerra';
-    else if (totalXPForTitle > 5000) dynamicTitle = 'Campeón del Olimpo';
-    else if (totalXPForTitle > 1500) dynamicTitle = 'Asesino de Dragones';
-    else if (totalXPForTitle > 500) dynamicTitle = 'Guerrero Espartano';
+    let dynamicTitle = 'novice';
+    if (totalXPForTitle > 40000) dynamicTitle = 'specter';
+    else if (totalXPForTitle > 15000) dynamicTitle = 'war_god';
+    else if (totalXPForTitle > 5000) dynamicTitle = 'olympus';
+    else if (totalXPForTitle > 1500) dynamicTitle = 'dragon_slayer';
+    else if (totalXPForTitle > 500) dynamicTitle = 'spartan';
 
-    const finalTitleName = userRaw.title_name ? userRaw.title_name : dynamicTitle;
+    // Sin título equipado se manda una clave («novice»…) y el cliente la traduce.
+    const finalTitleName = userRaw.title_name ? userRaw.title_name : null;
     const finalTitleCss = userRaw.title_name ? userRaw.title_css : '';
 
     // Perfil público mínimo: peso, monedas y gemas solo los ve su dueño.
@@ -244,6 +247,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       read_blogs: readBlogs,
       has_new_inventory: hasNewInventory,
       title_name: finalTitleName,
+      title_dynamic: userRaw.title_name ? null : dynamicTitle,
       title_css: finalTitleCss
     });
 

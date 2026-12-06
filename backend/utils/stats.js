@@ -132,13 +132,14 @@ const recalcCache = new Map();
  * Shared utility to recalculate and sync user stats (total_reps and XP levels)
  * based on the absolute history of their reps.
  * @param {string} userId - The ID of the user to recalculate
- * @param {boolean} force - If true, bypasses the 10-second throttle
+ * @param {boolean} force - If true, bypasses the throttle
+ * @param {number} maxAgeMs - Cuánto vale un cálculo reciente (10 s por defecto; el perfil usa más)
  */
-export const recalculateUserStats = async (userId, force = false) => {
+export const recalculateUserStats = async (userId, force = false, maxAgeMs = 10000) => {
   const now = Date.now();
   if (!force && recalcCache.has(userId)) {
     const last = recalcCache.get(userId);
-    if (now - last < 10000) { // 10s throttle
+    if (now - last < maxAgeMs) {
        // Return current data from DB instead of recalculating
        const currentRes = await query('SELECT * FROM users WHERE id = $1', [userId]);
        return currentRes.rows[0];
