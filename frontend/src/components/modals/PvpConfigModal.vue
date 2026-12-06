@@ -33,7 +33,7 @@
            />
            <div class="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
            <div class="absolute bottom-4 left-6">
-              <span class="text-xs font-black text-primary-500 uppercase tracking-[0.4em] block mb-1">FIELD_PREVIEW</span>
+              <span class="text-xs font-black text-primary-500 uppercase tracking-[0.4em] block mb-1">{{ i18n.t('pvp_field_preview') }}</span>
               <span class="text-xs font-black text-white uppercase italic tracking-widest">{{ form.customBattlefield ? 'CUSTOM_ARENA' : form.battlefield }}</span>
            </div>
         </div>

@@ -34,7 +34,7 @@
           <!-- My Stats Card -->
           <div class="space-y-6">
             <div class="flex flex-col items-center gap-4 text-center">
-              <span class="text-xs font-black text-muted uppercase tracking-[0.4em] opacity-40">PRIMARY_OPERATIVE</span>
+              <span class="text-xs font-black text-muted uppercase tracking-[0.4em] opacity-40">{{ i18n.t('ucmp_you') }}</span>
               <div class="relative">
                 <AvatarFrame :src="me.avatar_url" :border-css="me.border_css" :size="80" />
                 <div class="absolute -bottom-2 inset-x-0 flex justify-center">
@@ -60,7 +60,7 @@
           <!-- Target Stats Card -->
           <div class="space-y-6">
             <div class="flex flex-col items-center gap-4 text-center">
-              <span class="text-xs font-black text-primary-500 uppercase tracking-[0.4em]">TARGET_USER</span>
+              <span class="text-xs font-black text-primary-500 uppercase tracking-[0.4em]">{{ i18n.t('ucmp_target') }}</span>
               <div class="relative">
                  <AvatarFrame :src="target.avatar_url" :border-css="target.border_css" :size="80" />
               </div>
@@ -95,7 +95,7 @@
       <div class="px-6 md:px-8 py-4 md:py-6 bg-black/40 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
         <div class="flex items-center gap-6">
            <div class="flex flex-col">
-              <span class="text-xs font-black text-muted uppercase tracking-widest mb-1">TOTAL_REPS</span>
+              <span class="text-xs font-black text-muted uppercase tracking-widest mb-1">{{ i18n.t('stats_total_reps') }}</span>
               <div class="flex items-baseline gap-2">
                  <span class="text-xl font-black text-white italic">{{ me.total_reps }}</span>
                  <span class="text-xs font-bold" :class="me.total_reps >= target.total_reps ? 'text-emerald-500' : 'text-red-500'">
@@ -105,7 +105,7 @@
            </div>
            <div class="w-px h-8 bg-white/5 mx-2"></div>
            <div class="flex flex-col">
-              <span class="text-xs font-black text-muted uppercase tracking-widest mb-1">GLOBAL_LEVEL</span>
+              <span class="text-xs font-black text-muted uppercase tracking-widest mb-1">{{ i18n.t('ucmp_global_level') }}</span>
               <div class="flex items-baseline gap-2">
                  <span class="text-xl font-black text-white italic">{{ me.current_level }}</span>
                  <span class="text-xs font-bold" :class="me.current_level >= target.current_level ? 'text-emerald-500' : 'text-red-500'">
@@ -126,8 +126,11 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useI18nStore } from '@/stores/i18n';
 import { X, Scan, Swords, Zap, Activity } from 'lucide-vue-next';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+
+const i18n = useI18nStore();
 
 const props = defineProps({
   show: Boolean,

@@ -25,7 +25,7 @@
       <!-- Missions List -->
       <div v-if="loading" class="flex flex-col items-center justify-center py-20 gap-4">
         <Loader2 class="w-10 h-10 text-primary-500 animate-spin" />
-        <span class="text-[10px] font-black text-muted uppercase tracking-widest">LOADING_OPERATIVES...</span>
+        <span class="text-[10px] font-black text-muted uppercase tracking-widest">{{ i18n.t('profile_loading') }}</span>
       </div>
 
       <div v-else class="grid gap-4">
