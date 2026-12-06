@@ -2025,6 +2025,8 @@ export default {
     path_chose_dark: 'Has sellado el Pacto Oscuro',
     path_already_chosen: 'Ya has elegido tu senda',
     prestige_ready: '¡Ya puedes prestigiar!',
+    prestige_banner_desc: 'Empieza la vuelta {roman}: más recompensas, pero perderás tu progreso no cosmético.',
+    prestige_banner_dismiss: 'Ocultar hasta mañana',
     prestige_title: 'Prestigio',
     prestige_desc: 'Empieza de cero con más dificultad, mejores recompensas y fuego en tu perfil.',
     prestige_effect_hp: 'Enemigos con más vida',

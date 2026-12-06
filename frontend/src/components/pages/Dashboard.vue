@@ -22,6 +22,9 @@
     <!-- El jefe: vida, imagen, tu golpe y la entrada a la batalla -->
     <BossCard ref="bossCardRef" :power="isLoading ? null : stats.combatPower" :boosts="activePotions" />
 
+    <!-- ¿Puedes prestigiar? Solo aparece cuando se cumple el requisito -->
+    <PrestigeReadyBanner />
+
     <!-- Hoy: meta, racha, retos y reto semanal -->
     <TodayBlock ref="todayRef" :progress="animatedTodayProgress" :goal="stats.dailyGoal" :percent="dayRingPercent" />
 
@@ -123,6 +126,7 @@ import { getLastLog } from '@/utils/lastLog';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import BossCard from '@/components/boss/BossCard.vue';
 import TodayBlock from '@/components/dashboard/TodayBlock.vue';
+import PrestigeReadyBanner from '@/components/dashboard/PrestigeReadyBanner.vue';
 import TrainingPlanSection from '@/components/dashboard/TrainingPlanSection.vue';
 import EnergyPicker from '@/components/training/EnergyPicker.vue';
 import QuickStartOnboardingModal from '@/components/modals/QuickStartOnboardingModal.vue';
