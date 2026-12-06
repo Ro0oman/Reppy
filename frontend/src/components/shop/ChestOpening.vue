@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div v-if="show" class="cursor-pointer fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4 bg-black/95 backdrop-blur-lg animate-in overflow-y-auto" @click="handleGlobalClick">
       <!-- Main Container (Clash Royale Style) -->
-      <div v-if="clashMode" class="relative w-full max-w-4xl flex flex-col items-center justify-center min-h-[100dvh]">
+      <div v-if="clashMode" key="clash" class="relative w-full max-w-4xl flex flex-col items-center justify-center min-h-[100dvh]">
         <!-- Close Button -->
         <button @click.stop="close"
           class="absolute top-6 right-6 z-50 p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition-all hover:rotate-90">
@@ -10,7 +10,7 @@
         </button>
         
         <!-- 1. Closed Chest View -->
-        <div v-if="currentRevealIndex === -1" class="flex flex-col items-center gap-8 animate-bounce-slow cursor-pointer group"
+        <div v-if="currentRevealIndex === -1" key="closed" class="flex flex-col items-center gap-8 animate-bounce-slow cursor-pointer group"
              :class="isShaking ? 'animate-shake-gentle' : ''">
             <div class="relative">
                <!-- Basic Ambient Glow -->
@@ -48,7 +48,7 @@
         <div v-else-if="currentRevealIndex < reward.rewards.length" 
              class="flex flex-col items-center gap-12 w-full px-8 cursor-pointer" 
              :class="isLegendaryReward ? 'animate-legendary-reveal' : 'animate-reveal'"
-             :key="currentRevealIndex">
+             :key="'reveal-' + currentRevealIndex">
            <div class="relative p-8 md:p-16 rounded-2xl bg-white/[0.02] border border-white/10 shadow-2xl flex flex-col items-center w-full max-w-lg backdrop-blur-md"
                 :class="isLegendaryReward ? 'border-amber-500/30 shadow-[0_0_100px_rgba(245,158,11,0.1)]' : ''">
               
@@ -107,7 +107,7 @@
         </div>
 
         <!-- 3. Summary View (Final) -->
-        <div v-else class="p-8 md:p-12 text-center animate-in-up flex flex-col items-center w-full max-w-3xl">
+        <div v-else key="summary" class="p-8 md:p-12 text-center animate-in-up flex flex-col items-center w-full max-w-3xl">
            <div class="mb-12 inline-flex items-center gap-4 px-8 py-3 rounded-2xl bg-neon-lime/10 border border-neon-lime/20 shadow-[0_0_50px_rgba(204,255,0,0.1)]">
              <Trophy class="w-6 h-6 text-neon-lime" />
              <span class="text-[12px] font-black text-neon-lime uppercase tracking-[0.5em] font-tight">{{ i18n.t('x_chest_done') }}</span>
@@ -138,7 +138,7 @@
       </div>
 
       <!-- Legacy CS:GO Style (for Level Chests or simple rewards) -->
-      <div v-else class="relative w-full max-w-4xl min-h-[100dvh] md:min-h-0 bg-steel-grey/40 border-x md:border border-white/10 rounded-none md:rounded-2xl shadow-[0_0_100px_hsl(var(--primary) / 0.1)] flex flex-col group overflow-hidden" @click.stop>
+      <div v-else key="legacy" class="relative w-full max-w-4xl min-h-[100dvh] md:min-h-0 bg-steel-grey/40 border-x md:border border-white/10 rounded-none md:rounded-2xl shadow-[0_0_100px_hsl(var(--primary) / 0.1)] flex flex-col group overflow-hidden" @click.stop>
         <!-- Close Button (Post-Animation) -->
         <button v-if="finished" @click="close" 
           class="absolute top-6 right-6 md:top-8 md:right-8 z-50 p-3 md:p-4 bg-white/5 hover:bg-white/10 rounded-2xl transition-all hover:rotate-90">
