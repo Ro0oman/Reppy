@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
+import { presenceIdentity } from './utils/presence.js';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -241,19 +242,15 @@ apiRouter.post('/pusher/auth', authenticate, async (req, res) => {
     }
 
     // Identity for presence channels comes from the DB, not the client.
-    let userName = 'Atleta';
-    let avatarUrl = '';
-    let level = 1;
+    // Los usuarios con perfil privado se publican como anónimos (ver utils/presence.js).
+    let row;
     try {
-      const uRes = await query('SELECT name, avatar_url, current_level FROM users WHERE id = $1', [userId]);
-      if (uRes.rows.length > 0) {
-        userName = uRes.rows[0].name || userName;
-        avatarUrl = uRes.rows[0].avatar_url || '';
-        level = uRes.rows[0].current_level || 1;
-      }
+      const uRes = await query('SELECT name, avatar_url, current_level, is_private FROM users WHERE id = $1', [userId]);
+      row = uRes.rows[0];
     } catch (dbErr) {
       console.error('[PUSHER AUTH] Could not load user info, using defaults:', dbErr.message);
     }
+    const { name: userName, avatar_url: avatarUrl, level } = presenceIdentity(row);
 
     const auth = pusher.authorizeChannel(socketId, channel, {
       user_id: userId,
