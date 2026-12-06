@@ -2,12 +2,12 @@
   <div class="max-w-5xl mx-auto w-full px-4 pb-24 space-y-2 relative">
     <div class="space-y-4 relative z-10">
       <!-- Community header: the daily "lobby" — see who trained, then go log -->
-      <div class="flex flex-col gap-3 pt-2 relative">
+      <div class="flex flex-col gap-2 sm:gap-3 pt-1 sm:pt-2 relative">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <span class="os-label">{{ i18n.locale === 'es' ? 'Registro de la escuadra' : 'Squad activity log' }}</span>
-              <h1 class="os-display mt-1 text-3xl sm:text-4xl">{{ i18n.t('community') }}</h1>
-              <p class="text-sm text-muted mt-1.5">{{ i18n.t('community_subtitle') }}</p>
+              <span class="os-label hidden sm:block">{{ i18n.locale === 'es' ? 'Registro de la escuadra' : 'Squad activity log' }}</span>
+              <h1 class="os-display sm:mt-1 text-2xl sm:text-4xl">{{ i18n.t('community') }}</h1>
+              <p class="hidden sm:block text-sm text-muted mt-1.5">{{ i18n.t('community_subtitle') }}</p>
             </div>
             <router-link
               v-if="authStore.isAuthenticated"
@@ -18,11 +18,11 @@
               <span class="hidden xs:inline">{{ i18n.locale === 'es' ? 'Registrar' : 'Log' }}</span>
             </router-link>
           </div>
-          <LivePresence class="mt-1" />
+          <LivePresence />
           <div
             v-if="authStore.isAuthenticated && streakStatus"
-            class="flex flex-col gap-2 rounded-2xl border p-3 sm:flex-row sm:items-center sm:justify-between"
-            :class="streakStatus.showRisk ? 'border-amber-500/30 bg-amber-500/10' : 'border-primary-500/20 bg-primary-500/10'"
+            class="flex-col gap-2 rounded-2xl border p-2 sm:p-3 sm:flex-row sm:items-center sm:justify-between"
+            :class="[streakStatus.isAtRisk ? 'flex' : 'hidden sm:flex', streakStatus.showRisk ? 'border-amber-500/30 bg-amber-500/10' : 'border-primary-500/20 bg-primary-500/10']"
           >
             <div class="flex items-center gap-3 min-w-0">
               <Flame
@@ -54,10 +54,10 @@
       <transition name="fade">
         <div
           v-if="fomoMessage"
-          class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3"
-          :class="fomoMessage.type === 'leading'
+          class="items-center justify-between gap-3 rounded-2xl border px-3 py-2 sm:px-4 sm:py-3"
+          :class="[fomoMessage.cta ? 'flex' : 'hidden sm:flex', fomoMessage.type === 'leading'
             ? 'border-primary-500/20 bg-primary-500/10'
-            : 'border-amber-500/25 bg-amber-500/10'"
+            : 'border-amber-500/25 bg-amber-500/10']"
         >
           <div class="flex items-center gap-2.5 min-w-0">
             <Trophy
