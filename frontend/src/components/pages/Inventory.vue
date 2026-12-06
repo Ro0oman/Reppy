@@ -378,6 +378,7 @@
                           <div v-else-if="item.type === 'title'" class="text-[10px] font-black italic uppercase" :class="item.css_value">{{ item.name }}</div>
                           <AvatarFrame v-else-if="item.type === 'border'" :src="authStore.user?.avatar_url" :border-css="item.css_value" :size="50" />
                           <div v-else-if="item.type === 'background'" class="w-full h-full absolute inset-0"><BackgroundEffect :background-css="item.css_value" is-preview class="!absolute !inset-0" /></div>
+                          <div v-else-if="item.type === 'post_background'" class="h-14 w-14 sm:h-16 sm:w-16"><PostBackgroundPreview :css-class="item.css_value" /></div>
                           <Package v-else class="w-8 h-8 sm:w-10 sm:h-10 text-muted/40" />
                         </div>
 
@@ -467,7 +468,7 @@
                     <AvatarFrame v-else-if="selectedItem.type === 'border'" :src="authStore.user?.avatar_url" :border-css="selectedItem.css_value" :size="windowWidth < 640 ? 120 : 180" />
                     <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'" class="w-40 h-40 sm:w-56 sm:h-56 rounded-[22px] overflow-hidden border border-white/10 relative shadow-2xl">
                        <BackgroundEffect v-if="selectedItem.type === 'background'" :background-css="selectedItem.css_value" is-preview class="!absolute !inset-0 !w-full !h-full" />
-                       <div v-else :class="selectedItem.css_value" class="absolute inset-0"></div>
+                       <PostBackgroundPreview v-else :css-class="selectedItem.css_value" />
                     </div>
                     <ChestIcon v-else class-name="w-24 h-24 text-primary-500" />
                  </div>
@@ -626,6 +627,7 @@ import axios from 'axios';
 import { useAudio } from '@/composables/useAudio';
 import { isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
 import ItemIcon from '@/components/ui/ItemIcon.vue';
+import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
 import { buildActiveBoosts } from '@/utils/activeBuffs';
 import { normalizeRarity, rarityBadgeClass, rarityBorderClass, rarityCssClass, rarityLabel as rarityLabelUtil } from '@/utils/rarity';
 

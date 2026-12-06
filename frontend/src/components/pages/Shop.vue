@@ -388,9 +388,8 @@ rarityGlowClass(item.rarity)
                     <BackgroundEffect :background-css="item.css_value" is-preview
                       class="!absolute !inset-0 !w-full !h-full" />
                   </div>
-                  <div v-else class="w-full h-full flex items-center justify-center p-4">
-                    <div class="w-full h-full bg-black border border-white/10 rounded-xl relative overflow-hidden"
-                      :class="item.css_value"></div>
+                  <div v-else class="w-full h-full p-4">
+                    <PostBackgroundPreview :css-class="item.css_value" />
                   </div>
                   <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
                 </div>
@@ -579,8 +578,7 @@ rarityGlowClass(selectedItem.rarity)
                   class="w-full h-full">
                   <BackgroundEffect v-if="selectedItem.type === 'background'" :background-css="selectedItem.css_value"
                     is-preview class="!absolute !inset-0 !w-full !h-full" />
-                  <div v-else class="w-full h-full bg-black border border-white/10 rounded-xl relative overflow-hidden"
-                    :class="selectedItem.css_value"></div>
+                  <PostBackgroundPreview v-else :css-class="selectedItem.css_value" />
                 </div>
                 <ItemIcon v-else :name="selectedItem.svg_key" :type="selectedItem.type"
                   class-name="w-1/2 h-1/2 drop-shadow-2xl"
@@ -705,6 +703,7 @@ import { LayoutGrid, Type, Frame, Sparkles, ChevronDown, ChevronLeft, ChevronRig
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
 import ItemIcon from '@/components/ui/ItemIcon.vue';
+import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
 import ChestIcon from '@/components/ui/ChestIcon.vue';
 import ChestOpening from '@/components/shop/ChestOpening.vue';
 import { getCombatScore, isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
