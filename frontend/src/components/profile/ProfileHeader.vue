@@ -17,7 +17,7 @@
     <div class="px-4 pb-5 sm:px-6">
       <div class="relative z-10 -mt-14 w-fit">
         <button type="button" @click="$emit('zoom')">
-          <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="112" :prestige="user.prestige_level || 0" />
+          <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="112" :prestige="prestigeShown" />
         </button>
         <button v-if="isOwn" type="button" class="banner-btn absolute -bottom-1 -right-1 !px-2" aria-label="Avatar" title="Avatar" @click="$emit('change-avatar')">
           <UserIcon class="h-4 w-4" />
@@ -28,7 +28,7 @@
         <div class="min-w-0">
           <h1 class="break-words text-3xl font-bold leading-tight text-foreground">{{ user.name }}</h1>
           <p v-if="user.username" class="text-sm text-muted">@{{ user.username }}</p>
-          <PrestigeBadge v-if="user.prestige_level > 0" :level="user.prestige_level" class="mt-1" />
+          <PrestigeBadge v-if="prestigeShown > 0" :level="prestigeShown" class="mt-1" />
           <button type="button" class="soft-btn mt-2" aria-haspopup="dialog" @click="$emit('level')">
             <span style="color: var(--os-gold)">{{ user.title_name || i18n.t('title_dynamic_' + user.title_dynamic) }} · {{ i18n.t('comp_level_short') }} {{ user.current_level || 1 }}</span>
             <span class="font-normal text-muted">{{ i18n.t('profile_rpg_open') }}</span>
@@ -69,6 +69,8 @@ import axios from 'axios';
 import { Camera, ChevronRight, LogOut, Palette, Pencil, Trash2, User as UserIcon } from 'lucide-vue-next';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
+import { useRoute } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 
@@ -80,6 +82,16 @@ const props = defineProps({
 const emit = defineEmits(['edit', 'logout', 'zoom', 'change-avatar', 'banner', 'level', 'customize']);
 
 const i18n = useI18nStore();
+const route = useRoute();
+const authStore = useAuthStore();
+
+// Vista previa solo para administradores: /perfil/…?prestige=5 pinta el fuego y el número
+// de esa vuelta sin tocar datos. Para el resto de usuarios manda el prestigio real.
+const prestigeShown = computed(() => {
+  const preview = Number(route.query?.prestige);
+  if (preview > 0 && authStore.user?.is_admin) return Math.min(Math.floor(preview), 99);
+  return props.user.prestige_level || 0;
+});
 const notifications = useNotificationStore();
 const input = ref(null);
 const saving = ref(false);

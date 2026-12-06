@@ -1,112 +1,147 @@
 <template>
-  <div class="prestige-aura" :class="`tier-${tier}`" aria-hidden="true">
-    <!-- Filtro «gooey»: desenfoca las partículas y recorta el alfa, así se funden en lenguas de fuego. -->
-    <svg class="prestige-aura__defs" width="0" height="0" focusable="false">
-      <defs>
-        <filter :id="gooId" x="-30%" y="-40%" width="160%" height="180%" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceGraphic" :stdDeviation="blur" result="b" />
-          <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" />
-        </filter>
-      </defs>
-    </svg>
-    <div class="prestige-aura__glow"></div>
-    <div class="prestige-aura__fire" :style="{ filter: `url(#${gooId})` }">
-      <span v-for="p in particles" :key="p.i" class="prestige-aura__p" :style="p.style"></span>
-    </div>
-  </div>
+  <canvas ref="canvas" class="prestige-aura" aria-hidden="true"></canvas>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { prestigeTier } from '@/utils/roman';
 
-// Fuego detrás del avatar: partículas que nacen en el borde del círculo y suben mientras
-// se encogen; el filtro SVG las funde en llamas. El prestigio decide cuántas partículas
-// hay, lo grandes que son y el color (ver `prestigeTier`). Sin imágenes ni librerías.
-// Se evita en avatares diminutos (AvatarFrame no lo pinta por debajo de 40 px).
+// Fuego pixel art alrededor del avatar. Es el algoritmo clásico de «fuego por calor»
+// (el del Doom): una rejilla pequeña donde cada celda se enfría un poco al subir y se
+// desplaza al azar. Las fuentes de calor forman un anillo pegado al borde del avatar;
+// el lienzo va DETRÁS del avatar y se escala sin suavizar (`image-rendering: pixelated`),
+// así que cada celda es un píxel grande y nítido. Sin imágenes ni librerías.
+//
+// El prestigio decide la altura de las llamas (cuánto se enfría por fila) y la paleta:
+//  1-2 brasa · 3-4 hoguera · 5-7 incendio carmesí · 8+ fuego blanco azulado.
 const props = defineProps({ level: { type: Number, default: 1 } });
 
-let uid = 0;
-const gooId = `prestige-goo-${++uid}-${Math.random().toString(36).slice(2, 7)}`;
+const canvas = ref(null);
+const CELL_CSS_PX = 4;            // tamaño aproximado de cada «píxel» en pantalla
+const MAX_HEAT = 36;
+const FRAME_MS = 66;               // ~15 fps: movimiento de pixel art, y barato
 
-const tier = computed(() => prestigeTier(props.level));
-const blur = computed(() => 4 + tier.value * 0.6);
+// Paleta por bandas (pixel art «posterizado»): pocos tonos planos y bien distintos, de
+// rojo oscuro en la base a amarillo pálido en el corazón. Cada banda empieza en un valor
+// de calor; por debajo de 5 la celda es transparente.
+const BANDS = {
+  fire: [[5, [190, 25, 0]], [12, [235, 70, 0]], [19, [255, 120, 0]], [26, [255, 175, 20]], [31, [255, 215, 70]], [34, [255, 244, 160]]],
+  crimson: [[5, [120, 0, 20]], [12, [190, 10, 20]], [19, [235, 40, 10]], [26, [255, 90, 0]], [31, [255, 150, 20]], [34, [255, 210, 90]]],
+  blue: [[5, [25, 40, 200]], [12, [40, 90, 240]], [19, [70, 150, 255]], [26, [130, 205, 255]], [31, [200, 235, 255]], [34, [250, 253, 255]]],
+};
 
-const particles = computed(() => {
-  const n = 36 + Math.min(props.level, 8) * 3;           // 39 con prestigio I … 60 con VIII o más
-  const big = 1 + tier.value * 0.1;                       // las llamas crecen con el tier
-  return Array.from({ length: n }, (_, i) => {
-    const a = (Math.PI * 2 * i) / n + (i % 2) * 0.12;
-    const x = 50 + Math.cos(a) * 31;
-    const y = 50 + Math.sin(a) * 31;
-    // Más fuego a los lados y abajo que arriba; ritmo irregular entre partículas.
-    const lower = 0.75 + 0.25 * Math.max(0, Math.sin(a));
-    const size = (19 + ((i * 5) % 9)) * big * lower;       // % de la caja del aura
-    return {
-      i,
-      style: {
-        left: `${x.toFixed(1)}%`,
-        top: `${y.toFixed(1)}%`,
-        '--size': `${size.toFixed(1)}%`,
-        '--rise': 95 + ((i * 37) % 110) + tier.value * 20,
-        '--drift': (Math.cos(a) * 18 + ((i % 5) - 2) * 6).toFixed(0),
-        '--dur': `${(1.3 + ((i * 13) % 9) * 0.16).toFixed(2)}s`,
-        '--delay': `${-((i * 0.29) % 2).toFixed(2)}s`,
-      },
-    };
+function buildPalette(tier) {
+  const bands = tier >= 4 ? BANDS.blue : tier === 3 ? BANDS.crimson : BANDS.fire;
+  return Array.from({ length: MAX_HEAT + 1 }, (_, v) => {
+    let col = null;
+    for (const [from, rgb] of bands) if (v >= from) col = rgb;
+    return col;
   });
+}
+
+let ctx = null, img = null, heat = null, source = null, chance = null;
+let W = 0, raf = 0, last = 0, ro = null, decay = 4, palette = [];
+const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function setup() {
+  const el = canvas.value;
+  if (!el) return;
+  const css = el.clientWidth || 160;
+  W = Math.min(64, Math.max(28, Math.round(css / CELL_CSS_PX)));
+  el.width = W; el.height = W;
+  ctx = el.getContext('2d');
+  img = ctx.createImageData(W, W);
+  heat = new Uint8Array(W * W);
+
+  const tier = prestigeTier(props.level);
+  palette = buildPalette(tier);
+  decay = tier >= 3 ? 2 : tier === 2 ? 3 : 4;     // menos enfriamiento = llamas más altas con más prestigio
+
+  // Anillo de fuentes pegado al borde del avatar (que ocupa ~60 % de la caja).
+  source = new Uint8Array(W * W);
+  chance = new Float32Array(W * W);
+  const c = (W - 1) / 2, r = W * 0.298;
+  for (let y = 0; y < W; y++) {
+    for (let x = 0; x < W; x++) {
+      const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+      if (d < r - 1.1 || d > r + 1.3) continue;
+      const down = (dy / (d || 1) + 1) / 2;            // 1 abajo … 0 arriba
+      source[y * W + x] = Math.round(11 + 19 * down);   // arriba poco fuego, abajo mucho (sin llegar al blanco)
+      chance[y * W + x] = 0.35 + 0.55 * down;          // probabilidad de que la fuente arda este fotograma
+    }
+  }
+  for (let i = 0; i < 40; i++) step();                // arranca ya encendido
+  draw();
+}
+
+function step() {
+  // Las fuentes se encienden y apagan al azar: eso separa el fuego en lenguas en vez de una masa.
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] && Math.random() < chance[i]) heat[i] = Math.max(heat[i], source[i] - Math.floor(Math.random() * 7));
+  }
+  for (let x = 0; x < W; x++) {
+    for (let y = 1; y < W; y++) {
+      const src = y * W + x;
+      const px = heat[src];
+      if (px === 0) { heat[src - W] = 0; continue; }
+      const rnd = Math.floor(Math.random() * 3);
+      const dst = src - rnd + 1;                      // se desplaza -1, 0 o +1 columnas
+      const cooled = Math.max(0, px - (rnd & 1) * decay);
+      const t = dst - W;
+      if (t >= 0 && t < heat.length) heat[t] = cooled;
+    }
+  }
+}
+
+function draw() {
+  const data = img.data;
+  for (let i = 0; i < heat.length; i++) {
+    const v = heat[i];
+    const o = i * 4;
+    const col = palette[Math.min(v, palette.length - 1)];
+    if (!col) { data[o + 3] = 0; continue; }          // celdas frías: transparentes
+    data[o] = col[0]; data[o + 1] = col[1]; data[o + 2] = col[2]; data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function loop(ts) {
+  raf = requestAnimationFrame(loop);
+  if (document.hidden || ts - last < FRAME_MS) return;
+  last = ts;
+  step();
+  draw();
+}
+
+function start() {
+  cancelAnimationFrame(raf);
+  setup();
+  if (!reduced) raf = requestAnimationFrame(loop);
+}
+
+onMounted(() => {
+  start();
+  if (typeof ResizeObserver !== 'undefined') {
+    let width = canvas.value?.clientWidth;
+    ro = new ResizeObserver(() => {
+      const w = canvas.value?.clientWidth;
+      if (w && Math.abs(w - width) > 8) { width = w; start(); }
+    });
+    ro.observe(canvas.value);
+  }
 });
+watch(() => props.level, start);
+onBeforeUnmount(() => { cancelAnimationFrame(raf); ro?.disconnect(); });
 </script>
 
 <style scoped>
 .prestige-aura {
-  --c1: #e83a00; --c2: #ff8a00; --c3: #ffe066; --glow: rgba(255, 90, 0, 0.5);
   position: absolute;
   inset: -34%;
+  width: 168%;
+  height: 168%;
   z-index: 0;
   pointer-events: none;
-}
-.prestige-aura.tier-2 { --c1: #d92b00; --c2: #ff7000; --c3: #ffd23a; --glow: rgba(255, 70, 0, 0.62); }
-.prestige-aura.tier-3 { --c1: #c4001a; --c2: #ff4500; --c3: #ffb000; --glow: rgba(255, 40, 0, 0.72); }
-.prestige-aura.tier-4 { --c1: #4b3dff; --c2: #5fb0ff; --c3: #f4fbff; --glow: rgba(110, 160, 255, 0.8); }
-
-.prestige-aura__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-
-.prestige-aura__glow {
-  position: absolute;
-  inset: 14%;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 56%, var(--glow) 0%, var(--glow) 42%, transparent 72%);
-  filter: blur(7px);
-  animation: prestige-pulse 1.6s ease-in-out infinite alternate;
-}
-
-.prestige-aura__fire { position: absolute; inset: 0; }
-
-.prestige-aura__p {
-  position: absolute;
-  width: var(--size);
-  aspect-ratio: 1 / 1.35;
-  margin: calc(var(--size) / -1.35) 0 0 calc(var(--size) / -2);
-  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;   /* gota: más ancha por abajo */
-  /* Centro caliente, borde más rojo: al fundirse, las lenguas quedan con corazón amarillo. */
-  background: radial-gradient(circle at 50% 60%, var(--c3) 0%, var(--c2) 48%, var(--c1) 100%);
-  animation: prestige-rise var(--dur) ease-out var(--delay) infinite;
-  will-change: transform, opacity;
-}
-
-@keyframes prestige-rise {
-  0% { transform: translate(0, 0) scale(1); opacity: 1; }
-  60% { opacity: 1; }
-  100% { transform: translate(calc(var(--drift) * 1%), calc(var(--rise) * -1%)) scale(0.18, 0.1); opacity: 0; }
-}
-@keyframes prestige-pulse {
-  from { opacity: 0.6; transform: scale(0.97); }
-  to { opacity: 1; transform: scale(1.04); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .prestige-aura__p, .prestige-aura__glow { animation: none; }
-  .prestige-aura__p { transform: translate(0, -80%) scale(0.7); }
+  image-rendering: pixelated;
 }
 </style>
