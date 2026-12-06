@@ -1,7 +1,7 @@
 <template>
   <div class="relative mt-3">
     <div ref="track" class="track flex snap-x snap-mandatory overflow-x-auto rounded-md" @scroll.passive="onScroll">
-      <figure v-for="(photo, i) in photos" :key="photo.id" class="relative h-72 w-full shrink-0 snap-center overflow-hidden bg-black sm:h-96">
+      <figure v-for="(photo, i) in photos" :key="photo.id" class="relative h-48 w-full shrink-0 snap-center overflow-hidden bg-black sm:h-72">
         <img :src="`/api/photos/${photo.token}`" alt="" aria-hidden="true" loading="lazy" class="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl" />
         <img :src="`/api/photos/${photo.token}`" :alt="i18n.t('photo_alt', { n: i + 1 })" loading="lazy" class="relative h-full w-full object-contain" />
       </figure>

@@ -2,7 +2,7 @@
   <div class="flex flex-col gap-3 animate-in fade-in slide-in-from-right-4 duration-500">
     <div
       v-if="!modalOnly"
-      class="flex items-center justify-between mb-4 cursor-pointer group/title"
+      class="flex items-center justify-between mb-1 cursor-pointer group/title"
       @click="showModal = true"
     >
       <div class="flex items-center gap-2">
