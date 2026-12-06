@@ -13,6 +13,10 @@
           {{ run.path ? i18n.t('campaign_path_' + run.path) : i18n.t('campaign_no_path') }}
           <span v-if="run.prestige_level > 0"> · {{ i18n.t('campaign_prestige') }} {{ run.prestige_level }}</span>
         </p>
+        <button type="button" @click="goToAchievements"
+          class="absolute left-0 top-0 flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-[11px] font-bold text-white/70 transition-all active:scale-95 hover:bg-white/5">
+          <Trophy class="h-3.5 w-3.5" /> {{ i18n.t('ach_title') }}
+        </button>
         <button type="button" @click="goToBestiary"
           class="absolute right-0 top-0 flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-[11px] font-bold text-white/70 transition-all active:scale-95 hover:bg-white/5">
           <BookOpen class="h-3.5 w-3.5" /> {{ i18n.t('bestiary_title') }}
@@ -103,7 +107,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { BookOpen, Lock } from 'lucide-vue-next';
+import { BookOpen, Lock, Trophy } from 'lucide-vue-next';
 import RpgTopBar from '@/components/battle/RpgTopBar.vue';
 import NpcDialogModal from '@/components/battle/NpcDialogModal.vue';
 import PathChoiceModal from '@/components/battle/PathChoiceModal.vue';
@@ -204,6 +208,7 @@ const ctaLabel = (n) => {
 const npcModal = ref(null);
 const pathModal = ref(null);
 const prestigeModal = ref(null);
+const goToAchievements = () => router.push({ name: 'achievements', params: { lang: i18n.locale } });
 const goToBestiary = () => router.push({ name: 'campaign-bestiary', params: { lang: i18n.locale } });
 
 const onPathChosen = () => campaign.fetchMap(true);

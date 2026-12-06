@@ -10,6 +10,7 @@ const BattleView = () => import('./components/pages/BattleView.vue')
 const CampaignMapView = () => import('./components/pages/CampaignMapView.vue')
 const NodeBattleView = () => import('./components/pages/NodeBattleView.vue')
 const BestiaryView = () => import('./components/pages/BestiaryView.vue')
+const AchievementsView = () => import('./components/pages/AchievementsView.vue')
 const RoutinesView = () => import('./components/pages/RoutinesView.vue')
 const Social = () => import('./components/pages/Social.vue')
 const Shop = () => import('./components/pages/Shop.vue')
@@ -99,6 +100,12 @@ export const routes = [
         component: BestiaryView,
         name: 'campaign-bestiary',
         meta: { requiresAuth: true, titleKey: 'bestiary_title', immersive: true }
+      },
+      {
+        path: 'logros',
+        component: AchievementsView,
+        name: 'achievements',
+        meta: { requiresAuth: true, titleKey: 'ach_title', immersive: true }
       },
       { 
         path: 'social', 

@@ -513,6 +513,14 @@ CREATE TABLE IF NOT EXISTS prestige_snapshots (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_prestige_snapshots_user ON prestige_snapshots(user_id);
+
+-- Logros desbloqueados (definiciones en backend/data/achievements.js; el progreso se calcula).
+CREATE TABLE IF NOT EXISTS user_achievements (
+    user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
+    achievement_key VARCHAR(60) NOT NULL,
+    unlocked_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, achievement_key)
+);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_campaign_runs_active
     ON campaign_runs(user_id, campaign_id) WHERE status = 'active';
 

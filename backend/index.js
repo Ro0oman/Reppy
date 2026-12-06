@@ -18,6 +18,7 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 import authRoutes from './auth.js';
 import repsRoutes from './reps.js';
 import campaignRoutes from './campaign.js';
+import achievementsRoutes from './achievements.js';
 import socialRoutes from './social.js';
 import leaderboardRoutes from './leaderboard.js';
 import usersRoutes from './users.js';
@@ -207,6 +208,7 @@ apiRouter.use('/referral', referralRoutes);
 apiRouter.use('/hevy', hevyRoutes);
 apiRouter.use('/features', featuresRoutes);
 apiRouter.use('/campaign', campaignRoutes);
+apiRouter.use('/achievements', achievementsRoutes);
 
 // Pusher Auth Endpoint — en apiRouter para que funcione con y sin prefijo /api
 // (Coolify/Traefik quita el prefijo /api; apiRouter está montado en '/api' y en '/').
