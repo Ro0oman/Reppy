@@ -275,7 +275,7 @@ const statCards = computed(() => {
     },
     {
       icon: '⭐',
-      value: `Nv. ${weeklyData.value.level}`,
+      value: `${i18n.t('comp_level_short')} ${weeklyData.value.level}`,
       label: i18n.locale === 'es' ? 'Nivel' : 'Level',
       color: '#10b981',
       border: 'rgba(16,185,129,0.25)',

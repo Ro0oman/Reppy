@@ -176,7 +176,7 @@
                <ShieldAlert class="w-3.5 h-3.5 text-primary-500" />
                <span class="text-[10px] font-black text-primary-500 uppercase tracking-widest italic">{{ i18n.t('ui_locked') || 'LOCKED' }}</span>
             </div>
-            <span class="absolute bottom-4 left-6 px-3 py-1 bg-primary-500 text-xs font-black text-white uppercase tracking-widest rounded-lg">{{ post.category }}</span>
+            <span class="absolute bottom-4 left-6 px-3 py-1 bg-primary-500 text-xs font-black text-white uppercase tracking-widest rounded-lg">{{ categoryLabel(post.category) }}</span>
           </div>
 
           <div class="p-8 flex-1 flex flex-col justify-between space-y-6">
@@ -250,7 +250,7 @@
 
             <!-- 4. Footer Info -->
             <div class="p-4 sm:p-6 mt-auto bg-background/40 backdrop-blur-sm border-t border-white/5 space-y-1 sm:space-y-2">
-              <span class="text-[10px] sm:text-xs font-black text-muted/30 uppercase tracking-[0.3em] block">{{ post.category }}</span>
+              <span class="text-[10px] sm:text-xs font-black text-muted/30 uppercase tracking-[0.3em] block">{{ categoryLabel(post.category) }}</span>
               <h3 class="text-[10px] sm:text-sm font-black text-muted/50 line-clamp-1 sm:line-clamp-2 uppercase italic tracking-tighter leading-tight">{{ post.title }}</h3>
               
               <div class="flex items-center gap-1.5 pt-2">
@@ -319,6 +319,7 @@
 </template>
 
 <script setup>
+import { blogCategoryLabel } from '@/utils/blogCategory';
 import { 
   Activity, 
   ChevronRight,
@@ -344,6 +345,7 @@ import { postSlugFor } from '@/blogSlugs';
 
 const authStore = useAuthStore();
 const i18n = useI18nStore();
+const categoryLabel = (slug) => blogCategoryLabel(i18n, slug);
 const router = useRouter();
 
 const showCodexModal = ref(false);

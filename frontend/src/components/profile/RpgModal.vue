@@ -5,7 +5,7 @@
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h2 class="text-xl font-bold text-foreground">{{ i18n.t('profile_rpg_title') }}</h2>
-            <p class="text-sm font-semibold" style="color: var(--os-gold)">{{ user.title_name }} · Nv. {{ user.current_level || 1 }}</p>
+            <p class="text-sm font-semibold" style="color: var(--os-gold)">{{ user.title_name || i18n.t('title_dynamic_' + user.title_dynamic) }} · {{ i18n.t('comp_level_short') }} {{ user.current_level || 1 }}</p>
           </div>
           <button ref="closeButton" type="button" class="icon" :aria-label="i18n.t('inv_close')" @click="$emit('close')"><X class="h-5 w-5" /></button>
         </div>
@@ -23,7 +23,7 @@
               <span class="w-6 text-center text-lg">{{ attr.icon }}</span>
               <span class="min-w-0 flex-1">
                 <span class="flex items-baseline justify-between gap-2">
-                  <span class="text-sm font-bold text-foreground">{{ attr.key }} · Nv. {{ attr.lvl }}<span v-if="attr.bonus > 0" class="ml-2 text-primary-500">+{{ attr.bonus }}</span></span>
+                  <span class="text-sm font-bold text-foreground">{{ attr.key }} · {{ i18n.t('comp_level_short') }} {{ attr.lvl }}<span v-if="attr.bonus > 0" class="ml-2 text-primary-500">+{{ attr.bonus }}</span></span>
                   <span class="text-xs tabular-nums text-muted">{{ attr.xpIntoLevel }} / {{ attr.xpForNext }} XP</span>
                 </span>
                 <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-foreground/10">

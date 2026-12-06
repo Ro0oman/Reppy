@@ -221,25 +221,9 @@ const updateCountdown = () => {
   countdown.value = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 };
 
-const getGoalLabel = (type) => {
-  switch (type) {
-    case 'reps': return 'Reps';
-    case 'damage': return 'Daño';
-    case 'streak': return 'Días';
-    case 'xp_str': return 'XP Fuerza';
-    case 'xp_pwr': return 'XP Potencia';
-    case 'xp_end': return 'XP Resistencia';
-    case 'xp_agi': return 'XP Agilidad';
-    case 'social_likes': return 'Likes';
-    case 'buy_any': return 'Compras';
-    case 'buy_legendary': return 'Compras';
-    case 'use_consumable': return 'Pociones';
-    case 'night_owl': return 'Días';
-    case 'personal_record': return 'Récord';
-    // Unknown goal type: show no unit instead of leaking the raw slug.
-    default: return '';
-  }
-};
+const GOAL_UNITS = ['reps', 'damage', 'streak', 'xp_str', 'xp_pwr', 'xp_end', 'xp_agi', 'social_likes', 'buy_any', 'buy_legendary', 'use_consumable', 'night_owl', 'personal_record'];
+// Tipo desconocido: sin unidad en vez de enseñar el slug.
+const getGoalLabel = (type) => (GOAL_UNITS.includes(type) ? i18n.t(`goal_label_${type}`) : '');
 
 const getIcon = (type) => {
   switch (type) {

@@ -31,7 +31,7 @@
           <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
           <div class="absolute bottom-0 left-0 p-8 md:p-16 space-y-4 max-w-3xl">
             <div class="flex items-center gap-4">
-              <span class="px-3 py-1 bg-primary text-xs font-black uppercase tracking-widest rounded-full">{{ featuredPost.category }}</span>
+              <span class="px-3 py-1 bg-primary text-xs font-black uppercase tracking-widest rounded-full">{{ categoryLabel(featuredPost.category) }}</span>
               <span class="text-[10px] font-bold text-white/60 uppercase tracking-widest">{{ i18n.locale === 'es' ? 'APRENDER' : 'LEARN' }}</span>
             </div>
             <h2 class="text-3xl md:text-6xl font-bold text-white tracking-tighter   leading-none group-hover:text-primary transition-colors">
@@ -90,7 +90,7 @@
 
             <div class="space-y-4 px-2">
               <div class="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
-                <span>{{ post.category }}</span>
+                <span>{{ categoryLabel(post.category) }}</span>
                 <span class="opacity-20">•</span>
                 <span class="text-muted">{{ post.date }}</span>
               </div>
@@ -117,7 +117,7 @@
         >
           <ChevronLeft class="w-6 h-6" />
         </button>
-        <span class="text-[10px] font-black tracking-[0.5em] text-muted uppercase">PÁGINA {{ currentPage }} / {{ totalPages }}</span>
+        <span class="text-[10px] font-black tracking-[0.5em] text-muted uppercase">{{ i18n.t('blog_page_of', { page: currentPage, total: totalPages }) }}</span>
         <button 
           @click="nextPage" :disabled="currentPage === totalPages"
           class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition-all"
@@ -168,6 +168,7 @@
 </template>
 
 <script setup>
+import { blogCategoryLabel } from '@/utils/blogCategory';
 import { ref, computed, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { blogPosts } from '@/blogIndex';
@@ -178,6 +179,7 @@ import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, ArrowRight, ArrowLeft
 
 const router = useRouter();
 const i18n = useI18nStore();
+const categoryLabel = (slug) => blogCategoryLabel(i18n, slug);
 const authStore = useAuthStore();
 
 const isRead = (slug) => {

@@ -58,7 +58,7 @@
               </span>
               <span v-if="activity.title_name" class="truncate text-sm font-semibold" style="color: var(--os-gold)">{{ activity.title_name }}</span>
               <span class="text-xs text-muted">
-                {{ whenLabel }} · Nv. {{ activity.current_level }}<template v-if="activity.real_streak > 1"> · {{ streakLabel }}</template>
+                {{ whenLabel }} · {{ i18n.t('comp_level_short') }} {{ activity.current_level }}<template v-if="activity.real_streak > 1"> · {{ streakLabel }}</template>
               </span>
             </span>
           </button>
@@ -301,6 +301,7 @@
 </template>
 
 <script setup>
+import { logInfo } from '@/utils/logger';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
@@ -451,7 +452,7 @@ const sharePost = async () => {
   let file = null;
   try {
     file = await buildMuscleShareImage(props.activity, i18n.locale);
-  } catch (e) { console.log('Muscle image failed', e); }
+  } catch (e) { logInfo('Muscle image failed', e); }
 
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
@@ -459,7 +460,7 @@ const sharePost = async () => {
       return;
     } catch (e) {
       if (e?.name === 'AbortError') return;
-      console.log('File share failed', e);
+      logInfo('File share failed', e);
     }
   }
 
@@ -469,7 +470,7 @@ const sharePost = async () => {
       return;
     } catch (e) {
       if (e?.name === 'AbortError') return;
-      console.log('Share failed', e);
+      logInfo('Share failed', e);
     }
   }
 
@@ -493,7 +494,7 @@ const sharePost = async () => {
         ? (i18n.locale === 'es' ? `Imagen descargada · ${copiedMsg}` : `Image downloaded · ${copiedMsg}`)
         : copiedMsg,
     });
-  } catch (e) { console.log('Copy failed', e); }
+  } catch (e) { logInfo('Copy failed', e); }
 };
 
 const calculateStatLevel = (xp) => {
