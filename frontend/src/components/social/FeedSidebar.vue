@@ -2,9 +2,10 @@
   <div v-if="data" class="space-y-4">
     <section class="panel overflow-hidden">
       <div class="flex flex-col items-center p-5 text-center">
-        <AvatarFrame :src="authStore.user?.avatar_url" :border-css="authStore.user?.border_css" :size="112" />
+        <AvatarFrame :src="authStore.user?.avatar_url" :border-css="authStore.user?.border_css" :size="112" :prestige="authStore.user?.prestige_level || 0" />
         <p class="mt-4 max-w-full truncate text-2xl font-bold leading-tight text-foreground">{{ authStore.user?.name }}</p>
         <p v-if="authStore.user?.username" class="text-sm text-muted">@{{ authStore.user.username }}</p>
+        <PrestigeBadge v-if="authStore.user?.prestige_level > 0" :level="authStore.user.prestige_level" class="mt-1" />
         <button type="button" class="nickname" @click="customizing = true">
           <span class="truncate" :class="authStore.user?.title_name ? '' : 'text-muted'">{{ authStore.user?.title_name || i18n.t('side_no_nickname') }}</span>
           <span class="shrink-0 text-xs font-normal text-muted">{{ i18n.t('custom_change') }}</span>
@@ -32,7 +33,7 @@
       <ul class="mt-3 space-y-3">
         <li v-for="user in data.suggested" :key="user.id" class="flex items-center gap-3">
           <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" @click="$emit('viewProfile', user.id)">
-            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :size="40" />
+            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :size="40" :prestige="user.prestige_level || 0" />
             <span class="flex min-w-0 flex-col">
               <span class="truncate text-sm font-semibold text-foreground">{{ user.username || user.name }}</span>
               <span class="truncate text-xs text-muted">{{ i18n.t('comp_level_short') }} {{ user.current_level }}</span>
@@ -51,6 +52,7 @@
 import { computed, onMounted, ref } from 'vue';
 import axios from 'axios';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
 import CustomizeModal from '@/components/profile/CustomizeModal.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';

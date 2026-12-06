@@ -7,6 +7,7 @@ import { recalculateUserStats } from './utils/stats.js';
 import { updateMissionProgress } from './utils/missions.js';
 import { getLocalDateString } from './utils/date.js';
 import { triggerFightCleanup } from './utils/pvp_cleanup.js';
+import { prestigeSql } from './utils/prestige.js';
 
 const router = express.Router();
 
@@ -421,6 +422,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
             u.total_reps,
             u.str_xp, u.end_xp, u.agi_xp, u.dex_xp, u.vig_xp, u.int_xp, u.fth_xp,
             b.css_value as border_css,
+            ${prestigeSql('u')},
             a.css_value as avatar_css,
             pb.css_value as post_background_css,
             TO_CHAR(r.date, 'YYYY-MM-DD') as date,
@@ -508,6 +510,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
             u1.total_reps,
             u1.str_xp, u1.end_xp, u1.agi_xp, u1.dex_xp, u1.vig_xp, u1.int_xp, u1.fth_xp,
             b.css_value as border_css,
+            ${prestigeSql('u1')},
             NULL as avatar_css,
             NULL as post_background_css,
             TO_CHAR(f.created_at, 'YYYY-MM-DD') as date,
@@ -561,6 +564,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
           u1.total_reps,
           u1.str_xp, u1.end_xp, u1.agi_xp, u1.dex_xp, u1.vig_xp, u1.int_xp, u1.fth_xp,
           b.css_value as border_css,
+          ${prestigeSql('u1')},
           NULL as avatar_css,
           NULL as post_background_css,
           TO_CHAR(COALESCE(ac.resolved_at, ac.expires_at, ac.created_at), 'YYYY-MM-DD') as date,
@@ -619,6 +623,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
           NULL::int AS str_xp, NULL::int AS end_xp, NULL::int AS agi_xp,
           NULL::int AS dex_xp, NULL::int AS vig_xp, NULL::int AS int_xp, NULL::int AS fth_xp,
           NULL                         AS border_css,
+          NULL::int                    AS prestige_level,
           NULL                         AS avatar_css,
           NULL                         AS post_background_css,
           TO_CHAR(bkp.created_at, 'YYYY-MM-DD') AS date,

@@ -1,6 +1,7 @@
 import express from 'express';
 import { query } from './db.js';
 import { authenticate } from './middleware.js';
+import { prestigeSql } from './utils/prestige.js';
 
 const router = express.Router();
 
@@ -38,6 +39,7 @@ router.get('/global', async (req, res) => {
              COALESCE(${volumeExpr}, 0) as total_volume,
              t.name as title_name, t.css_value as title_css,
              b.css_value as border_css,
+             ${prestigeSql('u')},
              a.css_value as avatar_css,
              u.current_level
       FROM users u
@@ -92,6 +94,7 @@ router.get('/friends', authenticate, async (req, res) => {
              COALESCE(${volumeExpr}, 0) as total_volume,
              t.name as title_name, t.css_value as title_css,
              b.css_value as border_css,
+             ${prestigeSql('u')},
              a.css_value as avatar_css,
              u.current_level
       FROM users u

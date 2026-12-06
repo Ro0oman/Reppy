@@ -1571,6 +1571,7 @@ export default {
     chest_coins_reward: '+{n} Reppy Coins',
     chest_subtitle: 'Revealing your reward...',
     chest_cards_left: '{n} cards left',
+    prestige_badge_title: 'Prestige {n}: campaign completed and started over',
     cmp_current_equipment: 'Current equipment',
     cmp_empty_slot: 'Empty slot',
     cmp_proposed_upgrade: 'Proposed upgrade',

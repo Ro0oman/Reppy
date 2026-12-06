@@ -1637,6 +1637,7 @@ export default {
     chest_coins_reward: '+{n} Reppy Coins',
     chest_subtitle: 'Descubriendo tu recompensa...',
     chest_cards_left: '{n} cartas restantes',
+    prestige_badge_title: 'Prestigio {n}: campaña completada y vuelta a empezar',
     cmp_current_equipment: 'Equipo actual',
     cmp_empty_slot: 'Hueco vacío',
     cmp_proposed_upgrade: 'Mejora propuesta',

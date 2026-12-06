@@ -43,7 +43,7 @@
         class="flex flex-col items-center group cursor-pointer transition-all active:scale-95 outline-none rounded-xl p-1">
         <div class="relative mb-2">
           <div class="p-0.5 rounded-full bg-zinc-500/20 ring-1 ring-zinc-500/40">
-            <AvatarFrame :src="podiumUsers[1].avatar_url" :border-css="podiumUsers[1].border_css" :avatar-css="podiumUsers[1].avatar_css" :size="48" />
+            <AvatarFrame :src="podiumUsers[1].avatar_url" :border-css="podiumUsers[1].border_css" :avatar-css="podiumUsers[1].avatar_css" :size="48" :prestige="podiumUsers[1].prestige_level || 0" />
           </div>
           <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-zinc-600 rounded-full flex items-center justify-center border border-background shadow-lg">
              <span class="text-[10px] font-black text-white">2</span>
@@ -60,7 +60,7 @@
         <div class="relative mb-2">
           <div class="absolute -top-4 left-1/2 -translate-x-1/2 text-xl drop-shadow-lg">👑</div>
           <div class="p-1 rounded-full bg-primary-500/20 ring-2 ring-primary-500/40 shadow-[0_0_20px_hsl(var(--primary) / 0.15)]">
-            <AvatarFrame :src="podiumUsers[0].avatar_url" :border-css="podiumUsers[0].border_css" :avatar-css="podiumUsers[0].avatar_css" :size="60" />
+            <AvatarFrame :src="podiumUsers[0].avatar_url" :border-css="podiumUsers[0].border_css" :avatar-css="podiumUsers[0].avatar_css" :size="60" :prestige="podiumUsers[0].prestige_level || 0" />
           </div>
           <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-primary-500 rounded-full flex items-center justify-center border-2 border-background shadow-xl">
              <span class="text-[10px] font-black text-white">1</span>
@@ -76,7 +76,7 @@
         class="flex flex-col items-center group cursor-pointer transition-all active:scale-95 outline-none rounded-xl p-1">
         <div class="relative mb-2">
           <div class="p-0.5 rounded-full bg-orange-900/20 ring-1 ring-orange-900/40">
-            <AvatarFrame :src="podiumUsers[2].avatar_url" :border-css="podiumUsers[2].border_css" :avatar-css="podiumUsers[2].avatar_css" :size="48" />
+            <AvatarFrame :src="podiumUsers[2].avatar_url" :border-css="podiumUsers[2].border_css" :avatar-css="podiumUsers[2].avatar_css" :size="48" :prestige="podiumUsers[2].prestige_level || 0" />
           </div>
           <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-orange-800 rounded-full flex items-center justify-center border border-background shadow-lg">
              <span class="text-[10px] font-black text-white">3</span>
@@ -104,7 +104,7 @@
 
           <!-- Avatar -->
           <div class="relative flex-shrink-0 transition-transform">
-            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="42" />
+            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="42" :prestige="user.prestige_level || 0" />
             <div v-if="user.id === authStore.user?.id" class="absolute -top-1 -right-1 w-3 h-3 bg-primary-500 rounded-full border-2 border-background z-10 animate-pulse"></div>
           </div>
 

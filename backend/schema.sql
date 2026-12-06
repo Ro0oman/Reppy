@@ -500,6 +500,8 @@ CREATE TABLE IF NOT EXISTS campaign_runs (
     started_at     TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     completed_at   TIMESTAMP WITH TIME ZONE
 );
+-- El prestigio de un usuario (MAX(prestige_level)) se consulta en perfil, feed y clasificación.
+CREATE INDEX IF NOT EXISTS idx_campaign_runs_user ON campaign_runs(user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_campaign_runs_active
     ON campaign_runs(user_id, campaign_id) WHERE status = 'active';
 

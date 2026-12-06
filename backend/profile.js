@@ -2,6 +2,7 @@ import express from 'express';
 import { query } from './db.js';
 import { recalculateUserStats, augmentUserWithLevels, getStatLevel, getGlobalLevel, getXPForLevel } from './utils/stats.js';
 import { optionalAuthenticate } from './middleware.js';
+import { prestigeSql } from './utils/prestige.js';
 
 const router = express.Router();
 
@@ -62,6 +63,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
                u.equipped_head_id, u.equipped_weapon_id, u.equipped_armor_id, u.equipped_boots_id,
                cTitle.name as title_name, cTitle.css_value as title_css,
                cBorder.name as border_name, cBorder.css_value as border_css,
+               ${prestigeSql('u')},
                cAvatar.css_value as avatar_css,
                cBackground.css_value as background_css,
                iHead.name as head_name, iHead.rarity as head_rarity, iHead.stats as head_stats,
@@ -93,6 +95,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
                u.equipped_head_id, u.equipped_weapon_id, u.equipped_armor_id, u.equipped_boots_id,
                cTitle.name as title_name, cTitle.css_value as title_css,
                cBorder.name as border_name, cBorder.css_value as border_css,
+               ${prestigeSql('u')},
                cAvatar.css_value as avatar_css,
                cBackground.css_value as background_css,
                iHead.name as head_name, iHead.rarity as head_rarity, iHead.stats as head_stats,
