@@ -22,40 +22,26 @@
           <button
             v-if="hasAnyChest"
             @click="openBestChest"
-            class="lg:hidden shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-500/15 border border-primary-500/30 text-xs font-black uppercase tracking-widest text-primary-400">
+            class="shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-500/15 border border-primary-500/30 text-xs font-black uppercase tracking-widest text-primary-400">
             <Sparkles class="w-3.5 h-3.5" />
             x{{ totalChestCount }}
           </button>
         </div>
       </div>
     </div>
-    <!-- Tabs Navigation (Redesigned for separation) -->
-    <div class="sticky top-16 z-40 py-2 px-2 -mx-2 rounded-2xl border border-white/5 bg-background/70 backdrop-blur-xl flex flex-wrap items-center gap-2 md:gap-4">
-      <button @click="activeTab = 'combat'; activeStashTab = 'all'; playZip()" 
-              class="flex-1 sm:flex-none min-w-0 px-3 md:px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.3em] transition-all border outline-none whitespace-nowrap"
-              :class="activeTab === 'combat' ? 'bg-primary-500 text-white border-primary-400 shadow-lg shadow-primary-500/20' : 'bg-surface/10 text-muted/60 border-white/5 hover:border-white/10 hover:text-foreground'">
-        {{ i18n.t('inv_tab_combat') }}
-      </button>
-      <button @click="activeTab = 'customization'; activeStashTab = 'all'; playZip()" 
-              class="flex-1 sm:flex-none min-w-0 px-3 md:px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.3em] transition-all border outline-none"
-              :class="activeTab === 'customization' ? 'bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-500/20' : 'bg-surface/10 text-muted/60 border-white/5 hover:border-white/10 hover:text-foreground'">
-        {{ i18n.t('inv_tab_customization') }}
-      </button>
+    <!-- Navegación única: Equipo / Pociones y cofres / Personalizar -->
+    <div class="flex w-full gap-1 rounded-xl border border-border bg-surface p-1 sm:w-fit" role="tablist">
+      <button v-for="v in inventoryViews" :key="v.id" type="button" role="tab" :aria-selected="currentView === v.id"
+              class="min-h-[44px] min-w-0 flex-1 truncate rounded-lg px-3 text-sm font-medium transition-colors sm:flex-none sm:px-6"
+              :class="currentView === v.id ? 'bg-primary-500/10 text-primary-500' : 'text-muted hover:text-foreground'"
+              @click="setView(v.id)">{{ v.label }}</button>
     </div>
 
-    <!-- LOADOUT DECK (Clash-Royale style, top priority) -->
-    <div v-if="activeTab === 'combat' && combatView === 'gear'" class="flex gap-1 rounded-xl border border-border bg-surface p-1 w-fit">
-      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium bg-primary-500/10 text-primary-500">{{ i18n.t('inv_view_gear') }}</button>
-      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium text-muted hover:text-foreground" @click="combatView = 'stash'">{{ i18n.t('inv_view_stash') }}</button>
-    </div>
-    <div v-else-if="activeTab === 'combat'" class="flex gap-1 rounded-xl border border-border bg-surface p-1 w-fit">
-      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium text-muted hover:text-foreground" @click="combatView = 'gear'">{{ i18n.t('inv_view_gear') }}</button>
-      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium bg-primary-500/10 text-primary-500">{{ i18n.t('inv_view_stash') }}</button>
-    </div>
+    <GearLoadout v-if="currentView === 'gear'" :inventory="inventory" :combat-stats="combatStats" @equip="toggleEquip" />
+    <SupplyLoadout v-else-if="currentView === 'supply'" :consumables="consumableList" :chests="chestCards" :is-active="isPotionTypeActive"
+                   :active-count="activePotions.length" @activate="handleActivate" @open-best="openBestChest" />
 
-    <GearLoadout v-if="activeTab === 'combat' && combatView === 'gear'" :inventory="inventory" :combat-stats="combatStats" @equip="toggleEquip" />
-
-    <div v-if="!(activeTab === 'combat' && combatView === 'gear')" class="bg-surface/10 rounded-2xl border border-white/5 backdrop-blur-xl p-3 md:p-4"
+    <div v-if="activeTab !== 'combat'" class="bg-surface/10 rounded-2xl border border-white/5 backdrop-blur-xl p-3 md:p-4"
          :class="{ 'ring-1 ring-primary-500/30': dragState.active }">
       <div class="flex items-center justify-between mb-2.5">
         <p class="text-[10px] font-black text-muted uppercase tracking-[0.25em]">{{ equippedSummaryTitle }}</p>
@@ -91,7 +77,7 @@
       </div>
     </div>
 
-    <div v-if="!(activeTab === 'combat' && combatView === 'gear')" class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
+    <div v-if="activeTab !== 'combat'" class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
       <!-- LEFT PANEL: Character & Stats (lg:col-span-5) -->
       <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
         
@@ -431,12 +417,6 @@
       @close="closeChestModal" 
     />
 
-    <button
-      v-if="hasAnyChest && !showChestModal"
-      @click="openBestChest"
-      class="lg:hidden fixed bottom-[calc(6.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-[45] px-4 py-3 rounded-2xl bg-primary-500 text-white text-[10px] font-black uppercase tracking-[0.25em] border border-primary-400 shadow-2xl shadow-primary-500/30">
-      {{ i18n.t('inv_vault_ready') }} x{{ totalChestCount }}
-    </button>
 
     <!-- Item Details Modal (Issue #135) -->
     <!-- Item Details Modal -->
@@ -639,6 +619,7 @@ import { useAudio } from '@/composables/useAudio';
 import { isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
 import ItemIcon from '@/components/ui/ItemIcon.vue';
 import GearLoadout from '@/components/inventory/GearLoadout.vue';
+import SupplyLoadout from '@/components/inventory/SupplyLoadout.vue';
 import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
 import { buildActiveBoosts } from '@/utils/activeBuffs';
 import { normalizeRarity, rarityBadgeClass, rarityBorderClass, rarityCssClass, rarityLabel as rarityLabelUtil } from '@/utils/rarity';
@@ -734,6 +715,19 @@ const isPotionTypeActive = (item) => {
 const activeTab = ref('combat'); 
 const activeStashTab = ref('all');
 const combatView = ref('gear');
+const currentView = computed(() => (activeTab.value === 'customization' ? 'custom' : (combatView.value === 'stash' ? 'supply' : 'gear')));
+const inventoryViews = computed(() => [
+  { id: 'gear', label: i18n.t('inv_view_gear') },
+  { id: 'supply', label: i18n.t('inv_view_stash') },
+  { id: 'custom', label: i18n.t('inv_tab_customization') },
+]);
+const setView = (id) => {
+  activeStashTab.value = 'all';
+  if (id === 'custom') { activeTab.value = 'customization'; }
+  else { activeTab.value = 'combat'; combatView.value = id === 'supply' ? 'stash' : 'gear'; }
+  playZip();
+};
+const consumableList = computed(() => inventory.value.filter(i => (i.type === 'consumable' || i.type === 'custom') && (i.quantity ?? 1) > 0));
 const showDropdown = ref(false);
 const showRarityDropdown = ref(false);
 const selectedRarity = ref('all');
