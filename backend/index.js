@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import compression from 'compression';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -41,6 +42,7 @@ import weeklyChallengeRoutes from './weeklyChallenge.js';
 import referralRoutes from './referral.js';
 import hevyRoutes from './hevy.js';
 import featuresRoutes from './features.js';
+import photosRoutes from './photos.js';
 import getPusher from './pusher.js';
 import { updatePresence } from './socketManager.js';
 import { authenticate } from './middleware.js';
@@ -132,6 +134,8 @@ const corsOptions = {
   credentials: true,
 };
 app.use(cors(corsOptions));
+// Las respuestas JSON del feed y el perfil rondan los 100 KB sin comprimir.
+app.use(compression());
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -171,6 +175,7 @@ apiRouter.use('/social-feed', socialFeedRoutes);
 apiRouter.use('/notifications', notificationRoutes);
 apiRouter.use('/leaderboard', leaderboardRoutes);
 apiRouter.use('/users', usersRoutes);
+apiRouter.use('/photos', photosRoutes);
 apiRouter.use('/shop', shopRoutes);
 apiRouter.use('/boss', bossRoutes);
 apiRouter.use('/profile', profileRoutes);

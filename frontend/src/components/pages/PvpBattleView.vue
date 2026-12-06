@@ -165,7 +165,7 @@
           <h2 class="text-lg md:text-xl font-black text-foreground italic uppercase tracking-tighter">{{ i18n.t('pvp_waiting') }}</h2>
           <p class="text-xs md:text-[10px] text-muted font-bold uppercase">{{ i18n.t('pvp_waiting_desc') }}</p>
           <button @click="router.push('/social')" class="mt-4 px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-muted rounded-xl text-xs font-black uppercase tracking-widest transition-all">
-             SALIR DEL COMBATE
+             {{ i18n.t('x_pvp_leave') }}
           </button>
        </div>
     </div>
@@ -205,6 +205,7 @@
 </template>
 
 <script setup>
+import { logInfo } from '@/utils/logger';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
@@ -431,7 +432,7 @@ onMounted(() => {
   
   // Join pusher channel for this fight
   socketStore.subscribeToPvp(fightId, (event) => {
-    console.log('PvP Pusher Event:', event);
+    logInfo('PvP Pusher Event:', event);
     handleEvent(event);
     
     // Update fight state directly if data is provided

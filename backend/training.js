@@ -7,10 +7,11 @@ import { getLocalDateString } from './utils/date.js';
 import { calculateDamage } from './utils/damage.js';
 import { getExerciseCombatStat } from './utils/exerciseCombat.js';
 import { emitProgress } from './utils/progressEvents.js';
+import { awardFirstHit } from './utils/firstHit.js';
 import { broadcastDamage } from './socketManager.js';
 import { applyBossDamage } from './utils/combat.js';
 import { applyCampaignDamage } from './utils/campaignEngine.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit } from './utils/exerciseUnits.js';
+import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './utils/exerciseUnits.js';
 
 const router = express.Router();
 
@@ -63,6 +64,7 @@ const shapePlan = (row) => ({
   difficulty: row.difficulty,
   // Custom plans store literal text in title_key/description_key (not i18n keys).
   isCustom: !!row.is_custom,
+  exercises: Array.isArray(row.exercises) ? row.exercises : [],
 });
 
 const shapeWorkout = (row, blocks = []) => ({
@@ -181,7 +183,7 @@ async function applyGuidedRepLog(client, userId, exerciseType, count) {
     unit = exRes.rows[0].unit || 'reps';
     exerciseStat = getExerciseCombatStat(exRes.rows[0]);
   }
-  const effectiveCount = getEffectiveExerciseCount(count, unit);
+  const effectiveCount = getDamageCount(count, unit);
   const rewardCount = getRewardExerciseCount(count, unit);
 
   const userResult = await client.query(`
@@ -309,11 +311,15 @@ async function applyGuidedRepLog(client, userId, exerciseType, count) {
 router.get('/plans', authenticate, async (req, res) => {
   try {
     const result = await query(
-      `SELECT *
-       FROM training_plans
-       WHERE is_active = TRUE
-         AND owner_user_id IS NULL
-       ORDER BY id ASC`
+      `SELECT tp.*, (SELECT COALESCE(json_agg(slug), '[]'::json) FROM (
+           SELECT b.exercise_type AS slug
+             FROM training_plan_days d JOIN training_plan_blocks b ON b.plan_day_id = d.id
+            WHERE d.plan_id = tp.id AND b.exercise_type IS NOT NULL
+            GROUP BY b.exercise_type ORDER BY MIN(d.day_number), MIN(b.order_index) LIMIT 6) x) AS exercises
+       FROM training_plans tp
+       WHERE tp.is_active = TRUE
+         AND tp.owner_user_id IS NULL
+       ORDER BY tp.id ASC`
     );
 
     res.json({ plans: result.rows.map(shapePlan) });
@@ -342,13 +348,15 @@ async function normalizeCustomPlanPayload(body) {
 
   // Validate every referenced exercise against the exercises catalog.
   const allSlugs = new Set();
+  const units = new Map();
   for (const block of rawBlocks) {
     const slug = sanitizeText(block.exerciseType ?? block.exercise_type, 50);
     if (slug) allSlugs.add(slug);
   }
   if (allSlugs.size > 0) {
-    const exRes = await query('SELECT slug FROM exercises WHERE slug = ANY($1::text[])', [Array.from(allSlugs)]);
+    const exRes = await query('SELECT slug, unit FROM exercises WHERE slug = ANY($1::text[])', [Array.from(allSlugs)]);
     const known = new Set(exRes.rows.map(r => r.slug));
+    for (const r of exRes.rows) units.set(r.slug, r.unit);
     for (const slug of allSlugs) {
       if (!known.has(slug)) {
         const err = new Error(`Unknown exercise: ${slug}`);
@@ -370,7 +378,8 @@ async function normalizeCustomPlanPayload(body) {
         instructions: sanitizeText(block.instructions, 500),
         exerciseType,
         targetSets: Math.min(20, Math.max(1, clampInt(block.targetSets ?? block.target_sets, 1))),
-        targetReps: Math.min(1000, Math.max(1, clampInt(block.targetReps ?? block.target_reps, 1))),
+        // Los ejercicios por tiempo guardan segundos: hasta 2 h; el resto, hasta 1000 repeticiones.
+        targetReps: Math.min(units.get(exerciseType) === 'seconds' ? 7200 : 1000, Math.max(1, clampInt(block.targetReps ?? block.target_reps, 1))),
         restSeconds: Math.min(600, Math.max(0, clampInt(block.restSeconds ?? block.rest_seconds, 60))),
       };
     })
@@ -468,9 +477,13 @@ async function getCustomPlanDetail(planId, userId) {
 router.get('/custom-plans', authenticate, async (req, res) => {
   try {
     const result = await query(
-      `SELECT * FROM training_plans
-       WHERE owner_user_id = $1 AND is_active = TRUE
-       ORDER BY id DESC`,
+      `SELECT tp.*, (SELECT COALESCE(json_agg(slug), '[]'::json) FROM (
+           SELECT b.exercise_type AS slug
+             FROM training_plan_days d JOIN training_plan_blocks b ON b.plan_day_id = d.id
+            WHERE d.plan_id = tp.id AND b.exercise_type IS NOT NULL
+            GROUP BY b.exercise_type ORDER BY MIN(d.day_number), MIN(b.order_index) LIMIT 6) x) AS exercises FROM training_plans tp
+       WHERE tp.owner_user_id = $1 AND tp.is_active = TRUE
+       ORDER BY tp.id DESC`,
       [req.user.id]
     );
     res.json({
@@ -1127,6 +1140,7 @@ router.post('/sessions/:id/complete', authenticate, async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await awardFirstHit(req.user.id);
     await recalculateUserStats(req.user.id, true);
 
     res.json({

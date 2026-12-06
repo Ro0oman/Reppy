@@ -38,6 +38,17 @@
 
     <FavoritesModal :is-open="showFavorites" @close="showFavorites = false" @saved="fetchFavorites" />
 
+    <!-- Ejercicio por tiempo -->
+    <template v-if="timed">
+      <p class="os-label os-label--muted mt-2.5 mb-1 px-1">{{ i18n.t('feed_duration') }}</p>
+      <DurationInput v-model="seconds" compact :label="i18n.t('feed_duration')" />
+      <div class="mt-2 grid grid-cols-4 gap-2">
+        <button v-for="min in [5, 15, 30, 60]" :key="min" type="button" class="os-quick os-num h-11" @click="seconds = min * 60">{{ formatDuration(min * 60) }}</button>
+      </div>
+      <p v-if="seconds > 3600" class="mt-1 px-1 text-xs text-white/60">{{ i18n.t('picker_time_cap') }}</p>
+    </template>
+
+    <template v-else>
     <!-- Quantity stepper (48px táctil) -->
     <p class="os-label os-label--muted mt-2.5 mb-1 px-1">{{ i18n.t('battle_quantity') }}</p>
     <div class="grid items-center gap-2" style="grid-template-columns: 3rem 1fr 3rem">
@@ -61,8 +72,10 @@
       </button>
     </div>
 
+    </template>
+
     <!-- TRAIN: la acción dominante, azul de sistema -->
-    <button @click="onTrain" :disabled="loading || quantity < 1"
+    <button @click="onTrain" :disabled="loading || (timed ? !seconds : quantity < 1)"
       class="os-command mt-3 w-full disabled:opacity-50" style="min-height: 56px;">
       <div v-if="loading" class="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white"></div>
       <Swords v-else class="h-5 w-5" />
@@ -77,6 +90,9 @@ import { Swords, Plus, Minus, Dumbbell, Flame, Target, Zap, Trophy, Star } from 
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
 import FavoritesModal from '@/components/modals/FavoritesModal.vue';
+import DurationInput from '@/components/training/DurationInput.vue';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
+import { formatDuration } from '@/utils/duration';
 
 const props = defineProps({
   loading: { type: Boolean, default: false },
@@ -91,6 +107,10 @@ const isEs = computed(() => i18n.locale !== 'en');
 const exerciseType = ref('pullups');
 const quantity = ref(10);
 const quickAdd = [5, 10, 20, 50];
+
+const { isTimed } = useExerciseUnits();
+const timed = computed(() => isTimed(exerciseType.value));
+const seconds = ref(300);
 
 const showFavorites = ref(false);
 const customFavorites = ref([]);
@@ -152,7 +172,8 @@ const add = (n) => { quantity.value = normalized.value + n; };
 
 const onTrain = () => {
   if (props.loading) return;
-  emit('train', { exerciseType: exerciseType.value, count: normalized.value });
+  if (timed.value && !seconds.value) return;
+  emit('train', { exerciseType: exerciseType.value, count: timed.value ? seconds.value : normalized.value, timed: timed.value });
 };
 </script>
 

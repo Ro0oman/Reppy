@@ -86,7 +86,7 @@
             <div v-for="log in exercise.progress" :key="log.date" class="flex items-center justify-between p-2.5 rounded-xl border border-white/[0.03] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10 transition">
               <div>
                 <p class="text-xs font-black uppercase tracking-wider text-foreground">{{ formatLocalDate(log.date) }}</p>
-                <p class="text-xs font-bold text-muted mt-0.5">Volumen diario registrado</p>
+                <p class="text-xs font-bold text-muted mt-0.5">{{ i18n.t('x_daily_volume') }}</p>
               </div>
               <span class="text-base font-black italic tracking-tight text-primary-500">
                 +{{ log.total }}

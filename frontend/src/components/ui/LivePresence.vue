@@ -162,7 +162,8 @@ const displayOperatives = computed(() => {
   return ops.map(op => {
     if (String(op.id).startsWith('anon-') || op.name === 'Atleta Anónimo') {
       anonCount++;
-      return { ...op, name: anonCount > 1 ? `Atleta Anónimo ${anonCount}` : 'Atleta Anónimo', anonymous: true };
+      const anonymous = i18n.t('x_anon_athlete');
+      return { ...op, name: anonCount > 1 ? `${anonymous} ${anonCount}` : anonymous, anonymous: true };
     }
     return op;
   });

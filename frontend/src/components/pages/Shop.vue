@@ -320,7 +320,7 @@ rarityGlowClass(item.rarity)
         </section>
 
         <!-- REGULAR CATALOG -->
-        <section v-if="paginatedItems.length > 0 && (activeTab === 'customization' || selectedCategory !== 'all')"
+        <section v-if="activeTab === 'customization' || selectedCategory !== 'all'"
           class="space-y-4 relative pt-6 border-t border-white/5 animate-in">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div class="flex items-center gap-2">
@@ -340,6 +340,10 @@ rarityGlowClass(item.rarity)
               </button>
             </div>
           </div>
+
+          <p v-if="paginatedItems.length === 0" class="rounded-xl border border-white/5 bg-white/5 px-4 py-8 text-center text-sm text-muted">
+            {{ i18n.t('shop_category_empty') }}
+          </p>
 
           <!-- Items Grid -->
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
@@ -386,7 +390,7 @@ rarityGlowClass(item.rarity)
                   </div>
                   <div v-else class="w-full h-full flex items-center justify-center p-4">
                     <div class="w-full h-full bg-black border border-white/10 rounded-xl relative overflow-hidden"
-                      :class="selectedItem?.css_value"></div>
+                      :class="item.css_value"></div>
                   </div>
                   <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
                 </div>
@@ -690,6 +694,7 @@ rarityGlowClass(selectedItem.rarity)
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import axios from 'axios';
 import { useAuthStore } from '@/stores/auth';
 import { useShopStore } from '@/stores/shop';
@@ -729,21 +734,21 @@ const chestReward = ref(null);
 const reelItems = ref([]);
 
 const statLabels = {
-  str: 'Fuerza',
-  pwr: 'Potencia',
-  end: 'Resistencia',
-  agi: 'Agilidad',
-  vig: 'Vigor',
-  dex: 'Destreza',
-  int: 'Inteligencia',
-  fth: 'Fe',
-  cha: 'Carisma',
-  duration: 'Duración',
-  multiplier: 'Multiplicador',
-  damage_multiplier: 'Mult. Daño',
-  dex_bonus: 'Bonus DEX',
-  crit_chance: 'Prob. Crítica',
-  crit_damage: 'Daño Crítico'
+  str: i18n.t('stat_name_str'),
+  pwr: i18n.t('stat_name_pwr'),
+  end: i18n.t('stat_name_end'),
+  agi: i18n.t('stat_name_agi'),
+  vig: i18n.t('stat_name_vig'),
+  dex: i18n.t('stat_name_dex'),
+  int: i18n.t('stat_name_int'),
+  fth: i18n.t('stat_name_fth'),
+  cha: i18n.t('stat_name_cha'),
+  duration: i18n.t('stat_name_duration'),
+  multiplier: i18n.t('stat_name_multiplier'),
+  damage_multiplier: i18n.t('stat_name_damage_multiplier'),
+  dex_bonus: i18n.t('stat_name_dex_bonus'),
+  crit_chance: i18n.t('stat_name_crit_chance'),
+  crit_damage: i18n.t('stat_name_crit_damage'),
 };
 
 const formatStatValue = (stat, val) => {
@@ -920,7 +925,7 @@ const extractBundleItemIds = (bundle) => {
 };
 
 const regularItems = computed(() => {
-  return filteredItems.value.filter(item => !item.is_seasonal && item.type !== 'bundle');
+  return filteredItems.value.filter(item => !item.is_seasonal && item.type !== 'bundle' && !item.owned);
 });
 
 const totalPages = computed(() => Math.ceil(regularItems.value.length / itemsPerPage.value));
@@ -1116,7 +1121,18 @@ const openItemDetails = (item) => {
 
 const handleResize = () => { windowWidth.value = window.innerWidth; };
 
+// Enlace directo a la tienda cosmética: /tienda?tab=customization&cat=border
+const route = useRoute();
+const applyRouteQuery = () => {
+  const { tab, cat } = route.query;
+  if (tab !== 'customization' && tab !== 'combat') return;
+  activeTab.value = tab;
+  selectedCategory.value = categories.value.some(c => c.id === cat) ? cat : 'all';
+};
+watch(() => route.query, applyRouteQuery);
+
 onMounted(() => {
+  applyRouteQuery();
   checkShop();
   shopStore.fetchDailyShop();
   countdownTimer = setInterval(() => { nowMs.value = Date.now(); }, 1000);

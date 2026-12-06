@@ -46,10 +46,10 @@ test('el estilo por defecto (y el clásico retirado) pasan a Vibe; Aurora se res
   assert.equal(await styleOf(ids.au), 'aurora');
 });
 
-test('las cuentas nuevas nacen en Vibe', { skip: !HAS_DB }, async () => {
+test('las cuentas nuevas nacen en Grafito (dic 2026)', { skip: !HAS_DB }, async () => {
   const id = `t_vibe_new_${stamp}`;
   await query(`INSERT INTO users (id, name, email, password_hash) VALUES ($1,'N',$2,'h')`, [id, `${id}@test.local`]);
-  assert.equal(await styleOf(id), 'vibe');
+  assert.equal(await styleOf(id), 'grafito');
   await query('DELETE FROM users WHERE id = $1', [id]);
 });
 

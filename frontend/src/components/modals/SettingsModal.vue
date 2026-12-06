@@ -39,6 +39,14 @@
                   <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('daily_goal') }}</label>
                   <input v-model.number="form.daily_goal" type="number" class="input-tactical w-full h-12" />
                 </div>
+                <label class="space-y-2 md:col-span-2">
+                  <span class="block px-1 text-sm font-semibold text-muted">{{ i18n.t('profile_bio') }}</span>
+                  <textarea v-model="form.bio" maxlength="200" rows="2" class="input-tactical w-full py-3" :placeholder="i18n.t('profile_bio_placeholder')"></textarea>
+                </label>
+                <label class="space-y-2 md:col-span-2">
+                  <span class="block px-1 text-sm font-semibold text-muted">{{ i18n.t('profile_link') }}</span>
+                  <input v-model="form.profile_link" type="text" maxlength="255" class="input-tactical w-full h-12" placeholder="https://" />
+                </label>
               </div>
             </div>
 
@@ -47,6 +55,16 @@
               <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">VISUAL INTERFACE</h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
                 <div class="space-y-3">
+                  <p class="px-1 text-sm font-semibold text-muted">{{ i18n.t('settings_style') }}</p>
+                  <div class="mb-3 grid grid-cols-2 gap-2">
+                    <button v-for="style in UI_STYLES" :key="style" type="button" :aria-pressed="themeStore.uiStyle === style"
+                      class="flex min-h-[48px] items-center gap-2 rounded-md border px-3 text-sm font-semibold text-foreground transition-colors"
+                      :class="themeStore.uiStyle === style ? 'border-primary-500 bg-primary-500/10' : 'border-border hover:bg-surface/40'"
+                      @click="themeStore.setUiStyle(style)">
+                      <span class="h-5 w-5 shrink-0 rounded-full border border-border" :style="{ background: STYLE_SWATCH[style] }"></span>
+                      {{ i18n.t(`settings_style_${style}`) }}
+                    </button>
+                  </div>
                   <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">THEME_ENGINE</label>
                   <div class="flex items-center bg-surface/40 border border-border rounded-xl p-1 h-12">
                     <button v-for="m in ['light', 'dark', 'system']" :key="m" @click="themeStore.setTheme(m)"
@@ -68,26 +86,6 @@
                   </div>
                 </div>
               </div>
-
-              <!-- UI style: skin estructural (Operative OS / clásica / futuras) -->
-              <div class="space-y-3 text-left">
-                <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">UI_STYLE</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <button v-for="style in uiStyles" :key="style.id" @click="themeStore.setUiStyle(style.id)"
-                    class="flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all active:scale-[0.98]"
-                    :class="themeStore.uiStyle === style.id
-                      ? 'border-primary-500/60 bg-primary-500/10'
-                      : 'border-border bg-surface/40 hover:border-primary-500/30'">
-                    <component :is="style.icon" class="w-4 h-4 mt-0.5 shrink-0"
-                      :class="themeStore.uiStyle === style.id ? 'text-primary-500' : 'text-muted'" />
-                    <span class="min-w-0">
-                      <span class="block text-xs font-black uppercase tracking-wide"
-                        :class="themeStore.uiStyle === style.id ? 'text-primary-500' : 'text-foreground'">{{ style.name }}</span>
-                      <span class="block text-[11px] text-muted mt-0.5 leading-snug">{{ style.desc }}</span>
-                    </span>
-                  </button>
-                </div>
-              </div>
             </div>
 
             <!-- Hevy Integration Section -->
@@ -102,7 +100,7 @@
                     <div>
                       <p class="text-xs font-black text-foreground uppercase tracking-widest">Hevy conectado</p>
                       <p class="text-[10px] text-muted tracking-wide mt-0.5">
-                        {{ hevy.volumeKg ? `${hevy.volumeKg.toLocaleString()} kg movidos` : 'Sin volumen aún' }}
+                        {{ hevy.volumeKg ? `${hevy.volumeKg.toLocaleString()} kg movidos` : i18n.t('x_hevy_novolume') }}
                         <span v-if="hevy.lastSync"> · últ. sync {{ formatSync(hevy.lastSync) }}</span>
                       </p>
                     </div>
@@ -111,7 +109,7 @@
                 </div>
                 <div class="flex gap-3">
                   <button @click="syncHevy" :disabled="hevy.busy" class="flex-1 px-4 py-3 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-primary-400 transition-all disabled:opacity-50">
-                    {{ hevy.busy ? '...' : 'Sincronizar hoy' }}
+                    {{ hevy.busy ? '...' : i18n.t('x_hevy_sync') }}
                   </button>
                   <button @click="disconnectHevy" :disabled="hevy.busy" class="flex-1 px-4 py-3 bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-500 transition-all disabled:opacity-50">
                     Desconectar
@@ -167,9 +165,9 @@
 
 <script setup>
 import { ref, watch, onUnmounted } from 'vue';
-import { X, Sun, Moon, Monitor, LogOut, ChevronRight, Link2, Crosshair, Sparkles, Leaf } from 'lucide-vue-next';
+import { X, Sun, Moon, Monitor, LogOut, ChevronRight, Link2 } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
-import { useThemeStore } from '@/stores/theme';
+import { useThemeStore, UI_STYLES } from '@/stores/theme';
 import { useAuthStore } from '@/stores/auth';
 import { useNotificationStore } from '@/stores/notification';
 import axios from 'axios';
@@ -183,40 +181,16 @@ const emit = defineEmits(['close', 'updated']);
 
 const i18n = useI18nStore();
 const themeStore = useThemeStore();
+const STYLE_SWATCH = {
+  brasa: 'linear-gradient(135deg, #0e0d0b 50%, #d9822b 50%)',
+  grafito: 'linear-gradient(135deg, #000 50%, #0a84ff 50%)',
+};
 const authStore = useAuthStore();
 const notificationStore = useNotificationStore();
 
 const form = ref({ ...props.initialData });
 const saving = ref(false);
 
-// Estilos de interfaz seleccionables. Para añadir uno futuro: entrada aquí
-// + su id en UI_STYLES (stores/theme.js) + su chrome en App.vue.
-const uiStyles = [
-  {
-    id: 'vibe',
-    icon: Leaf,
-    name: 'Vibe',
-    desc: i18n.locale === 'es'
-      ? 'Clara y editorial: crema, verde bosque y terracota.'
-      : 'Light and editorial: cream, forest green and terracotta.',
-  },
-  {
-    id: 'operative',
-    icon: Crosshair,
-    name: 'Operative OS',
-    desc: i18n.locale === 'es'
-      ? 'Consola de misión: rails, telemetría y obsidiana.'
-      : 'Mission console: rails, telemetry and obsidian.',
-  },
-  {
-    id: 'aurora',
-    icon: Sparkles,
-    name: 'Aurora',
-    desc: i18n.locale === 'es'
-      ? 'Moderno y ligero: cristal, luz y degradados.'
-      : 'Modern and light: glass, glow and gradients.',
-  },
-];
 
 // ── Hevy integration ──────────────────────────────────────────────
 const hevy = ref({ connected: false, lastSync: null, volumeKg: 0, apiKey: '', busy: false });
@@ -260,9 +234,9 @@ const syncHevy = async () => {
       notificationStore.notify(`${n} rutina${n > 1 ? 's' : ''} importada${n > 1 ? 's' : ''} · +${res.data.totalReps} reps`, 'success');
       emit('updated');
     } else if (res.data.found > 0) {
-      notificationStore.notify('Las rutinas de hoy ya estaban sincronizadas', 'info');
+      notificationStore.notify(i18n.t('x_hevy_already'), 'info');
     } else {
-      notificationStore.notify('No hay rutinas de hoy en Hevy', 'info');
+      notificationStore.notify(i18n.t('x_hevy_none'), 'info');
     }
     await loadHevyStatus();
   } catch (error) {
@@ -315,7 +289,7 @@ const save = async () => {
     emit('updated', res.data.user || res.data);
     emit('close');
   } catch (error) {
-    notificationStore.notify(i18n.t('ERR_SERVER'), 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('ERR_SERVER'), 'error');
   } finally {
     saving.value = false;
   }

@@ -12,7 +12,7 @@
               type="button"
               class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-muted transition hover:text-foreground"
               @click="close"
-              aria-label="Cerrar"
+              :aria-label="i18n.t('x_close')"
             >
               <X class="h-4 w-4" />
             </button>
@@ -33,7 +33,7 @@
             </div>
             <div v-if="stats.seconds" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
               <Clock class="mx-auto h-4 w-4 text-primary-500" />
-              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ stats.seconds }}s</p>
+              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ formatDuration(stats.seconds) }}</p>
               <p class="text-xs font-bold uppercase tracking-widest text-muted">{{ i18n.locale === 'es' ? 'Tiempo' : 'Time' }}</p>
             </div>
             <div v-if="stats.damage" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
@@ -53,6 +53,10 @@
             <div class="rounded-2xl border border-border bg-foreground/[0.02] p-4">
               <BodyMuscleMap :activation="activation" />
             </div>
+          </div>
+
+          <div v-if="show" class="mt-5 px-5">
+            <PhotoPicker :date="date || getLocalDateString()" />
           </div>
 
           <!-- Editable post -->
@@ -82,7 +86,7 @@
               class="rounded-2xl border border-border bg-foreground/[0.04] px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-muted transition hover:text-foreground active:scale-95"
               @click="close"
             >
-              {{ i18n.locale === 'es' ? 'Cerrar' : 'Close' }}
+              {{ i18n.locale === 'es' ? i18n.t('x_close') : 'Close' }}
             </button>
             <button
               type="button"
@@ -104,9 +108,11 @@
 import { computed, ref, watch } from 'vue';
 import axios from 'axios';
 import { Clock, Coins, Flame, Loader2, X, Zap } from 'lucide-vue-next';
+import PhotoPicker from '@/components/training/PhotoPicker.vue';
 import BodyMuscleMap from '@/components/training/BodyMuscleMap.vue';
 import { aggregateMuscleActivation } from '@/utils/muscleMap';
 import { useI18nStore } from '@/stores/i18n';
+import { formatDuration } from '@/utils/duration';
 import { useNotificationStore } from '@/stores/notification';
 import { getLocalDateString } from '@/utils/dateUtils.js';
 

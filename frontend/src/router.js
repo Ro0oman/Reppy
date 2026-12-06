@@ -10,6 +10,7 @@ const BattleView = () => import('./components/pages/BattleView.vue')
 const CampaignMapView = () => import('./components/pages/CampaignMapView.vue')
 const NodeBattleView = () => import('./components/pages/NodeBattleView.vue')
 const BestiaryView = () => import('./components/pages/BestiaryView.vue')
+const RoutinesView = () => import('./components/pages/RoutinesView.vue')
 const Social = () => import('./components/pages/Social.vue')
 const Shop = () => import('./components/pages/Shop.vue')
 const Inventory = () => import('./components/pages/Inventory.vue')
@@ -68,6 +69,12 @@ export const routes = [
         component: Dashboard,
         name: 'dashboard',
         meta: { requiresAuth: true, titleKey: 'nav_dashboard' }
+      },
+      {
+        path: 'rutinas',
+        component: RoutinesView,
+        name: 'routines',
+        meta: { requiresAuth: true, titleKey: 'nav_routines' }
       },
       {
         path: 'batalla',

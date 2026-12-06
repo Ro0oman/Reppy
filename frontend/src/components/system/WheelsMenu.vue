@@ -1,15 +1,16 @@
 <template>
   <div class="relative">
-    <button type="button" @click="open = !open" :class="[buttonClass, variant === 'strip' ? 'wheels-strip' : 'wheels-chip']"
+    <button type="button" @click="open = !open" :class="[buttonClass, placement === 'rail' ? 'wheels-rail' : 'wheels-chip']"
       :aria-label="i18n.t('wheels_title')" :aria-expanded="open" :title="i18n.t('wheels_title')">
       <Dices class="w-4 h-4" style="color: var(--os-cyan)" />
-      <span v-if="variant === 'strip'" class="flex-1 text-left">{{ i18n.t('wheels_title') }}</span>
+      <span v-if="placement === 'rail'" class="os-rail__label">{{ i18n.t('wheels_title') }}</span>
       <i v-if="anyReady" class="wheels-dot" aria-hidden="true"></i>
     </button>
 
     <div v-if="open" class="fixed inset-0 z-[80]" @click="open = false" aria-hidden="true"></div>
     <div v-if="open" role="menu"
-      class="absolute right-0 top-full mt-2 z-[90] w-64 rounded-lg border border-border bg-surface p-2 shadow-2xl space-y-1">
+      class="absolute z-[90] w-64 rounded-lg border border-border bg-surface p-2 shadow-2xl space-y-1"
+      :class="placement === 'rail' ? 'left-full bottom-0 ml-2' : 'right-0 top-full mt-2'">
       <button v-for="w in wheels" :key="w.id" role="menuitem" type="button"
         :disabled="!w.ready" @click="choose(w)"
         class="w-full min-h-[44px] flex items-center gap-3 rounded-md px-3 text-left text-sm transition-colors"
@@ -36,7 +37,7 @@ import { useRouletteStore } from '@/stores/roulette';
 const props = defineProps({
   quickCooldown: { type: String, default: '' },
   dailyCooldown: { type: String, default: '' },
-  variant: { type: String, default: 'chip' }, // 'chip' (cabecera móvil) | 'strip' (rail de escritorio)
+  placement: { type: String, default: 'top' }, // 'top' (cabecera móvil) | 'rail' (barra izquierda)
   buttonClass: { type: String, default: '' },
 });
 
@@ -60,22 +61,17 @@ const choose = (w) => {
 /* Base propia: las clases os-telemetry__strip / os-topstrip__chip se definen con
    estilos scoped de App.vue, que no llegan a este componente (salía «Ruletas»
    enorme y centrado en el rail). Las pieles siguen pudiendo re-vestirlas. */
-.wheels-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 10px;
-  border: 1px solid var(--os-line);
-  border-radius: 2px;
-  background: var(--os-panel);
+.wheels-rail {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  min-height: 52px;
   color: var(--os-muted);
-  font: 500 10px var(--os-font-mono);
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
   cursor: pointer;
 }
-.wheels-strip:hover { border-color: var(--os-line-strong); color: var(--os-text); }
+.wheels-rail:hover { color: var(--os-text); }
+.os-rail__label { display: none; }
+:global(html[data-ui-style='grafito'] .os-rail__label) { display: inline; }
 .wheels-chip {
   display: flex;
   align-items: center;

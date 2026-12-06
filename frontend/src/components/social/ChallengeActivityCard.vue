@@ -118,7 +118,7 @@
         <span v-else-if="c.winner_id">
           🏆 {{ c.reward_coins }} RC + {{ c.reward_gems }} 💎 → {{ c.winner_id === c.challenger_id ? c.challenger_name : c.challenged_name }}
         </span>
-        <span v-else>Sin ganador — empate</span>
+        <span v-else>{{ i18n.t('x_draw') }}</span>
         <span class="font-mono">{{ formattedDate }}</span>
       </div>
 
@@ -179,7 +179,7 @@ const GIFS = [
 ];
 const bgGif = GIFS[Math.floor(Math.random() * GIFS.length)];
 
-const goalLabels = { reps: 'Reps', damage: 'Daño al boss' };
+const goalLabels = { reps: 'Reps', damage: i18n.t('x_boss_damage') };
 const goalLabel = computed(() => goalLabels[c.value.goal_type] || c.value.goal_type);
 
 const countdown = ref('--:--:--');

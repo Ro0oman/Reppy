@@ -13,18 +13,20 @@
       <li
         v-for="rep in visible"
         :key="rep.id"
-        class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-foreground/[0.02] transition-colors"
+        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 hover:bg-foreground/[0.02] transition-colors"
       >
         <div class="min-w-0">
           <p class="text-sm font-semibold text-foreground tabular-nums">
-            {{ rep.count }} {{ i18n.t('ui_reps') }}
+            {{ isTimed(rep.exercise_type) ? formatDuration(rep.count) : `${rep.count} ${i18n.t('ui_reps')}` }}
             <span class="font-normal text-muted/80">· {{ exerciseLabel(rep.exercise_type) }}</span>
           </p>
           <p class="text-xs text-muted/80 mt-0.5">{{ formatDate(rep.date) }}</p>
         </div>
 
         <div v-if="editingId === rep.id" class="flex items-center gap-2 shrink-0">
+          <DurationInput v-if="isTimed(rep.exercise_type)" v-model="editValue" compact :label="i18n.t('hist_edit_label')" class="w-44" />
           <input
+            v-else
             v-model.number="editValue"
             type="number"
             min="0"
@@ -82,6 +84,9 @@
 import { computed, onMounted, ref } from 'vue';
 import axios from 'axios';
 import { Check, Inbox, Pencil, Trash2 } from 'lucide-vue-next';
+import DurationInput from '@/components/training/DurationInput.vue';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
+import { formatDuration } from '@/utils/duration';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
@@ -89,6 +94,8 @@ import { useNotificationStore } from '@/stores/notification';
 const authStore = useAuthStore();
 const i18n = useI18nStore();
 const notificationStore = useNotificationStore();
+
+const { isTimed } = useExerciseUnits();
 
 const PAGE = 20;
 const reps = ref([]);

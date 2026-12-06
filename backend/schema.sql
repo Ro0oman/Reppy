@@ -947,3 +947,33 @@ BEGIN
     INSERT INTO app_migrations (id) VALUES ('2026-10-vibe-por-defecto');
   END IF;
 END $$;
+
+-- Dic 2026: Grafito pasa a ser el estilo por defecto para todos (decisión de
+-- Roman). La migración no se repite: quien vuelva a «brasa» en Ajustes se queda.
+ALTER TABLE users ALTER COLUMN ui_style SET DEFAULT 'grafito';
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE id = '2026-12-grafito-por-defecto') THEN
+    UPDATE users SET ui_style = 'grafito';
+    INSERT INTO app_migrations (id) VALUES ('2026-12-grafito-por-defecto');
+  END IF;
+END $$;
+
+-- Perfil: biografía, enlace y portada (webp en base64, como los avatares propios).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio VARCHAR(200);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_link VARCHAR(255);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_url TEXT;
+
+-- Fotos de los entrenamientos (un entrenamiento = usuario + día).
+CREATE TABLE IF NOT EXISTS workout_photos (
+    id SERIAL PRIMARY KEY,
+    token VARCHAR(40) NOT NULL UNIQUE,
+    user_id VARCHAR(255) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    image BYTEA NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_workout_photos_user_date ON workout_photos(user_id, date);
+
+-- Premio del primer golpe del día: fecha del último cobrado.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_first_hit_date DATE;

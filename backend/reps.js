@@ -13,10 +13,11 @@ import { getPerkBonuses } from './utils/perks.js';
 import { getUserWithGear } from './utils/user.js';
 import { emitProgress } from './utils/progressEvents.js';
 import { updateChallengeScores } from './utils/challenges.js';
+import { awardFirstHit } from './utils/firstHit.js';
 import { broadcastDamage } from './socketManager.js';
 import { applyBossDamage } from './utils/combat.js';
 import { applyCampaignDamage } from './utils/campaignEngine.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit } from './utils/exerciseUnits.js';
+import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './utils/exerciseUnits.js';
 import { getStreakStatus, getJackpotWeekKey, JACKPOT_REWARD_COINS, JACKPOT_DAYS_REQUIRED } from './utils/streak.js';
 import { createBossKillEvent } from './utils/bossKillEvent.js';
 
@@ -95,7 +96,7 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     const coinMult = exerciseMeta.coin_multiplier != null ? Number(exerciseMeta.coin_multiplier) : null;
     const statTypeOverride = exerciseMeta.stat_type || null;
     const exerciseStat = getExerciseCombatStat(exerciseMeta);
-    const effectiveCount = getEffectiveExerciseCount(rawCount, exerciseUnit);
+    const effectiveCount = getDamageCount(rawCount, exerciseUnit);
     const rewardCount = getRewardExerciseCount(rawCount, exerciseUnit);
 
     // 0. Get user and calculate damage first
@@ -209,7 +210,7 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     }
 
     // Async challenge scores
-    updateChallengeScores(userId, { reps: rawCount, damage: actualDamageDealt }).catch(() => {});
+    updateChallengeScores(userId, { reps: isTimedExerciseUnit(exerciseUnit) ? 0 : rawCount, damage: actualDamageDealt }).catch(() => {});
 
     // Mission: Night Owl (Reps after 22:00)
     const currentHour = new Date().getHours();
@@ -309,8 +310,11 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     }
     // ────────────────────────────────────────────────────────────────────
 
+    const firstHit = rawCount > 0 ? await awardFirstHit(userId) : null;
+
     res.json({
       ...finalRecord.rows[0],
+      first_hit: firstHit,
       earnedCoins,
       is_crit: dmgResult.isCrit,
       damage_dealt_this_set: actualDamageDealt,
@@ -388,11 +392,13 @@ router.get('/stats', authenticate, async (req, res) => {
   const { type } = req.query;
   try {
     const isGlobal = !type || type === 'all';
-    const typeFilter = isGlobal ? '' : 'AND exercise_type = $2';
+    const typeFilter = isGlobal ? '' : 'AND r.exercise_type = $2';
+    // Un ejercicio por tiempo puntúa como en las recompensas (30 s = 1), nunca por segundo.
+    const points = `CASE WHEN COALESCE(e.unit, 'reps') = 'seconds' THEN r.count / 30.0 ELSE r.count END`;
     const params = isGlobal ? [userId] : [userId, type];
 
     const totalRes = await query(
-      `SELECT SUM(count)::int as total FROM reps WHERE user_id = $1 ${typeFilter}`,
+      `SELECT ROUND(SUM(${points}))::int as total FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type WHERE r.user_id = $1 ${typeFilter}`,
       params
     );
     const totalReps = parseInt(totalRes.rows[0]?.total) || 0;
@@ -403,9 +409,9 @@ router.get('/stats', authenticate, async (req, res) => {
 
     // 3. Top Month for this exercise (or all)
     const topMonthRes = await query(
-      `SELECT TO_CHAR(date, 'Month') as month, SUM(count) as total 
-       FROM reps 
-       WHERE user_id = $1 ${typeFilter}
+      `SELECT TO_CHAR(date, 'Month') as month, ROUND(SUM(${points})) as total 
+       FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type
+       WHERE r.user_id = $1 ${typeFilter}
        GROUP BY TO_CHAR(date, 'Month'), date_trunc('month', date)
        ORDER BY total DESC, date_trunc('month', date) DESC 
        LIMIT 1`,
@@ -416,7 +422,7 @@ router.get('/stats', authenticate, async (req, res) => {
 
     // 4. Current Streak for this exercise (or all)
     const datesRes = await query(
-      `SELECT DISTINCT date FROM reps WHERE user_id = $1 ${typeFilter} ORDER BY date DESC`,
+      `SELECT DISTINCT date FROM reps r WHERE r.user_id = $1 ${typeFilter} ORDER BY date DESC`,
       params
     );
     
@@ -442,11 +448,11 @@ router.get('/stats', authenticate, async (req, res) => {
 
     // 5. Total Volume (Kg moved) for this exercise (or all)
     // IMPORTANT: Fix parameter indices here to avoid conflicts
-    let volumeQuery = 'SELECT SUM(count * (COALESCE($2, 75.0) + added_weight))::float as volume FROM reps WHERE user_id = $1';
+    let volumeQuery = "SELECT SUM(CASE WHEN e.unit = 'seconds' THEN 0 ELSE r.count * (COALESCE($2, 75.0) + r.added_weight) END)::float as volume FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type WHERE r.user_id = $1";
     let volumeParams = [userId, body_weight];
     
     if (!isGlobal) {
-      volumeQuery += ' AND exercise_type = $3';
+      volumeQuery += ' AND r.exercise_type = $3';
       volumeParams.push(type);
     }
     
@@ -458,10 +464,10 @@ router.get('/stats', authenticate, async (req, res) => {
     // `today` lo manda el cliente (su fecha local); sin él, la del servidor.
     const todayParam = /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '') ? req.query.today : getLocalDateString();
     const overallRes = await query(
-      `SELECT COALESCE(SUM(count), 0)::int AS total_reps,
-              COALESCE(SUM(count * (COALESCE($2, 75.0) + added_weight)), 0)::float AS volume,
-              COALESCE(SUM(count) FILTER (WHERE date = $3::date), 0)::int AS today_reps
-       FROM reps WHERE user_id = $1`,
+      `SELECT COALESCE(ROUND(SUM(${points})), 0)::int AS total_reps,
+              COALESCE(SUM(CASE WHEN e.unit = 'seconds' THEN 0 ELSE r.count * (COALESCE($2, 75.0) + r.added_weight) END), 0)::float AS volume,
+              COALESCE(ROUND(SUM(${points}) FILTER (WHERE r.date = $3::date)), 0)::int AS today_reps
+       FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type WHERE r.user_id = $1`,
       [userId, body_weight, todayParam]
     );
     const overall = {
@@ -627,7 +633,7 @@ router.put('/:id', authenticate, async (req, res) => {
 
     // 1. Get old values
     const oldRes = await client.query(
-      `SELECT r.count, r.exercise_type, r.boss_damage_dealt, r.date, r.boss_fight_id,
+      `SELECT r.count, r.exercise_type, r.boss_damage_dealt, r.date, r.boss_fight_id, r.added_weight,
               COALESCE(e.unit, 'reps') AS exercise_unit,
               e.difficulty_multiplier,
               e.coin_multiplier
@@ -647,7 +653,7 @@ router.put('/:id', authenticate, async (req, res) => {
     const exerciseUnit = oldRep.exercise_unit || 'reps';
     const diffMult = oldRep.difficulty_multiplier != null ? Number(oldRep.difficulty_multiplier) : null;
     const coinMult = oldRep.coin_multiplier != null ? Number(oldRep.coin_multiplier) : null;
-    const effectiveCount = getEffectiveExerciseCount(rawCount, exerciseUnit);
+    const effectiveCount = getDamageCount(rawCount, exerciseUnit);
     const oldRewardCount = getRewardExerciseCount(oldRep.count, exerciseUnit);
     const newRewardCount = getRewardExerciseCount(rawCount, exerciseUnit);
     const diffCount = rawCount - Number(oldRep.count || 0);
@@ -755,6 +761,7 @@ router.put('/:id', authenticate, async (req, res) => {
     );
     if (parseInt(remainingRes.rows[0].count) === 0) {
       await query('DELETE FROM daily_summaries WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
+      await query('DELETE FROM workout_photos WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
     }
 
     res.json(updateResult.rows[0]);
@@ -855,6 +862,7 @@ router.delete('/:id', authenticate, async (req, res) => {
     );
     if (parseInt(remainingRes.rows[0].count) === 0) {
       await query('DELETE FROM daily_summaries WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
+      await query('DELETE FROM workout_photos WHERE user_id = $1 AND date = $2', [userId, oldRep.date]);
     }
 
     res.json({ message: 'Rep deleted successfully' });

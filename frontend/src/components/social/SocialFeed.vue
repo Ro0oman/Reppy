@@ -107,7 +107,6 @@
             @toggleLike="handleLike(activity)"
             @commentAdded="handleComment"
             @viewProfile="$emit('viewProfile', $event)"
-            @edit="openEditModal(activity)"
             @compare="openCompareModal(activity)"
             @challenge="openChallengeModal(activity)"
           />
@@ -126,53 +125,19 @@
       <!-- End of Feed -->
       <div v-if="finished && activities.length > 0" class="py-20 text-center space-y-4">
           <div class="w-1 h-20 bg-gradient-to-b from-primary-500/50 to-transparent mx-auto rounded-full"></div>
-          <p class="text-xs font-medium text-muted/50">Ya estas al dia. Vuelve luego para ver nuevos entrenamientos.</p>
+          <p class="text-xs font-medium text-muted/50">{{ i18n.t('x_feed_end') }}</p>
       </div>
 
       <!-- Empty State -->
       <div v-if="!loading && feedItems.length === 0" class="py-24 px-6 text-center bg-surface/5 rounded-3xl border border-dashed border-border/20">
           <ZapOff class="w-12 h-12 text-muted/20 mx-auto mb-5" />
-          <h3 class="text-xl font-semibold text-foreground tracking-tight mb-2">Todavia no hay entrenamientos</h3>
-          <p class="text-sm text-muted max-w-xs mx-auto font-medium opacity-70">Sigue a mas atletas o registra tu primera serie para empezar a llenar la comunidad.</p>
+          <h3 class="text-xl font-semibold text-foreground tracking-tight mb-2">{{ i18n.t('x_feed_empty') }}</h3>
+          <p class="text-sm text-muted max-w-xs mx-auto font-medium opacity-70">{{ i18n.t('x_feed_empty_hint') }}</p>
       </div>
 
       <!-- Sentinel for Infinite Scroll -->
       <div ref="sentinel" class="h-10 w-full absolute bottom-0 opacity-0 pointer-events-none"></div>
     </div>
-
-    <!-- Edit Modal (Teleported) -->
-    <Teleport to="body">
-      <div v-if="editingActivity" class="cursor-pointer fixed inset-0 z-[100] flex items-center justify-center p-4 bg-background/90 backdrop-blur-md" @click.self="editingActivity = null">
-        <div class="card-stats max-w-xl w-full p-6 md:p-12 border-border space-y-8 relative overflow-y-auto max-h-[90vh]">
-             <div class="flex items-center justify-between">
-                <div class="space-y-1">
-                    <h2 class="text-2xl font-black text-industrial text-foreground uppercase italic tracking-tighter">DATA<span class="text-primary-500">.</span>OVERRIDE</h2>
-                    <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em]">Set your mission objective for {{ editingActivity.date }}</p>
-                </div>
-                <button @click="editingActivity = null" class="p-2 bg-surface/10 rounded-xl hover:bg-surface/20 transition-all">
-                    <X class="w-5 h-5 text-foreground" />
-                </button>
-             </div>
-
-             <div class="space-y-6">
-                <div class="space-y-3">
-                    <label class="text-[10px] font-black text-primary-500 uppercase tracking-widest pl-1">TITULO DEL POST</label>
-                    <input v-model="editForm.title" type="text" placeholder="Ponle un título a tu entrenamiento..." class="w-full bg-foreground/[0.04] border border-border rounded-2xl px-6 py-4 text-sm font-black uppercase italic focus:outline-none focus:border-primary-500/50 transition-all" />
-                </div>
-
-                <div class="space-y-3">
-                    <label class="text-[10px] font-black text-primary-500 uppercase tracking-widest pl-1">RESUMEN DE ACTIVIDAD</label>
-                    <textarea v-model="editForm.description" rows="4" placeholder="¿Cómo fue el entrenamiento de hoy?" class="w-full bg-foreground/[0.04] border border-border rounded-3xl px-6 py-4 text-sm font-medium focus:outline-none focus:border-primary-500/50 transition-all resize-none"></textarea>
-                </div>
-             </div>
-
-             <button @click="saveEdit" 
-                     class="w-full py-5 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-black uppercase tracking-[0.3em] transition-all shadow-2xl shadow-primary-500/20 active:scale-[0.98]">
-                UPDATE CORE REGISTRY
-             </button>
-        </div>
-      </div>
-    </Teleport>
 
     <!-- Comparison Modal (Teleported) -->
     <Teleport to="body">
@@ -236,11 +201,6 @@ let observer = null;
 
 const lastScrolledTarget = ref(null); // Pattern: user-date
 
-const editingActivity = ref(null);
-const editForm = reactive({
-    title: '',
-    description: ''
-});
 
 const comparingUser = ref(null);
 const challengingUser = ref(null);
@@ -701,35 +661,10 @@ const handleLike = async (activity) => {
 };
 
 const handleComment = (activity) => {
-    notificationStore.notify('💬 COMENTARIO REGISTRADO', 'success');
+    notificationStore.notify(i18n.t('x_comment_saved'), 'success');
     authStore.fetchProfile(); // Charisma XP update
 };
 
-const openEditModal = (activity) => {
-    editingActivity.value = activity;
-    editForm.title = activity.title || '';
-    editForm.description = activity.description || '';
-};
-
-const saveEdit = async () => {
-    try {
-        await axios.put('/api/social-feed/summary', {
-            date: editingActivity.value.date,
-            title: editForm.title,
-            description: editForm.description
-        });
-        
-        // Update local state
-        editingActivity.value.title = editForm.title;
-        editingActivity.value.description = editForm.description;
-        
-        notificationStore.notify('Status updated in the core registry', 'success');
-        editingActivity.value = null;
-    } catch (e) {
-        console.error('Error saving edit:', e);
-        notificationStore.notify('Failed to update registry', 'error');
-    }
-};
 
 const openCompareModal = async (activity) => {
     // If we only have basic info from the card, we might want to fetch full stats

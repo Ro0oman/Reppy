@@ -117,9 +117,9 @@ const fetchStreak = async () => {
   } catch (_) { /* non-critical */ }
 };
 
-const onTrain = async ({ exerciseType, count }) => {
+const onTrain = async ({ exerciseType, count, timed = false }) => {
   const origin = arenaRef.value?.getOrigin?.() || null;
-  const res = await logReps({ count, exerciseType, addedWeight: 0, origin });
+  const res = await logReps({ count, exerciseType, addedWeight: 0, origin, timed });
   if (res) {
     arenaRef.value?.playDamaged?.();
     await Promise.all([

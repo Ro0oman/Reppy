@@ -26,6 +26,19 @@ export const EXERCISE_MUSCLES = {
   plank:            { core: 1.0, shoulders: 0.4 },
 };
 
+// `exercises.primary_muscle_group` (BD) -> clave de región de la figura.
+const GROUP_TO_MUSCLE = { abdominals: 'core', quadriceps: 'quads' };
+
+// Músculos de un único ejercicio: tabla por slug y, si no está, el grupo de la BD.
+export const musclesForExercise = (ex) => {
+  const slug = ex?.exercise_type || ex?.exerciseType;
+  if (EXERCISE_MUSCLES[slug]) return EXERCISE_MUSCLES[slug];
+  const group = ex?.muscle_group;
+  if (!group) return null;
+  const key = GROUP_TO_MUSCLE[group] || group;
+  return MUSCLE_LABELS[key] ? { [key]: 1 } : null;
+};
+
 // Effective volume per exercise (mirrors backend getEffectiveExerciseCount:
 // timed exercises count seconds/10 so they don't dwarf rep-based ones).
 const effectiveCount = (ex) => {
@@ -43,8 +56,7 @@ export const aggregateMuscleActivation = (exercises) => {
   if (!Array.isArray(exercises)) return totals;
 
   for (const ex of exercises) {
-    const slug = ex?.exercise_type || ex?.exerciseType;
-    const muscles = slug ? EXERCISE_MUSCLES[slug] : null;
+    const muscles = musclesForExercise(ex);
     if (!muscles) continue; // unknown / unmapped (e.g. hevy_* customs) -> skip
     const volume = effectiveCount(ex);
     if (volume <= 0) continue;

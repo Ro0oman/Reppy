@@ -54,7 +54,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
   try {
     // Try to find the user. If they have a 'user_' prefix or not, we want to be robust.
     let userResult = await query(`
-        SELECT u.id, u.name, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
+        SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
                u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
                u.current_level, u.level_chests_claimed, u.level_chests,
                u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
@@ -85,7 +85,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       const altId = rawId.startsWith('user_') ? rawId.replace('user_', '') : `user_${rawId}`;
       console.log(`[PROFILE_API] Not found with ${rawId}, trying ${altId}`);
       userResult = await query(`
-        SELECT u.id, u.name, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
+        SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
                u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
                u.current_level, u.level_chests_claimed, u.level_chests,
                u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
@@ -137,10 +137,19 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       hasNewInventoryRes,
       favResult,
       breakdownRes,
-      purchasedBundles
+      purchasedBundles,
+      socialRes
     ] = await Promise.all([
       query(
-        `SELECT TO_CHAR(date, 'YYYY-MM-DD') AS date, exercise_type, SUM(count)::int as count FROM reps
+        `SELECT TO_CHAR(date, 'YYYY-MM-DD') AS date, exercise_type, SUM(count)::int as count,
+                COALESCE((SELECT unit FROM exercises WHERE slug = exercise_type), 'reps') AS unit,
+                (SELECT title_key FROM exercises WHERE slug = exercise_type) AS title_key,
+                SUM(COALESCE(boss_damage_dealt, 0))::float AS damage,
+                SUM(COALESCE(base_damage, 0))::float AS base,
+                SUM(COALESCE(gear_bonus, 0))::float AS gear,
+                SUM(COALESCE(buff_bonus, 0))::float AS buff,
+                BOOL_OR(COALESCE(is_crit, false)) AS crit
+         FROM reps
          WHERE user_id = $1 ${typeFilter}
          GROUP BY date, exercise_type ORDER BY date ASC`,
         params
@@ -158,12 +167,14 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       query('SELECT exercise_type, SUM(count) as total FROM reps WHERE user_id = $1 GROUP BY exercise_type ORDER BY total DESC LIMIT 1', [userId]),
       query(
         `SELECT r.exercise_type as type, 
+                COALESCE(e.unit, 'reps') as unit,
                 SUM(r.count)::int as count,
-                SUM(r.count * (COALESCE(r.added_weight, 0) + u.body_weight))::float as volume
+                SUM(CASE WHEN e.unit = 'seconds' THEN 0 ELSE r.count * (COALESCE(r.added_weight, 0) + u.body_weight) END)::float as volume
          FROM reps r
+         LEFT JOIN exercises e ON e.slug = r.exercise_type
          JOIN users u ON r.user_id = u.id
          WHERE r.user_id = $1 
-         GROUP BY r.exercise_type 
+         GROUP BY r.exercise_type, e.unit 
          ORDER BY volume DESC`,
         [userId]
       ),
@@ -171,7 +182,14 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
         SELECT i.bundle_items FROM user_items ui
         JOIN items i ON ui.item_id = i.id
         WHERE ui.user_id = $1 AND i.type = 'bundle' AND i.bundle_items IS NOT NULL
-      `, [userId])
+      `, [userId]),
+      query(
+        `SELECT
+           (SELECT COUNT(DISTINCT date) FROM reps WHERE user_id = $1)::int AS workouts,
+           (SELECT COUNT(*) FROM friendships WHERE user_id_2 = $1 AND status = 'accepted')::int AS followers,
+           (SELECT COUNT(*) FROM friendships WHERE user_id_1 = $1 AND status = 'accepted')::int AS following`,
+        [userId]
+      )
     ]);
 
     const totalReps = parseInt(totalRes.rows[0]?.total || 0);
@@ -198,18 +216,21 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     }
 
     // RPG CALCULATIONS - Now handled by shared utility
-    const statsResult = await recalculateUserStats(userId);
+    // Los stats ya se recalculan en cada registro: ver un perfil no necesita rehacerlos
+    // (eran ~10 consultas en serie en cada visita, lo más lento del perfil).
+    const statsResult = await recalculateUserStats(userId, false, 5 * 60 * 1000);
     
     // Dynamic Title Selection
     const totalXPForTitle = statsResult.total_xp || 0;
-    let dynamicTitle = 'Novato de Midgard';
-    if (totalXPForTitle > 40000) dynamicTitle = 'Espectro de Reppy';
-    else if (totalXPForTitle > 15000) dynamicTitle = 'Dios de la Guerra';
-    else if (totalXPForTitle > 5000) dynamicTitle = 'Campeón del Olimpo';
-    else if (totalXPForTitle > 1500) dynamicTitle = 'Asesino de Dragones';
-    else if (totalXPForTitle > 500) dynamicTitle = 'Guerrero Espartano';
+    let dynamicTitle = 'novice';
+    if (totalXPForTitle > 40000) dynamicTitle = 'specter';
+    else if (totalXPForTitle > 15000) dynamicTitle = 'war_god';
+    else if (totalXPForTitle > 5000) dynamicTitle = 'olympus';
+    else if (totalXPForTitle > 1500) dynamicTitle = 'dragon_slayer';
+    else if (totalXPForTitle > 500) dynamicTitle = 'spartan';
 
-    const finalTitleName = userRaw.title_name ? userRaw.title_name : dynamicTitle;
+    // Sin título equipado se manda una clave («novice»…) y el cliente la traduce.
+    const finalTitleName = userRaw.title_name ? userRaw.title_name : null;
     const finalTitleCss = userRaw.title_name ? userRaw.title_css : '';
 
     // Perfil público mínimo: peso, monedas y gemas solo los ve su dueño.
@@ -226,6 +247,7 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       read_blogs: readBlogs,
       has_new_inventory: hasNewInventory,
       title_name: finalTitleName,
+      title_dynamic: userRaw.title_name ? null : dynamicTitle,
       title_css: finalTitleCss
     });
 
@@ -233,7 +255,12 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     
     res.json({
       user: finalUser,
-      heatmap: heatmapResult.rows || [],
+      // Sin campos vacíos y con cada nombre de ejercicio una sola vez: el heatmap
+      // es casi todo el peso de esta respuesta.
+      heatmap: heatmapResult.rows.map(({ title_key, ...row }) =>
+        Object.fromEntries(Object.entries(row).filter(([key, value]) => key === 'count' || (value && !(key === 'unit' && value === 'reps'))))),
+      titles: Object.fromEntries(heatmapResult.rows.filter(r => r.title_key).map(r => [r.exercise_type, r.title_key])),
+      social: socialRes.rows[0],
       stats: { 
         totalReps: finalUser.total_reps, 
         streak: finalUser.streak, 

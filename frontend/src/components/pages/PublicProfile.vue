@@ -33,13 +33,13 @@
             {{ (profile.user.name || '?')[0].toUpperCase() }}
           </div>
           <div class="absolute -bottom-2 -right-2 bg-surface border border-border rounded-xl px-2 py-1 text-[10px] font-black text-primary-400">
-            Nv. {{ profile.user.current_level }}
+            {{ i18n.t('comp_level_short') }} {{ profile.user.current_level }}
           </div>
         </div>
 
         <div class="flex-1 min-w-0 text-center sm:text-left space-y-1">
-          <p v-if="profile.user.title_name" class="text-[10px] font-black tracking-widest uppercase text-primary-500/70">
-            {{ profile.user.title_name }}
+          <p v-if="profile.user.title_name || profile.user.title_dynamic" class="text-[10px] font-black tracking-widest uppercase text-primary-500/70">
+            {{ profile.user.title_name || i18n.t('title_dynamic_' + profile.user.title_dynamic) }}
           </p>
           <h1 class="text-3xl font-black text-foreground tracking-tight">{{ profile.user.name }}</h1>
           <p class="text-xs text-muted/80">@{{ username }}</p>

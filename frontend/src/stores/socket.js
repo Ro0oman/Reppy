@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { useAuthStore } from './auth';
 import { useDamageStore } from './damage';
 import { useNotificationStore } from './notification';
+import { logInfo } from '@/utils/logger';
 
 // Conexión en curso, compartida entre llamadas. `init()` dejó de ser síncrona al
 // pasar pusher-js a import diferido, así que un simple flag booleano no bastaba:
@@ -51,7 +52,7 @@ export const useSocketStore = defineStore('socket', {
       // Use relative path in production, or the env var in development
       const apiURL = import.meta.env.PROD ? '' : (import.meta.env.VITE_API_URL || '');
       
-      console.log(`[PUSHER v6] Initializing with User: ${authStore.user?.name} (ID: ${authStore.user?.id})`);
+      logInfo(`[PUSHER v6] Initializing with User: ${authStore.user?.name} (ID: ${authStore.user?.id})`);
 
       const pusherKey = import.meta.env.VITE_PUSHER_KEY || 'dummy_key';
       this.pusher = new Pusher(pusherKey, {
@@ -69,11 +70,11 @@ export const useSocketStore = defineStore('socket', {
       });
 
 
-      console.log('[PUSHER] Instance created, auth endpoint:', `${apiURL}/api/pusher/auth`);
+      logInfo('[PUSHER] Instance created, auth endpoint:', `${apiURL}/api/pusher/auth`);
 
       this.pusher.connection.bind('connected', () => {
         this.connected = true;
-        console.log('[PUSHER] Connected');
+        logInfo('[PUSHER] Connected');
         if (authStore.user) {
           this.syncPresence();
         }
@@ -84,15 +85,15 @@ export const useSocketStore = defineStore('socket', {
       });
 
       // 1. Global Presence Channel (NATIVE)
-      console.log('[PUSHER] Attempting to subscribe to presence-global...');
+      logInfo('[PUSHER] Attempting to subscribe to presence-global...');
       const presenceChannel = this.pusher.subscribe('presence-global');
       this.channels.presence = presenceChannel;
       
       const updateActiveOperatives = () => {
         const members = [];
-        console.log(`[PUSHER PRESENCE] Member update event. Current count: ${presenceChannel.members.count}`);
+        logInfo(`[PUSHER PRESENCE] Member update event. Current count: ${presenceChannel.members.count}`);
         presenceChannel.members.each((member) => {
-          console.log(`[PUSHER MEMBER] Online: ${member.info.name} (ID: ${member.id})`, member.info.avatar_url ? 'With Avatar' : 'No Avatar');
+          logInfo(`[PUSHER MEMBER] Online: ${member.info.name} (ID: ${member.id})`, member.info.avatar_url ? 'With Avatar' : 'No Avatar');
           members.push({
             id: member.id,
             name: member.info.name,
@@ -107,17 +108,17 @@ export const useSocketStore = defineStore('socket', {
       };
 
       presenceChannel.bind('pusher:subscription_succeeded', () => {
-        console.log('[PUSHER] Subscription to presence-global SUCCEEDED');
+        logInfo('[PUSHER] Subscription to presence-global SUCCEEDED');
         updateActiveOperatives();
       });
       
       presenceChannel.bind('pusher:member_added', (member) => {
-        console.log(`[PUSHER] Member ADDED: ${member.info.name}`);
+        logInfo(`[PUSHER] Member ADDED: ${member.info.name}`);
         updateActiveOperatives();
       });
       
       presenceChannel.bind('pusher:member_removed', (member) => {
-        console.log(`[PUSHER] Member REMOVED: ${member.info.name}`);
+        logInfo(`[PUSHER] Member REMOVED: ${member.info.name}`);
         updateActiveOperatives();
       });
       
@@ -187,7 +188,7 @@ export const useSocketStore = defineStore('socket', {
       const channel = this.pusher.subscribe(channelName);
       channel.bind('pvp_event', onEvent);
       this.channels[channelName] = channel;
-      console.log(`[PVP] Subscribed to channel: ${channelName}`);
+      logInfo(`[PVP] Subscribed to channel: ${channelName}`);
       return channel;
     },
 
@@ -216,7 +217,7 @@ export const useSocketStore = defineStore('socket', {
           })
         });
         if (res.ok) {
-          console.log('[PRESENCE] Sync successful');
+          logInfo('[PRESENCE] Sync successful');
         } else {
           console.warn('[PRESENCE] Sync failed with status:', res.status);
         }

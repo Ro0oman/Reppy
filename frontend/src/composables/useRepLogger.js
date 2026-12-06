@@ -8,6 +8,8 @@ import { getLocalDateString } from '@/utils/dateUtils.js';
 import { markPushPromptEligible } from '@/utils/pushEligibility.js';
 import { useAudio } from '@/composables/useAudio';
 import { logError } from '@/utils/logger';
+import { formatDuration } from '@/utils/duration';
+import { rememberLog } from '@/utils/lastLog';
 
 // Shared rep-logging flow used by RepsInput, the Battle reps panel and the
 // quick-log FAB sheet. POST /api/reps → flying damage → SFX → toasts/jackpot →
@@ -18,7 +20,7 @@ export function useRepLogger() {
   const loading = ref(false);
   const { playHit } = useAudio();
 
-  async function logReps({ count, exerciseType = 'pullups', addedWeight = 0, origin = null } = {}) {
+  async function logReps({ count, exerciseType = 'pullups', addedWeight = 0, origin = null, timed = false } = {}) {
     const repsToSubmit = Math.max(1, Math.floor(Number(count) || 0));
     if (loading.value || repsToSubmit < 1) return null;
 
@@ -38,6 +40,14 @@ export function useRepLogger() {
         added_weight: addedWeight || 0,
       });
 
+      rememberLog(authStore.user?.id, { exerciseType, count: repsToSubmit, addedWeight: addedWeight || 0, timed }, res.data.id,
+        Math.round(res.data.damage_dealt_this_set ?? 0));
+
+      if (res.data.first_hit) {
+        notificationStore.notify(i18n.t('hits_first_reward', { coins: res.data.first_hit.coins, gems: res.data.first_hit.gems }), 'success');
+        import('canvas-confetti').then(({ default: confetti }) => confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, disableForReducedMotion: true })).catch(() => {});
+      }
+
       // Flying damage numbers (over the boss when origin is provided).
       const damageToAnimate = res.data.damage_dealt_this_set ?? res.data.boss_damage_dealt;
       if (damageToAnimate > 0) {
@@ -56,7 +66,7 @@ export function useRepLogger() {
         } catch (_) {}
       } else {
         // «+10 reps · +10 RC · 1.240 de daño»: lo que acaba de ganar, de un vistazo.
-        const parts = [i18n.t('replog_reps', { n: repsToSubmit })];
+        const parts = [timed ? `+${formatDuration(repsToSubmit)}` : i18n.t('replog_reps', { n: repsToSubmit })];
         if (res.data.earnedCoins > 0) parts.push(i18n.t('replog_coins', { n: res.data.earnedCoins }));
         if (damageToAnimate > 0) parts.push(i18n.t('replog_damage', { n: Math.round(damageToAnimate).toLocaleString(i18n.locale) }));
         notificationStore.notify(parts.join(' · '), 'success');

@@ -21,7 +21,7 @@
     <header class="w-full max-w-3xl px-6 py-16 flex flex-col items-center text-center space-y-8 animate-in">
       <div class="flex flex-col items-center gap-3">
         <span class="text-[10px] font-black tracking-[0.4em] text-primary uppercase bg-primary/5 px-4 py-1.5 rounded-full ring-1 ring-primary/20">
-          {{ currentPost.category }} — {{ formattedDate }}
+          {{ categoryLabel(currentPost.category) }} — {{ formattedDate }}
         </span>
       </div>
       
@@ -202,6 +202,7 @@
 </template>
 
 <script setup>
+import { blogCategoryLabel } from '@/utils/blogCategory';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { 
@@ -220,6 +221,7 @@ import axios from 'axios';
 const route = useRoute();
 const router = useRouter();
 const i18n = useI18nStore();
+const categoryLabel = (slug) => blogCategoryLabel(i18n, slug);
 const authStore = useAuthStore();
 const notificationStore = useNotificationStore();
 

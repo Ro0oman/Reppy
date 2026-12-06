@@ -19,7 +19,7 @@ import { syncBossHealth } from './boss.js';
 import { getLocalDateString } from './date.js';
 import { getExerciseRewards } from './rewards.js';
 import { updateMissionProgress } from './missions.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit } from './exerciseUnits.js';
+import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './exerciseUnits.js';
 import { getExerciseTemplate } from './hevyClient.js';
 import { getMuscleGroupForTemplate } from './hevyMuscleGroups.js';
 import { getExerciseCombatStat } from './exerciseCombat.js';
@@ -29,9 +29,17 @@ import { getExerciseCombatStat } from './exerciseCombat.js';
  * set type "warmup" (the v1 API uses `type`; we also accept `set_type` defensively).
  * Anything not explicitly "warmup" (normal/failure/dropset/undefined) counts.
  */
-function isWarmupSet(s) {
+export function isWarmupSet(s) {
   const t = String(s?.type ?? s?.set_type ?? '').toLowerCase();
   return t === 'warmup';
+}
+
+/**
+ * Un ejercicio entero de calentamiento («Calentamiento», «Warm-up») tampoco puntúa:
+ * no es una serie marcada como warmup, pero es lo mismo (issues #268 y #293).
+ */
+export function isWarmupExercise(ex) {
+  return /^\s*(calentamiento|warm[\s-]?up)(?![a-z])/i.test(String(ex?.title ?? ''));
 }
 
 /** A Hevy exercise's working sets (warmups excluded). */
@@ -153,6 +161,7 @@ export async function ingestHevyWorkout(userId, workout, { apiKey = null } = {})
     // 1. Aggregate sets per resolved Reppy exercise_type.
     const agg = new Map(); // type -> { reps, volumeKg, wRepSum, wWeightSum }
     for (const ex of (workout.exercises || [])) {
+      if (isWarmupExercise(ex)) continue;
       const { type } = await resolveExerciseType(client, ex, apiKey);
       // Pull exercise meta to know how to count.
       const metaRes = await client.query(
@@ -215,7 +224,7 @@ export async function ingestHevyWorkout(userId, workout, { apiKey = null } = {})
     for (const [type, b] of agg.entries()) {
       if (b.reps <= 0) continue;
       const addedWeight = b.wRepSum > 0 ? b.wWeightSum / b.wRepSum : 0;
-      const effectiveCount = getEffectiveExerciseCount(b.reps, b.unit);
+      const effectiveCount = getDamageCount(b.reps, b.unit);
       const rewardCount = getRewardExerciseCount(b.reps, b.unit);
 
       // Upsert the day's reps (aggregate by day/type, same contract as manual logging).
