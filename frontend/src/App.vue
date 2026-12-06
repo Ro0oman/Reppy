@@ -330,7 +330,7 @@
 import { ref, onMounted, onUnmounted, watch, computed, defineAsyncComponent } from 'vue';
 import axios from 'axios';
 import { useRouter, useRoute } from 'vue-router';
-import { Github, Star, LayoutDashboard, Users, Swords, Package, X, Coins, Gem, Bell, User, Dices, Gift, Volume2, VolumeX, Book, ShoppingBag, Target, LogIn, Plus, Shield } from 'lucide-vue-next';
+import { Github, Star, ClipboardList, LayoutDashboard, Users, Swords, Package, X, Coins, Gem, Bell, User, Dices, Gift, Volume2, VolumeX, Book, ShoppingBag, Target, LogIn, Plus, Shield } from 'lucide-vue-next';
 import { useAuthStore } from './stores/auth';
 import { useI18nStore } from './stores/i18n';
 import { useNotificationsStore } from './stores/notifications';
@@ -410,6 +410,7 @@ const handleBellClick = () => {
 // Rail izquierdo: destinos núcleo con tag de telemetría (icono + label, nunca icono solo).
 const railLinks = computed(() => [
   { id: 'dashboard', label: 'dock_train', icon: LayoutDashboard },
+  { id: 'routines', label: 'dock_routines', icon: ClipboardList },
   { id: 'shop', label: 'dock_shop', icon: ShoppingBag },
   { id: 'inventory', label: 'dock_inventory', icon: Package },
   { id: 'social', label: 'dock_social', icon: Users },

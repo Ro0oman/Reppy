@@ -22,215 +22,10 @@
     <!-- El jefe: vida, imagen, tu golpe y la entrada a la batalla -->
     <BossCard ref="bossCardRef" :power="isLoading ? null : stats.combatPower" :boosts="activePotions" />
 
-    <!-- Streak at-risk alert (retention: keep the freeze CTA prominent) -->
-    <div
-      v-if="streakStatus && streakStatus.isAtRisk && !streakStatus.frozenToday"
-      class="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/[0.08] px-4 py-3"
-    >
-      <Snowflake class="h-5 w-5 text-amber-400 shrink-0" aria-hidden="true" />
-      <p class="flex-1 min-w-[12rem] text-xs font-medium text-amber-300">{{ streakStateLabel }}</p>
-      <!-- Los botones bajan a su propia fila en móvil: antes dejaban el texto en una
-           columna de una palabra por línea. -->
-      <div class="flex w-full sm:w-auto gap-2">
-      <!-- Free weekly rest day: preferred CTA when still available this week. -->
-      <button
-        v-if="streakStatus.restDayWeeklyLimit && streakStatus.restDaysThisWeek < streakStatus.restDayWeeklyLimit"
-        type="button"
-        class="flex-1 sm:flex-none rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 px-3 py-2 text-xs font-semibold disabled:opacity-40 active:scale-95 transition-transform"
-        :disabled="!streakStatus.canUseRestDay || usingRestDay"
-        @click="useRestDay"
-      >
-        {{ restDayButtonLabel }}
-      </button>
-      <button
-        type="button"
-        class="flex-1 sm:flex-none rounded-xl border border-amber-500/50 bg-amber-500/15 text-amber-200 px-3 py-2 text-xs font-semibold disabled:opacity-40 active:scale-95 transition-transform"
-        :disabled="!streakStatus.canFreeze || freezingStreak"
-        @click="freezeStreak"
-      >
-        {{ freezeButtonLabel }}
-      </button>
-      </div>
-    </div>
+    <!-- Hoy: meta, racha, retos y reto semanal -->
+    <TodayBlock ref="todayRef" :progress="animatedTodayProgress" :goal="stats.dailyGoal" :percent="dayRingPercent" />
 
-    <!-- ===== HOY: meta, racha, retos ===== -->
-    <section class="log-card">
-      <div class="flex items-baseline justify-between gap-3">
-        <h2 class="text-base font-semibold text-foreground">{{ i18n.t('today_block_title') }}</h2>
-        <span class="text-xs text-muted tabular-nums">
-          <Flame class="mr-0.5 inline h-3.5 w-3.5 text-orange-500" />{{ streakStatus?.streak || 0 }} {{ i18n.t('streak_days_unit') }} · {{ weeklyBonusProgress }}/{{ weeklyBonusTarget }} {{ i18n.t('dash_week_progress') }}
-        </span>
-      </div>
-      <div class="mt-2 flex items-center gap-3">
-        <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
-          <div class="h-full rounded-full transition-all duration-700" :class="dayRingPercent >= 100 ? 'bg-emerald-500' : 'bg-primary-500'" :style="{ width: dayRingPercent + '%' }"></div>
-        </div>
-        <span class="shrink-0 text-sm font-bold tabular-nums text-foreground">{{ animatedTodayProgress }} / {{ stats.dailyGoal }}</span>
-      </div>
-    </section>
-
-    <!-- Retos de hoy: los terminados destacan y se reclaman aquí mismo -->
-    <section v-if="dailyChallenges.length">
-      <div class="mb-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <h2 class="os-label os-label--muted">{{ i18n.t('dash_today_challenges') }}</h2>
-          <span v-if="claimableCount" class="rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-bold text-black">{{ i18n.t('challenge_ready_count', { n: claimableCount }) }}</span>
-        </div>
-        <button type="button" class="flex items-center gap-0.5 text-xs font-semibold text-primary-500" @click="router.push({ name: 'missions', params: { lang: i18n.locale } })">
-          {{ i18n.t('dash_view_all') }}
-          <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
-      <ul class="space-y-2.5">
-        <li v-for="m in visibleChallenges" :key="m.id" class="challenge" :class="{ 'challenge--ready': isClaimable(m) }">
-          <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left"
-            @click="router.push({ name: 'missions', params: { lang: i18n.locale }, query: { missionId: String(m.id) } })">
-            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="isClaimable(m) ? 'bg-emerald-500 text-black' : 'bg-foreground/[0.06] text-muted'">
-              <component :is="isClaimable(m) ? Check : challengeIcon(m)" class="h-5 w-5" aria-hidden="true" />
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="block text-sm font-semibold leading-snug text-foreground">{{ challengeTitle(m) }}</span>
-              <span v-if="isClaimable(m)" class="block text-xs font-semibold text-emerald-500">{{ i18n.t('challenge_done') }} · {{ challengeReward(m) }}</span>
-              <template v-else>
-                <span class="block truncate text-xs text-muted">{{ challengeDesc(m) }}</span>
-                <span class="mt-1.5 flex items-center gap-2">
-                  <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10"><span class="block h-full rounded-full bg-primary-500" :style="{ width: challengePct(m) + '%' }"></span></span>
-                  <span class="shrink-0 text-xs tabular-nums text-muted">{{ m.current_value || 0 }}/{{ m.goal_value }}</span>
-                </span>
-              </template>
-            </span>
-          </button>
-          <button v-if="isClaimable(m)" type="button" class="min-h-[40px] shrink-0 rounded-lg bg-emerald-500 px-3 text-sm font-bold text-black disabled:opacity-50" :disabled="claimingMission !== null" @click="claimMission(m)">
-            {{ i18n.t('challenge_claim') }}
-          </button>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Weekly challenge: beat last week's reps (retention) -->
-    <div
-      v-if="weeklyChallenge && weeklyChallenge.eligible"
-      class="rounded-2xl border border-blue-500/30 bg-blue-500/[0.06] px-4 py-3"
-    >
-      <div class="flex items-center gap-3">
-        <Target class="h-5 w-5 text-blue-400 shrink-0" aria-hidden="true" />
-        <div class="flex-1 min-w-0">
-          <p class="text-xs font-semibold text-blue-300">{{ i18n.t('weekly_reto_title') }}</p>
-          <p class="text-[11px] text-zinc-400 tabular-nums">{{ weeklyChallenge.progress }} / {{ weeklyChallenge.goal }} {{ i18n.t('weekly_reto_reps') }}</p>
-        </div>
-        <button
-          v-if="weeklyChallenge.canClaim"
-          type="button"
-          class="shrink-0 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 px-3 py-2 text-xs font-semibold disabled:opacity-40 active:scale-95 transition-transform"
-          :disabled="claimingWeekly"
-          @click="claimWeeklyChallenge"
-        >
-          {{ claimingWeekly ? i18n.t('weekly_reto_claiming') : i18n.t('weekly_reto_claim') }}
-        </button>
-        <span v-else-if="weeklyChallenge.alreadyClaimed" class="shrink-0 text-[11px] font-semibold text-emerald-400">{{ i18n.t('weekly_reto_done') }}</span>
-        <span v-else class="shrink-0 text-[11px] font-semibold text-blue-300 tabular-nums">{{ weeklyChallengePct }}%</span>
-      </div>
-      <div class="mt-2 h-1.5 w-full rounded-full bg-zinc-700/40 overflow-hidden">
-        <div class="h-full rounded-full bg-blue-500 transition-all" :style="{ width: weeklyChallengePct + '%' }"></div>
-      </div>
-    </div>
-
-    <!-- Routines / quick-log placeholder: reserves the space of the guided-plan
-         area on first load so the real content fills in WITHOUT pushing the rest
-         of the page down (static layout, progressive fill). -->
-    <div v-if="!guidedTrainingStateLoaded" class="space-y-4 pt-1" aria-hidden="true">
-      <div class="h-4 w-28 rounded bg-foreground/10 animate-pulse"></div>
-      <div class="h-28 rounded-2xl border border-border/60 bg-foreground/[0.03] animate-pulse"></div>
-    </div>
-
-    <!-- ===== MIS RUTINAS (rutinas fijas / creadas) ===== -->
-    <section v-if="guidedTrainingStateLoaded" class="flex items-center justify-between gap-2 pt-1">
-      <div class="flex items-center gap-2">
-        <ClipboardList class="h-4 w-4 text-primary-500" aria-hidden="true" />
-        <h2 class="os-label os-label--muted">
-          {{ i18n.locale === 'es' ? 'Mis rutinas' : 'My routines' }}
-        </h2>
-      </div>
-      <div class="flex items-center gap-2">
-        <details v-if="shouldShowActivePlanCard" class="relative">
-          <summary class="routine-chip cursor-pointer list-none">
-            {{ i18n.t('dash_active_plan') }}<template v-if="trainingStore.isPlanPaused"> · {{ i18n.t('dash_plan_paused') }}</template>
-            <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
-          </summary>
-          <div class="absolute right-0 top-full z-20 mt-1 w-56 space-y-1 rounded-lg border border-border bg-surface p-2 shadow-2xl">
-            <p class="truncate px-2 py-1 text-xs text-muted">{{ i18n.t(trainingStore.activePlan.titleKey) }}</p>
-            <button v-if="trainingStore.isPlanPaused" type="button" class="plan-action w-full" @click="resumePlan">{{ i18n.t('dash_plan_resume') }}</button>
-            <button v-else type="button" class="plan-action w-full" @click="pausePlan">{{ i18n.t('dash_plan_pause') }}</button>
-            <button type="button" class="plan-action w-full" @click="openPlanPicker">{{ i18n.t('dash_plan_change') }}</button>
-            <button type="button" class="plan-action w-full !text-red-400" @click="abandonPlan">{{ i18n.t('dash_plan_abandon') }}</button>
-          </div>
-        </details>
-        <button type="button" class="routine-chip" @click="showRoutineCarousel = true">
-          <LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
-          {{ i18n.locale === 'es' ? 'Explorar' : 'Browse' }}
-        </button>
-      </div>
-    </section>
-
-    <TodayWorkout
-      v-if="shouldShowTodayWorkout"
-      :workout="trainingStore.todayWorkout"
-      :completed-today="trainingStore.completedToday"
-      :next-workout-preview="trainingStore.nextWorkoutPreview"
-      :active-plan="trainingStore.activePlan"
-      @completed="handleGuidedWorkoutCompleted"
-    />
-
-    <section
-      v-if="shouldShowPlanPromo"
-      class="relative rounded-2xl border border-primary-500/30 bg-primary-500/[0.07] p-4 sm:p-5"
-    >
-      <button
-        type="button"
-        class="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-lg border border-border bg-foreground/[0.04] text-muted transition hover:text-foreground active:scale-95"
-        :aria-label="i18n.t('dash_plan_promo_hide')"
-        @click="dismissPlanPromo"
-      >
-        <X aria-hidden="true" class="h-4 w-4" />
-      </button>
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="min-w-0 pr-8 sm:pr-0">
-          <p class="text-xs font-semibold text-primary-500">
-            {{ i18n.t('dash_plan_promo_kicker') }}
-          </p>
-          <h3 class="mt-1.5 text-xl font-bold tracking-tight leading-tight text-foreground">
-            {{ i18n.t('dash_plan_promo_title') }}
-          </h3>
-          <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted/75">
-            {{ i18n.t('dash_plan_promo_desc') }}
-          </p>
-        </div>
-        <button type="button" class="btn-reppy w-full px-5 sm:w-auto" @click="openPlanPicker">
-          {{ i18n.t('dash_plan_promo_cta') }}
-        </button>
-      </div>
-    </section>
-
-    <!-- Empty state: no active plan -->
-    <section
-      v-if="guidedTrainingStateLoaded && !shouldShowTodayWorkout && !shouldShowActivePlanCard && !shouldShowPlanPromo"
-      class="rounded-2xl border border-dashed border-primary-500/30 bg-primary-500/[0.05] p-5 text-center"
-    >
-      <Dumbbell class="mx-auto h-7 w-7 text-primary-500/70" aria-hidden="true" />
-      <h3 class="mt-2 text-base font-bold text-foreground">
-        {{ i18n.locale === 'es' ? 'Aún no tienes una rutina' : 'No routine yet' }}
-      </h3>
-      <p class="mx-auto mt-1 max-w-md text-sm text-muted/70">
-        {{ i18n.locale === 'es'
-          ? 'Explora planes guiados para entrenar con estructura.'
-          : 'Browse guided plans to train with structure.' }}
-      </p>
-      <div class="mt-4 flex justify-center">
-        <button type="button" class="btn-reppy px-5" @click="showRoutineCarousel = true">
-          {{ i18n.locale === 'es' ? 'Explorar rutinas' : 'Browse routines' }}
-        </button>
-      </div>
-    </section>
+    <TrainingPlanSection :loaded="guidedTrainingStateLoaded" @changed="fetchData" @pick-plan="openPlanPicker" />
 
     <!-- ✦ ESTACIONES DEL CAMPAMENTO — gestión entre batallas (rutas existentes) ✦ -->
     <div class="grid grid-cols-4 gap-2 sm:gap-3">
@@ -305,12 +100,6 @@
       @close="handleGoalOnboardingClose"
       @selected="handleGuidedPlanSelected"
     />
-    <RoutineCarouselModal
-      :show="showRoutineCarousel"
-      :active-slug="trainingStore.activePlan?.slug || ''"
-      @close="showRoutineCarousel = false"
-      @selected="handleGuidedPlanSelected"
-    />
   </div>
 </template>
 
@@ -318,12 +107,7 @@
 import { ref, onMounted, onUnmounted, computed, reactive, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { ChevronDown,
-  Trophy, Target, Flame, Zap, Activity, Inbox, Globe, Snowflake,
-  Check, X, Trash2, Sword, FlaskConical, Coins, ChevronRight, Share2, Pencil,
-  ClipboardList, LayoutGrid, Dumbbell, Compass, Sparkles, Gem,
-  Gift, Shield, ShoppingBag
-} from 'lucide-vue-next';
+import { Check, ChevronRight, ClipboardList, Gift, Shield, ShoppingBag } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
@@ -338,11 +122,11 @@ import HitTally from '@/components/training/HitTally.vue';
 import { getLastLog } from '@/utils/lastLog';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import BossCard from '@/components/boss/BossCard.vue';
+import TodayBlock from '@/components/dashboard/TodayBlock.vue';
+import TrainingPlanSection from '@/components/dashboard/TrainingPlanSection.vue';
 import EnergyPicker from '@/components/training/EnergyPicker.vue';
 import QuickStartOnboardingModal from '@/components/modals/QuickStartOnboardingModal.vue';
 import GoalOnboardingModal from '@/components/modals/GoalOnboardingModal.vue';
-import RoutineCarouselModal from '@/components/modals/RoutineCarouselModal.vue';
-import TodayWorkout from '@/components/training/TodayWorkout.vue';
 import SkillTreeModal from '@/components/dashboard/SkillTreeModal.vue';
 import { useEnergyStore } from '@/stores/energy';
 import { getLocalDateString } from '@/utils/dateUtils.js';
@@ -401,70 +185,20 @@ watch(activeExercise, (ex) => {
   if (ex !== energyStore.profile.exercise) exerciseFromEnergy = false;
 });
 const bossCardRef = ref(null);
+const todayRef = ref(null);
 const isLoading = ref(false);
 const showQuickStartModal = ref(false);
 const showGoalOnboarding = ref(false);
-const showRoutineCarousel = ref(false);
-const unclaimedMissions = ref(0);
+const goRoutines = () => router.push({ name: 'routines', params: { lang: i18n.locale } });
 const highlightRepsInput = ref(false);
 const repsInputSection = ref(null);
 const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth < 768 : true);
 const quickStartEvaluated = ref(false);
-const todayMission = ref(null);
-const dailyChallenges = ref([]); // daily missions list for the "Today's Challenges" card
-const todayMissionStateLoaded = ref(false);
-const missionCompletionPulse = ref(false);
-const missionCompletionStateReady = ref(false);
 const guidedTrainingStateLoaded = ref(false);
-const planPromoDismissed = ref(false);
-const streakStatus = ref(null);
-const freezingStreak = ref(false);
-const usingRestDay = ref(false);
-const weeklyChallenge = ref(null);
-const claimingWeekly = ref(false);
 const QUICKSTART_SEEN_PREFIX = 'reppy_quickstart_seen_v1';
 const GOAL_ONBOARDING_DISMISSED_PREFIX = 'reppy_goal_onboarding_dismissed_v1';
 const PLAN_PROMO_DISMISSED_PREFIX = 'reppy_plan_promo_dismissed_v1';
-const STREAK_CELEBRATED_PREFIX = 'reppy_streak_celebrated_v1';
 const FIRST_REP_CELEBRATED_PREFIX = 'reppy_first_rep_celebrated_v1';
-
-const bossMotivationQuotes = {
-  es: [
-    '"Has sobrevivido al tutorial. Ahora sube de nivel."',
-    '"Ese boss no te espera: te está guardando sitio."',
-    '"Tus límites tienen barra de vida. Bájala hoy."',
-    '"El respawn es entrar otra vez y registrar reps."',
-    '"No eres el minion del mapa. Eres la raid entera."',
-    '"Hoy farmeas fuerza. Mañana desbloqueas leyenda."',
-    '"El jefe final también empezó con una repetición."',
-    '"Que tiemble el boss: vienes con buff de disciplina."',
-  ],
-  en: [
-    '"You survived the tutorial. Now level up."',
-    '"That boss is not waiting. It is saving your slot."',
-    '"Your limits have a health bar. Drain it today."',
-    '"Respawn means showing up and logging reps."',
-    '"You are not a map minion. You are the whole raid."',
-    '"Farm strength today. Unlock legend tomorrow."',
-    '"The final boss also started with one rep."',
-    '"Make the boss shake: discipline buff active."',
-  ],
-};
-
-// Deterministic per local day: the quote stays stable across reloads/visits
-// within the same day (less noisy than a fresh random pick every mount).
-const pickDailyQuote = (locale) => {
-  const quotes = locale === 'en' ? bossMotivationQuotes.en : bossMotivationQuotes.es;
-  const now = new Date();
-  const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
-  return quotes[dayOfYear % quotes.length];
-};
-
-const dailyQuote = ref(pickDailyQuote(i18n.locale));
-
-watch(() => i18n.locale, (locale) => {
-  dailyQuote.value = pickDailyQuote(locale);
-});
 
 // Scroll lock when modals are active
 watch([showQuickStartModal, showGoalOnboarding], ([quickStartModal, goalOnboarding]) => {
@@ -478,7 +212,6 @@ watch([showQuickStartModal, showGoalOnboarding], ([quickStartModal, goalOnboardi
 const getQuickStartStorageKey = () => `${QUICKSTART_SEEN_PREFIX}:${authStore.user?.id || 'guest'}`;
 const getGoalOnboardingDismissedKey = () => `${GOAL_ONBOARDING_DISMISSED_PREFIX}:${authStore.user?.id || 'guest'}`;
 const getPlanPromoDismissedKey = () => `${PLAN_PROMO_DISMISSED_PREFIX}:${authStore.user?.id || 'guest'}`;
-const getStreakCelebratedKey = () => `${STREAK_CELEBRATED_PREFIX}:${authStore.user?.id || 'guest'}`;
 const getFirstRepCelebratedKey = () => `${FIRST_REP_CELEBRATED_PREFIX}:${authStore.user?.id || 'guest'}`;
 
 // One-shot celebration the very first time a user goes from 0 → first logged rep.
@@ -551,151 +284,12 @@ const clearGoalOnboardingDismissed = () => {
   authStore.setOnboardingFlag('goal_dismissed', false);
 };
 
-const dismissPlanPromo = () => {
-  authStore.setOnboardingFlag('plan_promo_dismissed', true);
-  planPromoDismissed.value = true;
-};
-
 const clearPlanPromoDismissed = () => {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(getPlanPromoDismissedKey());
   authStore.setOnboardingFlag('plan_promo_dismissed', false);
-  planPromoDismissed.value = false;
 };
 
-
-// Streak milestones: days threshold → tier badge shown next to the streak number
-const STREAK_MILESTONES = [
-  { days: 7,  labelKey: 'streak_tier_week' },
-  { days: 14, labelKey: 'streak_tier_2weeks' },
-  { days: 30, labelKey: 'streak_tier_month' },
-  { days: 60, labelKey: 'streak_tier_legend' },
-];
-
-const streakTier = computed(() => {
-  const days = Number(streakStatus.value?.streak || 0);
-  // While at risk the amber state takes over; hide the tier badge to keep focus.
-  if (streakStatus.value?.showRisk) return { label: null };
-  for (let i = STREAK_MILESTONES.length - 1; i >= 0; i--) {
-    if (days >= STREAK_MILESTONES[i].days) return { label: i18n.t(STREAK_MILESTONES[i].labelKey) };
-  }
-  return { label: null };
-});
-
-// Weekly jackpot indicator: fed by days trained THIS week (backend weeklyProgress),
-// scaled to the real reward threshold (jackpotDaysRequired = 5), not the total streak.
-const weeklyBonusTarget = computed(() => Number(streakStatus.value?.jackpotDaysRequired || 5));
-const weeklyBonusProgress = computed(() =>
-  Math.min(Number(streakStatus.value?.weeklyProgress || 0), weeklyBonusTarget.value)
-);
-
-const streakStateLabel = computed(() => {
-  const status = streakStatus.value;
-  if (!status) return '';
-  if (status.trainedToday) return i18n.t('streak_protected_trained');
-  if (status.frozenToday) return i18n.t('streak_protected_frozen');
-  if (status.isAtRisk) return i18n.t('streak_at_risk', { hours: status.hoursLeftToday });
-  return i18n.t('streak_start_hint');
-});
-
-const freezeButtonLabel = computed(() => {
-  const cost = Number(streakStatus.value?.freezeCost || 0);
-  if (freezingStreak.value) return i18n.t('streak_freezing');
-  return i18n.t('streak_freeze_for', { cost });
-});
-
-const restDayButtonLabel = computed(() => {
-  if (usingRestDay.value) return i18n.t('streak_resting');
-  return i18n.t('streak_rest_day');
-});
-
-const maybeCelebrateStreak = async (status) => {
-  if (typeof window === 'undefined' || !status?.trainedToday) return;
-  const today = getLocalDateString();
-  const key = getStreakCelebratedKey();
-  if (localStorage.getItem(key) === today) return;
-  localStorage.setItem(key, today);
-  if (status.streak <= 0) return;
-
-  const { default: confetti } = await import('canvas-confetti');
-  confetti({
-    particleCount: 34,
-    spread: 44,
-    startVelocity: 24,
-    scalar: 0.75,
-    origin: { y: 0.18 },
-    colors: ['#3b82f6', '#60a5fa', '#ffffff']
-  });
-};
-
-const fetchStreakStatus = async () => {
-  try {
-    const res = await axios.get('/api/streak/status', { params: { t: Date.now() } });
-    streakStatus.value = res.data;
-    await maybeCelebrateStreak(res.data);
-  } catch (error) {
-    console.error('Error fetching streak status:', error);
-  }
-};
-
-const fetchWeeklyChallenge = async () => {
-  try {
-    const res = await axios.get('/api/weekly-challenge/status', { params: { t: Date.now() } });
-    weeklyChallenge.value = res.data;
-  } catch (error) {
-    console.error('Error fetching weekly challenge:', error);
-  }
-};
-
-// Progress toward beating last week's reps, clamped 0-100 for the bar width.
-const weeklyChallengePct = computed(() => {
-  const w = weeklyChallenge.value;
-  if (!w || !w.goal) return 0;
-  return Math.min(100, Math.round((w.progress / w.goal) * 100));
-});
-
-const claimWeeklyChallenge = async () => {
-  if (!weeklyChallenge.value?.canClaim || claimingWeekly.value) return;
-  claimingWeekly.value = true;
-  try {
-    await axios.post('/api/weekly-challenge/claim');
-    await Promise.all([fetchWeeklyChallenge(), authStore.fetchProfile(true)]);
-    notificationStore.notify(i18n.t('weekly_reto_claimed'), 'success');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('weekly_reto_error'), 'error');
-  } finally {
-    claimingWeekly.value = false;
-  }
-};
-
-const freezeStreak = async () => {
-  if (!streakStatus.value?.canFreeze || freezingStreak.value) return;
-  freezingStreak.value = true;
-  try {
-    const res = await axios.post('/api/streak/freeze');
-    streakStatus.value = res.data;
-    await authStore.fetchProfile(true);
-    notificationStore.notify(i18n.t('streak_frozen_notify'), 'success');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('streak_freeze_error'), 'error');
-  } finally {
-    freezingStreak.value = false;
-  }
-};
-
-const useRestDay = async () => {
-  if (!streakStatus.value?.canUseRestDay || usingRestDay.value) return;
-  usingRestDay.value = true;
-  try {
-    const res = await axios.post('/api/streak/rest-day');
-    streakStatus.value = res.data;
-    notificationStore.notify(i18n.t('streak_rest_notify'), 'success');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('streak_rest_error'), 'error');
-  } finally {
-    usingRestDay.value = false;
-  }
-};
 
 // Lleva la vista al registro (arriba del todo) y lo resalta un momento.
 const scrollToRepsInput = async () => {
@@ -752,19 +346,7 @@ const logExercise = computed(() =>
   activeExercise.value === 'all' ? 'pullups' : activeExercise.value
 );
 
-const firstName = computed(() =>
-  authStore.user?.name?.split(' ')[0] || i18n.t('dash_default_athlete')
-);
-
 const userLevel = computed(() => authStore.user?.current_level || 1);
-
-const greeting = computed(() => {
-  const hour = new Date().getHours();
-  if (hour < 6) return i18n.t('greeting_night');
-  if (hour < 12) return i18n.t('greeting_morning');
-  if (hour < 20) return i18n.t('greeting_afternoon');
-  return i18n.t('greeting_evening');
-});
 
 // Reps de HOY sumando todos los ejercicios (la meta diaria es global). Mientras no
 // llega `overall` se cae al ejercicio seleccionado, como antes.
@@ -782,22 +364,11 @@ const dayRingPercent = computed(() => {
   return Math.min(100, Math.round((todayProgress.value / goal) * 100));
 });
 
-// Today's Progress ring sizing — slightly smaller on mobile so two fit side-by-side.
-const ringSize = computed(() => (isMobile.value ? 116 : 132));
-
 // Character-level XP (Boss Level + Next Milestone cards). Augmented by /users/me.
 const bossXpInto = computed(() => Math.max(0, Number(authStore.user?.xp_into_level) || 0));
 const bossXpFor = computed(() => Math.max(1, Number(authStore.user?.xp_for_next_level) || 1));
 const bossXpPercent = computed(() => Math.min(100, Math.round((bossXpInto.value / bossXpFor.value) * 100)));
-const nextLevel = computed(() => userLevel.value + 1);
-const xpToGo = computed(() => Math.max(0, bossXpFor.value - bossXpInto.value));
 const fmtNum = (n) => Number(n || 0).toLocaleString(i18n.locale === 'es' ? 'es-ES' : 'en-US');
-
-// Day-streak ring fill: days trained this week toward the weekly jackpot.
-const streakRingPercent = computed(() => {
-  const target = Math.max(1, weeklyBonusTarget.value);
-  return Math.min(100, Math.round((weeklyBonusProgress.value / target) * 100));
-});
 
 // Count-up: the ring number tweens to the new total after logging instead of
 // snapping, giving the primary action a small celebratory beat. The ring stroke
@@ -822,84 +393,6 @@ watch(todayProgress, (to, from) => {
   progressRaf = requestAnimationFrame(step);
 }, { immediate: true });
 
-const bossData = computed(() => bossStore.activeBoss?.boss || null);
-const bossHpPercent = computed(() => {
-  const b = bossData.value;
-  if (!b || !b.total_hp) return 0;
-  return Math.max(0, Math.min(100, (b.current_hp / b.total_hp) * 100));
-});
-
-const isDailyObjectiveDone = computed(() => {
-  // If there is an active daily mission from backend, trust that source of truth.
-  if (todayMission.value) return !!todayMission.value.is_completed;
-  // Fallback only when there is no mission payload.
-  return todayProgress.value >= stats.dailyGoal;
-});
-
-// ── Today's Challenges helpers (per-mission, reuse mission fields) ──
-const challengePct = (m) => {
-  if (m.is_completed) return 100;
-  const goal = Math.max(1, Number(m.goal_value) || 1);
-  return Math.max(0, Math.min(100, Math.round((Number(m.current_value || 0) / goal) * 100)));
-};
-const challengeReward = (m) => {
-  if (Number(m.reward_xp) > 0) return `+${m.reward_xp} XP`;
-  if (Number(m.reward_gems) > 0) return `+${m.reward_gems} G`;
-  if (Number(m.reward_coins) > 0) return `+${m.reward_coins} RC`;
-  return '';
-};
-// ── Reclamar desde el panel ──
-const isClaimable = (m) => !!m.is_completed && !m.is_claimed;
-const claimableCount = computed(() => dailyChallenges.value.filter(isClaimable).length);
-// Todos los reclamables y, hasta completar tres, los que están en marcha.
-const visibleChallenges = computed(() => dailyChallenges.value.slice(0, Math.max(3, claimableCount.value)));
-const claimingMission = ref(null);
-const claimMission = async (m) => {
-  claimingMission.value = m.id;
-  try {
-    await axios.post(`/api/missions/claim/${m.id}`);
-    notificationStore.notify(i18n.t('challenge_claimed', { reward: challengeReward(m) }), 'success');
-    await Promise.all([fetchGlobalData(), authStore.fetchProfile(true), badgesStore.fetchBadges()]);
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('dash_update_failed'), 'error');
-  } finally {
-    claimingMission.value = null;
-  }
-};
-const challengeTitle = (m) => (m.title_key ? i18n.t(m.title_key) : i18n.t('dash_mission_default_title'));
-const challengeDesc = (m) => (m.goal_type ? i18n.t(`goal_howto_${m.goal_type}`, { v: m.goal_value }) : '');
-const challengeIcon = (m) => {
-  const t = m.goal_type || '';
-  if (t === 'streak') return Flame;
-  if (t === 'social_likes') return Share2;
-  if (t === 'buy_any' || t === 'buy_legendary') return Coins;
-  if (t === 'use_consumable') return FlaskConical;
-  if (t.startsWith('xp_') || t === 'reps') return Dumbbell;
-  return Trophy;
-};
-
-const shouldShowTodayWorkout = computed(() => {
-  if (!guidedTrainingStateLoaded.value) return false;
-  return !!trainingStore.todayWorkout || !!trainingStore.completedToday;
-});
-
-const shouldShowActivePlanCard = computed(() => {
-  if (!guidedTrainingStateLoaded.value) return false;
-  return !!trainingStore.activePlan;
-});
-
-const shouldShowPlanPromo = computed(() => {
-  if (!guidedTrainingStateLoaded.value) return false;
-  if (trainingStore.activePlan) return false;
-  return !planPromoDismissed.value;
-});
-
-const KNOWN_GOAL_TYPES = ['reps', 'damage', 'streak', 'xp_str', 'xp_pwr', 'xp_end', 'xp_agi', 'social_likes', 'buy_any', 'buy_legendary', 'use_consumable', 'night_owl', 'personal_record'];
-
-const getGoalTypeLabel = (goalType) => {
-  if (!KNOWN_GOAL_TYPES.includes(goalType)) return '';
-  return i18n.t(`goal_label_${goalType}`);
-};
 
 const currentTime = ref(new Date());
 let timerInterval = null;
@@ -926,35 +419,8 @@ watch(() => activePotions.value.length, (newLen, oldLen = 0) => {
   if (newLen < oldLen) refreshAfterLog();
 }, { immediate: true });
 
-const fetchGlobalData = async () => {
-  // Don't reset `todayMissionStateLoaded` here — on the first load it starts
-  // false (ref init) and flips true once; on later refreshes it stays true so
-  // the mission card never unmounts/remounts (no flicker).
-  try {
-    const t = Date.now();
-    const [missionsRes] = await Promise.all([
-      axios.get('/api/missions', { params: { t } }),
-      authStore.fetchProfile()
-    ]);
-    const missionList = missionsRes.data.missions || [];
-    unclaimedMissions.value = missionList.filter(m => m.is_completed && !m.is_claimed).length;
-    const dailyMissions = missionList.filter(m => m.is_daily);
-    const completedUnclaimedDaily = dailyMissions.find(m => m.is_completed && !m.is_claimed);
-    todayMission.value = completedUnclaimedDaily || dailyMissions.find(m => !m.is_completed) || dailyMissions[0] || null;
-    // "Today's Challenges": all active missions (not yet claimed-and-done), with
-    // claim-ready first, then daily, then the rest — so the card always has content.
-    dailyChallenges.value = missionList
-      .filter(m => !(m.is_completed && m.is_claimed))
-      .sort((a, b) => {
-        const score = (m) => (m.is_completed && !m.is_claimed ? 0 : 1) + (m.is_daily ? 0 : 0.1);
-        return score(a) - score(b);
-      });
-    todayMissionStateLoaded.value = true;
-  } catch (err) {
-    console.error('Error fetching global dashboard data:', err);
-    todayMission.value = null;
-  }
-};
+// Datos globales del panel: hoy solo el perfil (retos, racha y reto semanal viven en TodayBlock).
+const fetchGlobalData = () => authStore.fetchProfile();
 
 // Exercise-scoped data only: reps history, heatmap and stats for the selected
 // exercise. This is the ONLY thing that changes when you switch exercise — it
@@ -995,8 +461,7 @@ const refreshAfterLog = async () => {
     const hadNoRepsBefore = Number(totalReps.value || 0) === 0;
     await fetchExerciseData({ silent: true });
     await Promise.all([
-      fetchStreakStatus(),
-      fetchWeeklyChallenge(),
+      todayRef.value?.refresh(),
       fetchGlobalData(),
       trainingStore.fetchMine()
     ]);
@@ -1022,8 +487,7 @@ const fetchData = async ({ skipFetchMine = false } = {}) => {
   try {
     const statsRes = await fetchExerciseData();
     await Promise.all([
-      fetchStreakStatus(),
-      fetchWeeklyChallenge(),
+      todayRef.value?.refresh(),
       fetchGlobalData(),
       ...(skipFetchMine ? [] : [trainingStore.fetchMine()])
     ]);
@@ -1062,10 +526,6 @@ watch(
   }
 );
 
-const handleGuidedWorkoutCompleted = async () => {
-  await fetchData();
-};
-
 const handleGuidedPlanSelected = async () => {
   clearGoalOnboardingDismissed();
   clearPlanPromoDismissed();
@@ -1088,42 +548,6 @@ const openPlanPicker = () => {
   clearGoalOnboardingDismissed();
   clearPlanPromoDismissed();
   showGoalOnboarding.value = true;
-};
-
-const pausePlan = async () => {
-  try {
-    await trainingStore.pausePlan();
-    notificationStore.notify(i18n.t('dash_plan_paused_notify'), 'success');
-    await fetchData();
-  } catch (error) {
-    notificationStore.notify(i18n.t('dash_plan_pause_error'), 'error');
-  }
-};
-
-const resumePlan = async () => {
-  try {
-    await trainingStore.resumePlan();
-    notificationStore.notify(i18n.t('dash_plan_resumed_notify'), 'success');
-    await fetchData();
-  } catch (error) {
-    notificationStore.notify(i18n.t('dash_plan_resume_error'), 'error');
-  }
-};
-
-const abandonPlan = async () => {
-  notificationStore.confirm(
-    i18n.t('dash_plan_abandon_title'),
-    i18n.t('dash_plan_abandon_confirm'),
-    async () => {
-      try {
-        await trainingStore.abandonPlan();
-        notificationStore.notify(i18n.t('dash_plan_abandoned_notify'), 'success');
-        await fetchData();
-      } catch (error) {
-        notificationStore.notify(i18n.t('dash_plan_abandon_error'), 'error');
-      }
-    }
-  );
 };
 
 // Companion (mobile) vs Momentum (desktop/tablet) layout switch
@@ -1151,7 +575,6 @@ onMounted(async () => {
   // it stays mounted; the heavier per-exercise data fills in below without
   // unmounting anything (static layout, progressive load).
   guidedTrainingStateLoaded.value = true;
-  planPromoDismissed.value = typeof window !== 'undefined' && readOnboardingFlag('plan_promo_dismissed', getPlanPromoDismissedKey());
   // Onboarding-modal choice lives in a single place (fetchData → quickStart
   // evaluation), decided once on real data. Deciding here too — on a stale
   // totalReps of 0 — was the fragile bit that risked two modals stacking.
@@ -1168,66 +591,10 @@ onUnmounted(() => {
   window.removeEventListener('resize', updateIsMobile);
 });
 
-watch(
-  () => !!todayMission.value && !!todayMission.value.is_completed,
-  (isCompleted) => {
-    if (!missionCompletionStateReady.value) {
-      missionCompletionStateReady.value = true;
-      return;
-    }
-    if (isCompleted) {
-      missionCompletionPulse.value = true;
-      notificationStore.notify(i18n.t('dash_mission_completed_notify'), 'success');
-      setTimeout(() => {
-        missionCompletionPulse.value = false;
-      }, 1800);
-    }
-  }
-);
 </script>
 
 <style scoped>
-.challenge { display: flex; align-items: center; gap: 0.75rem; border-radius: var(--os-radius-card); border: 1px solid hsl(var(--border)); background: hsl(var(--surface)); padding: 0.75rem; }
-.challenge--ready { border-color: rgb(16 185 129 / 0.7); background: rgb(16 185 129 / 0.12); box-shadow: 0 0 0 1px rgb(16 185 129 / 0.25); }
 .log-card { scroll-margin-top: 72px; border-radius: var(--os-radius-card); border: 1px solid hsl(var(--border)); background: hsl(var(--surface)); padding: 0.875rem; }
-.plan-action {
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border));
-  background: hsla(var(--foreground) / 0.04);
-  padding: 0.5rem 0.75rem;
-  color: hsl(var(--muted));
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  transition: border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
-}
-
-.plan-action:hover {
-  border-color: hsl(var(--primary) / 0.35);
-  color: hsl(var(--foreground));
-}
-
-.plan-action:active {
-  transform: scale(0.97);
-}
-
-.routine-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 9999px;
-  border: 1px solid hsl(var(--primary) / 0.25);
-  background: hsl(var(--primary) / 0.1);
-  padding: 0.375rem 0.75rem;
-  color: hsl(var(--primary));
-  font-size: 0.7rem;
-  font-weight: 700;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-.routine-chip:hover { background: hsl(var(--primary) / 0.18); }
-.routine-chip:active { transform: scale(0.96); }
-
 .dashboard-daily-quote {
   line-height: 1.2;
   max-width: min(100%, 22rem);
