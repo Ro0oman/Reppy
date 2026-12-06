@@ -7,16 +7,16 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { requiredLevel, prestigeEligibility, prestigeCoinMultiplier } from '../utils/prestigeRules.js';
 
-test('el nivel requerido sube 20 por vuelta: 40, 60, 80…', () => {
-  assert.deepEqual([0, 1, 2, 3].map(requiredLevel), [40, 60, 80, 100]);
+test('el nivel requerido sube 10 por vuelta: 20, 30, 40…', () => {
+  assert.deepEqual([0, 1, 2, 3].map(requiredLevel), [20, 30, 40, 50]);
 });
 
 test('se puede prestigiar por campaña completada O por nivel', () => {
   assert.equal(prestigeEligibility({ lap: 0, level: 10, campaignCompleted: true }).eligible, true);
-  assert.equal(prestigeEligibility({ lap: 0, level: 40, campaignCompleted: false }).eligible, true);
-  const no = prestigeEligibility({ lap: 1, level: 59, campaignCompleted: false });
+  assert.equal(prestigeEligibility({ lap: 0, level: 20, campaignCompleted: false }).eligible, true);
+  const no = prestigeEligibility({ lap: 1, level: 29, campaignCompleted: false });
   assert.equal(no.eligible, false);
-  assert.equal(no.required_level, 60);
+  assert.equal(no.required_level, 30);
 });
 
 test('el bono de monedas crece 10 % por vuelta', () => {
@@ -74,13 +74,14 @@ test('prestigiar borra monedas, gemas, cofres, equipo y consumibles pero no cosm
   assert.equal(snap.items.length, 3);
 });
 
-test('no se puede prestigiar sin campaña ni nivel suficiente (vuelta 1 pide nivel 60)', opts, async () => {
+test('no se puede prestigiar sin campaña ni nivel suficiente (vuelta 1 pide nivel 30)', opts, async () => {
+  await query('UPDATE users SET current_level = 29 WHERE id = $1', [UID]);
   const res = await withTransaction((c) => prestige(c, UID));
   assert.equal(res.status, 400);
 });
 
 test('la reliquia se conserva equipada y una inválida no deja nada a medias', opts, async () => {
-  await query(`UPDATE users SET current_level = 60, reppy_coins = 777 WHERE id = $1`, [UID]);
+  await query(`UPDATE users SET current_level = 30, reppy_coins = 777 WHERE id = $1`, [UID]);
   await query(`INSERT INTO user_items (user_id, item_id) SELECT $1, id FROM items WHERE name IN ('PR sword','PR helm') ON CONFLICT DO NOTHING`, [UID]);
   const bad = await withTransaction((c) => prestige(c, UID, { relicItemId: 999999 }));
   assert.equal(bad.status, 400);

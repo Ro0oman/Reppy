@@ -14,8 +14,8 @@ export const GEAR_SLOT_COLUMN = {
 
 export const COIN_BONUS_PER_PRESTIGE = 0.10;   // +10 % de monedas por reps, por vuelta
 export const GEMS_PER_PRESTIGE = 50;            // gemas de arranque × número de vuelta
-export const LEVEL_BASE = 40;                   // nivel que desbloquea la 1.ª vuelta…
-export const LEVEL_STEP = 20;                   // …y cuánto sube con cada una (40, 60, 80…)
+export const LEVEL_BASE = 20;                   // nivel que desbloquea la 1.ª vuelta…
+export const LEVEL_STEP = 10;                   // …y cuánto sube con cada una (20, 30, 40…)
 
 /** Nivel que hace falta para prestigiar estando en la vuelta `lap` (0 = aún sin prestigiar). */
 export function requiredLevel(lap) {
