@@ -1570,6 +1570,7 @@ export default {
     chest_success: 'Chest opened',
     chest_coins_reward: '+{n} Reppy Coins',
     chest_subtitle: 'Revealing your reward...',
+    chest_cards_left: '{n} cards left',
     cmp_current_equipment: 'Current equipment',
     cmp_empty_slot: 'Empty slot',
     cmp_proposed_upgrade: 'Proposed upgrade',

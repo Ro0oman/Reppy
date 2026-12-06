@@ -1088,6 +1088,15 @@ watch([selectedStat, showChestModal], ([newStat, newChest]) => {
   }
 });
 
+// Tras abrir un cofre el contador de la UI se actualiza al instante y se recarga el
+// perfil con force: fetchProfile() sin force devuelve la copia en caché durante 10 s,
+// y un contador desfasado deja pulsar «Abrir» otra vez y recibir un 400.
+const spendChest = (field) => {
+  if (authStore.user && authStore.user[field] > 0) authStore.user[field] -= 1;
+  authStore.fetchProfile(true).catch(() => {});
+};
+const resyncChests = () => { authStore.fetchProfile(true).catch(() => {}); };
+
 const handleOpenChest = async () => {
   if (openingChest.value || authStore.user.boss_chests <= 0) return;
   openingChest.value = true;
@@ -1096,8 +1105,10 @@ const handleOpenChest = async () => {
     chestReward.value = res.data;
     reelItems.value = res.data.reel_items;
     showChestModal.value = true;
+    spendChest('boss_chests');
   } catch (error) {
     notificationStore.notify(error.response?.data?.message || 'Error al abrir cofre', 'error');
+    resyncChests();
   } finally {
     openingChest.value = false;
   }
@@ -1111,8 +1122,10 @@ const handleOpenLegendaryChest = async () => {
     chestReward.value = res.data;
     reelItems.value = res.data.reel_items;
     showChestModal.value = true;
+    spendChest('legendary_chests');
   } catch (error) {
     notificationStore.notify(error.response?.data?.message || 'Error al abrir cofre legendario', 'error');
+    resyncChests();
   } finally {
     openingChest.value = false;
   }
@@ -1126,8 +1139,10 @@ const handleOpenEpicChest = async () => {
     chestReward.value = res.data;
     reelItems.value = res.data.reel_items;
     showChestModal.value = true;
+    spendChest('epic_chests');
   } catch (error) {
     notificationStore.notify(error.response?.data?.message || 'Error al abrir cofre épico', 'error');
+    resyncChests();
   } finally {
     openingChest.value = false;
   }
@@ -1141,15 +1156,18 @@ const handleOpenLevelChest = async () => {
     chestReward.value = res.data.reward;
     reelItems.value = res.data.reel_items;
     showChestModal.value = true;
-    if (authStore.user) authStore.user.level_chests--;
-  } catch (err) { notificationStore.notify('Level chest decryption failed', 'error'); }
+    spendChest('level_chests');
+  } catch (err) {
+    notificationStore.notify(err.response?.data?.message || 'Error al abrir cofre', 'error');
+    resyncChests();
+  }
   finally { openingChest.value = false; }
 };
 
 const closeChestModal = async () => {
   showChestModal.value = false;
   await fetchInventory();
-  await authStore.fetchProfile();
+  await authStore.fetchProfile(true);
 };
 
 // Cuántos objetos distintos faltan por conseguir (sin consumibles ni lotes).
