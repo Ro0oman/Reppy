@@ -63,9 +63,9 @@ REGLAS ESTRICTAS
 - Al final, lista las 5 afirmaciones del informe con menos respaldo, para que las revise un humano.
 ```
 
-## Siguiente en la cola: proteína
+## Hecho: proteína (2026-12-06) — siguiente en la cola: suplementos
 
-Es el tema del que más se habla. Artículo afectado: `nutricion-calistenia-proteina` (ya tiene fuentes básicas verificadas: Morton 2018, Jäger 2017, Thomas 2016; el informe permitiría profundizar).
+Investigado con Deep Research y reescrito: `nutricion-calistenia-proteina` (14 fuentes verificadas en PubMed). El prompt de abajo se conserva como ejemplo de uso; el siguiente tema es suplementos (creatina, cafeína, vitamina D, omega-3): reutilizar la plantilla cambiando `[TEMA]`.
 
 Pegar la plantilla y sustituir `[TEMA]` por esto, y añadir al final las preguntas concretas:
 
@@ -86,8 +86,8 @@ Preguntas concretas que quiero resolver con evidencia:
 
 | Prioridad | Tema | Artículo |
 |-----------|------|----------|
-| 1 | Proteína | `nutricion-calistenia-proteina` |
-| 2 | Suplementos (creatina, cafeína, vitamina D, omega-3) | `suplementos-que-valen-la-pena` |
+| ✅ | Proteína (hecho 2026-12-06) | `nutricion-calistenia-proteina` |
+| 1 | Suplementos (creatina, cafeína, vitamina D, omega-3) | `suplementos-que-valen-la-pena` |
 | 3 | Sueño y recuperación | `como-dormir-para-progresar` |
 | 4 | Ayuno intermitente y entrenamiento | `ayuno-intermitente-calistenia` |
 | 5 | Entrenar fuerza después de los 40 | `calistenia-despues-de-los-40` |
@@ -102,9 +102,10 @@ Cuando haya datos de tráfico (Search Console, Bing, Coolify analytics), reorden
 | Fecha | Tema | Resultado |
 |-------|------|-----------|
 | 2026-12-06 | Pike push-ups y handstand push-up | Informe con Deep Research; guía reescrita con evidencia y 9 fuentes verificadas |
+| 2026-12-06 | Proteína y entrenamiento de fuerza | Informe con Deep Research; artículo reescrito (1.800 palabras) con 14 fuentes verificadas. Del informe quedan fuera: cifras de mujeres 40-65, ajustes de leucina para veganos y la ventaja del huevo entero, por falta de respaldo; el informe las marcaba como lo menos respaldado |
 | 2026-12-06 | Bibliografía base (sin Deep Research) | Fuentes verificadas en PubMed añadidas a nutrición, proteína, ayuno, suplementos, sueño, 40+, correr, pesas y gamificación. Son referencias de respaldo general: los artículos no se han reescrito a partir de un informe completo |
 
 ## Estado de la bibliografía en el blog
 
-- **Con fuentes verificadas:** pike push-ups (informe completo), nutrición, proteína, ayuno, suplementos, sueño, calistenia después de los 40, calistenia y correr, gamificación, calistenia vs pesas.
+- **Con fuentes verificadas:** pike push-ups y proteína (informes completos), nutrición, ayuno, suplementos, sueño, calistenia después de los 40, calistenia y correr, gamificación, calistenia vs pesas.
 - **Sin sección de fuentes todavía** (guías técnicas de ejercicios, basadas en práctica habitual de entrenadores): flexión, plancha, hollow body, tensión corporal, fondos (x2), pistol, muscle-up, psicología del muscle-up, front lever, orden de trucos, errores de principiantes, manual de inicio, calistenia en casa, viajar, pino, y los artículos anteriores a esta sesión. Para los de lesiones y progresiones (dominadas, muñeca, codo) conviene un informe de Deep Research antes de añadir fuentes.
