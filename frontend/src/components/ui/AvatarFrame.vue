@@ -1,6 +1,6 @@
 <template>
   <div class="avatar-frame" :class="frameClass" :style="frameVars">
-    <PrestigeAura v-if="prestige > 0" :level="prestige" />
+    <PrestigeAura v-if="prestige > 0 && size >= 40" :level="prestige" />
     <div class="avatar-frame__glow"></div>
     <div class="avatar-frame__border"></div>
     <div class="avatar-frame__inner">
