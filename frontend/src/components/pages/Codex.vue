@@ -290,7 +290,7 @@
       <button @click="onStartAction" class="btn-reppy !text-xl !px-16 !py-8 shadow-[0_20px_50px_rgba(var(--primary),0.3)]">
         {{ i18n.t('btn_create_account_free').toUpperCase() }}
       </button>
-      <p class="text-[10px] font-black text-muted uppercase tracking-[0.5em] pt-4">LOGIN_SECURE_PROTOCOL_ACTIVE // GOOGLE_OAUTH</p>
+      <p class="text-[10px] font-black text-muted uppercase tracking-[0.5em] pt-4">{{ i18n.t('codex_login_secure') }}</p>
     </section>
 
     <!-- Sticky Bottom CTA (Mobile Only) -->
@@ -304,8 +304,8 @@
     <!-- Footer Space -->
     <footer class="py-24 border-t border-white/5 text-center">
        <div class="flex items-center justify-center gap-8 opacity-20">
-         <span class="text-[11px] font-bold tracking-[0.4em] uppercase">© REPPY_CORE_2026</span>
-         <span class="text-[11px] font-bold tracking-[0.4em] uppercase">EST. ATHLETE_V2</span>
+         <span class="text-[11px] font-bold tracking-[0.4em] uppercase">{{ i18n.t('codex_footer_copy') }}</span>
+         <span class="text-[11px] font-bold tracking-[0.4em] uppercase">{{ i18n.t('codex_footer_tag') }}</span>
        </div>
     </footer>
     <!-- Codex Modal -->

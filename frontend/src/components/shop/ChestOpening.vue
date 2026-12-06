@@ -35,11 +35,11 @@
             <div class="text-center z-10">
                <h3 class="text-3xl md:text-5xl font-bold text-white  tracking-tighter  mb-4"
                    :class="isLegendaryChest ? 'text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-500 to-amber-700 drop-shadow-[0_0_20px_rgba(245,158,11,0.3)]' : ''">
-                 {{ isLegendaryChest ? 'VAULT LEGENDARIO' : (isEpicChest ? 'BÓVEDA ÉPICA' : 'COFRE DEL BOSS') }}
+                 {{ isLegendaryChest ? i18n.t('chest_legendary') : (isEpicChest ? i18n.t('chest_epic') : i18n.t('chest_boss')) }}
                </h3>
               <div class="inline-flex items-center gap-3 px-6 py-2 bg-white/5 border border-white/10 rounded-full backdrop-blur-md">
                  <Zap class="w-4 h-4 text-primary-500 animate-pulse" />
-                 <span class="text-[10px] md:text-[12px] font-black text-zinc-400 uppercase tracking-[0.4em] font-tight">TAP TO OPEN</span>
+                 <span class="text-[10px] md:text-[12px] font-black text-zinc-400 uppercase tracking-[0.4em] font-tight">{{ i18n.t('chest_tap_open') }}</span>
               </div>
            </div>
         </div>
@@ -149,12 +149,12 @@
         <div class="pt-10 md:pt-16 pb-6 text-center px-6 md:px-8 z-10">
           <div class="inline-flex items-center gap-3 px-4 py-1.5 bg-primary-500/10 border border-primary-500/20 rounded-full mb-6">
              <Zap class="w-3.5 h-3.5 text-primary-500 animate-pulse" />
-             <span class="text-xs md:text-[10px] font-black text-primary-500 uppercase tracking-[0.3em] font-tight">DECRYPTION SYSTEM ACTIVE</span>
+             <span class="text-xs md:text-[10px] font-black text-primary-500 uppercase tracking-[0.3em] font-tight">{{ i18n.t('chest_opening') }}</span>
           </div>
           <h2 class="text-3xl md:text-5xl font-bold text-industrial text-white   tracking-tighter leading-none mb-3">
-            ARTIFACT<span class="text-primary-500">.</span>RECOVERY
+            {{ i18n.t('chest_title') }}
           </h2>
-          <p class="text-xs md:text-[10px] font-black text-zinc-600 uppercase tracking-[0.4em] font-tight">Extracting high-fidelity assets from encrypted drive...</p>
+          <p class="text-xs md:text-[10px] font-black text-zinc-600 uppercase tracking-[0.4em] font-tight">{{ i18n.t('chest_subtitle') }}</p>
         </div>
 
         <!-- High-Stakes Rolling Reel (CS style) -->
@@ -172,7 +172,7 @@
                 (finished ? 'opacity-10 grayscale scale-90' : 'opacity-70 grayscale-[0.4]')
               ]">
               <div class="w-16 h-16 md:w-24 md:h-24 mb-3 md:mb-4 relative flex items-center justify-center overflow-hidden rounded-2xl">
-                 <div v-if="item.type === 'title'" class="text-xl md:text-3xl font-bold text-white/10 italic font-industrial select-none">CODE</div>
+                 <div v-if="item.type === 'title'" class="text-xl md:text-3xl font-bold text-white/10 italic font-industrial select-none">Aa</div>
                  <div v-else-if="item.type === 'border'" class="w-12 h-12 md:w-16 md:h-16 rounded-full border-[4px] md:border-[6px] border-white/10"></div>
                  <BackgroundEffect v-else-if="item.type === 'background' || item.type === 'post_background' || item.type === 'avatar'" 
                                   :background-css="item.css_value" is-preview class="scale-50 rounded-xl" />
@@ -183,7 +183,7 @@
                  <div v-if="item.is_seasonal" class="absolute inset-0 bg-primary-500/5 animate-pulse"></div>
               </div>
               <span class="text-[10px] md:text-[10px] font-black text-center text-white/50 truncate w-full px-2 uppercase tracking-widest font-tight">{{ item.name }}</span>
-              <span v-if="item.is_seasonal" class="text-[10px] md:text-[10px] font-black text-primary-500 mt-2 tracking-[0.2em]">LEGENDARY</span>
+              <span v-if="item.is_seasonal" class="text-[10px] md:text-[10px] font-black text-primary-500 mt-2 tracking-[0.2em]">{{ i18n.t('chest_legendary_tag') }}</span>
             </div>
           </div>
         </div>
@@ -192,11 +192,11 @@
         <div v-if="finished" class="p-8 md:p-12 text-center animate-in-up flex flex-col items-center pb-24 md:pb-12 overflow-y-auto max-h-[60vh] scrollbar-hide">
           <div class="mb-6 md:mb-8 inline-flex items-center gap-4 px-6 py-2 rounded-xl bg-neon-lime/10 border border-neon-lime/20">
             <Trophy class="w-4 h-4 md:w-5 md:h-5 text-neon-lime" />
-            <span class="text-xs md:text-[10px] font-black text-neon-lime uppercase tracking-[0.4em] font-tight">RECOVERY SUCCESSFUL</span>
+            <span class="text-xs md:text-[10px] font-black text-neon-lime uppercase tracking-[0.4em] font-tight">{{ i18n.t('chest_success') }}</span>
           </div>
           <div class="space-y-3 md:space-y-4 mb-8 md:mb-10 max-w-lg">
              <h3 class="text-3xl md:text-5xl font-bold text-industrial text-white  tracking-tighter  leading-none px-4">
-               {{ reward.item ? reward.item.name : '+' + reward.coins + ' REPPY COINS' }}
+               {{ reward.item ? reward.item.name : i18n.t('chest_coins_reward', { n: reward.coins }) }}
              </h3>
              <p class="text-zinc-500 text-[10px] md:text-sm font-bold uppercase tracking-widest leading-relaxed px-6 md:px-8">
                {{ reward.message }}
@@ -334,7 +334,7 @@ const startLegacyAnimation = async () => {
   if (props.reward.item) {
     localReel.value.push(props.reward.item);
   } else {
-    localReel.value.push({ name: 'REPPY COINS', type: 'coins', is_seasonal: false });
+    localReel.value.push({ name: i18n.t('shop_reppy_coins'), type: 'coins', is_seasonal: false });
   }
   localReel.value.push(...items.slice(winningIndex, 65));
 

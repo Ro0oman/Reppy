@@ -65,7 +65,7 @@
                       {{ i18n.t(`settings_style_${style}`) }}
                     </button>
                   </div>
-                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">THEME_ENGINE</label>
+                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('settings_theme_label') }}</label>
                   <div class="flex items-center bg-surface/40 border border-border rounded-xl p-1 h-12">
                     <button v-for="m in ['light', 'dark', 'system']" :key="m" @click="themeStore.setTheme(m)"
                       class="flex-1 flex items-center justify-center h-full rounded-lg transition-all"
@@ -75,7 +75,7 @@
                   </div>
                 </div>
                 <div class="space-y-3">
-                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">LANGUAGE_PACK</label>
+                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('settings_language_label') }}</label>
                   <div class="flex items-center bg-surface/40 border border-border rounded-xl p-1 h-12">
                      <button @click="i18n.setLocale('en')"
                              class="flex-1 h-full rounded-lg text-[10px] font-black transition-all"

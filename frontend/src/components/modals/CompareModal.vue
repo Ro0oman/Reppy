@@ -34,7 +34,7 @@
           <!-- Current Item -->
           <div class="space-y-8 opacity-60">
             <div class="flex flex-col items-center gap-4">
-              <span class="text-[10px] font-black text-muted uppercase tracking-widest">CURRENT_EQUIPMENT</span>
+              <span class="text-[10px] font-black text-muted uppercase tracking-widest">{{ i18n.t('cmp_current_equipment') }}</span>
               <div v-if="currentItem" class="w-full p-6 rounded-3xl bg-white/[0.02] border border-white/5 relative overflow-hidden">
                 <div class="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent"></div>
                 <div class="relative z-10 flex flex-col items-center gap-4">
@@ -48,7 +48,7 @@
                 </div>
               </div>
               <div v-else class="w-full p-12 rounded-3xl border border-dashed border-white/5 flex flex-center justify-center">
-                <span class="text-[10px] font-black text-muted/20 uppercase tracking-widest">EMPTY_SLOT</span>
+                <span class="text-[10px] font-black text-muted/20 uppercase tracking-widest">{{ i18n.t('cmp_empty_slot') }}</span>
               </div>
             </div>
 
@@ -64,7 +64,7 @@
           <!-- New Item -->
           <div class="space-y-8">
             <div class="flex flex-col items-center gap-4">
-              <span class="text-[10px] font-black text-primary-500 uppercase tracking-widest">PROPOSED_UPGRADE</span>
+              <span class="text-[10px] font-black text-primary-500 uppercase tracking-widest">{{ i18n.t('cmp_proposed_upgrade') }}</span>
               <div class="w-full p-6 rounded-3xl bg-primary-500/5 border border-primary-500/20 relative overflow-hidden group">
                 <div class="absolute inset-0 bg-gradient-to-br from-primary-500/10 to-transparent"></div>
                 <div class="relative z-10 flex flex-col items-center gap-4">
@@ -112,7 +112,10 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useI18nStore } from '@/stores/i18n';
 import { Swords, X, Sword, Shield, Construction, Footprints, Package } from 'lucide-vue-next';
+
+const i18n = useI18nStore();
 
 const props = defineProps({
   show: Boolean,
