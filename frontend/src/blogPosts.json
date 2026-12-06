@@ -4,7 +4,7 @@
     "slugEn": "five-pull-ups-minimum-workout",
     "date": "2026-12-06",
     "author": "Reppy Editorial",
-    "image": "/img/showcase/profile_preview.webp",
+    "image": "https://images.unsplash.com/photo-1781191063125-5595e4e960a5?auto=format&fit=crop&w=1200&q=80",
     "category": "habitos",
     "isPillar": false,
     "locales": {
@@ -41,7 +41,7 @@
     "slugEn": "log-boxing-gym-exercises-reppy",
     "date": "2026-12-06",
     "author": "Reppy Editorial",
-    "image": "/img/showcase/dashboard_preview.webp",
+    "image": "https://images.unsplash.com/photo-1719239163994-6413670c4e9f?auto=format&fit=crop&w=1200&q=80",
     "category": "guias",
     "isPillar": false,
     "locales": {
@@ -78,7 +78,7 @@
     "slugEn": "boxing-and-calisthenics-complement",
     "date": "2026-12-06",
     "author": "Reppy Editorial",
-    "image": "/images/blog/calisthenics-running.webp",
+    "image": "https://images.unsplash.com/photo-1788445701100-f78832ced90a?auto=format&fit=crop&w=1200&q=80",
     "category": "boxeo",
     "isPillar": false,
     "locales": {
@@ -1214,7 +1214,7 @@
     "slug": "flexiones-hombro-pike-pushups",
     "slugEn": "shoulder-push-ups-handstand-path",
     "date": "2026-12-06",
-    "image": "https://images.unsplash.com/photo-1469854523086-cc02fe5d8df0?auto=format&fit=crop&w=1200&q=80",
+    "image": "https://images.unsplash.com/photo-1701824429252-5ab2b467612b?auto=format&fit=crop&w=1200&q=80",
     "category": "empuje",
     "isPillar": false,
     "locales": {
@@ -1572,7 +1572,7 @@
     "slugEn": "pike-push-ups-ultimate-guide",
     "date": "2026-12-06",
     "author": "Ro0oman",
-    "image": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=80",
+    "image": "https://images.unsplash.com/photo-1593455026613-e30bfc0a54a9?auto=format&fit=crop&w=1200&q=80",
     "category": "flexiones",
     "isPillar": true,
     "locales": {
