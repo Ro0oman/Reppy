@@ -287,6 +287,12 @@ export default {
     // Leaderboard
     lb_friends: 'Amigos',
     lb_global: 'Global',
+    lb_board_reps: 'Reps',
+    lb_board_milestones: 'Hitos',
+    lb_board_wealth: 'Patrimonio',
+    lb_unit_level: 'nivel',
+    lb_unit_coins: 'monedas',
+    lb_unit_achievements: 'logros',
     lb_rank: 'Rango',
     lb_view_full: 'Ver Tabla Completa',
     lb_empty: 'Aún no hay leyendas.',

@@ -21,8 +21,17 @@
         </button>
       </div>
 
+      <!-- Tipo de ranking: repeticiones · hitos · patrimonio -->
+      <div class="flex p-0.5 bg-foreground/5 rounded-lg border border-border/40 w-full sm:w-auto">
+        <button v-for="b in ['reps', 'milestones', 'wealth']" :key="b" @click="board = b"
+          class="flex-1 sm:px-3 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all rounded-md relative z-10"
+          :class="board === b ? 'text-primary-400 bg-foreground/5 shadow-sm' : 'text-muted/60 hover:text-foreground'">
+          {{ i18n.t('lb_board_' + b) }}
+        </button>
+      </div>
+
       <!-- Timeframe -->
-      <div class="flex flex-1 p-0.5 bg-foreground/5 border border-border/40 rounded-lg overflow-x-auto no-scrollbar w-full">
+      <div v-if="board === 'reps'" class="flex flex-1 p-0.5 bg-foreground/5 border border-border/40 rounded-lg overflow-x-auto no-scrollbar w-full">
         <button 
           v-for="tf in ['today', 'week', 'month', 'year', 'all']" 
           :key="tf"
@@ -50,7 +59,7 @@
           </div>
         </div>
         <p class="text-xs font-black text-muted uppercase tracking-tighter truncate w-16 text-center leading-none">{{ podiumUsers[1].name }}</p>
-        <span class="text-xs font-black text-foreground italic mt-1">{{ podiumUsers[1].total_reps }}</span>
+        <span class="text-xs font-black text-foreground italic mt-1">{{ valueOf(podiumUsers[1]) }}</span>
       </button>
 
       <!-- 1st Place -->
@@ -67,7 +76,7 @@
           </div>
         </div>
         <p class="text-[10px] font-black text-foreground uppercase tracking-widest truncate w-20 text-center leading-none">{{ podiumUsers[0].name }}</p>
-        <span class="text-lg font-black text-primary-500 italic drop-shadow-lg leading-none mt-1">{{ podiumUsers[0].total_reps }}</span>
+        <span class="text-lg font-black text-primary-500 italic drop-shadow-lg leading-none mt-1">{{ valueOf(podiumUsers[0]) }}</span>
       </button>
 
       <!-- 3rd Place -->
@@ -83,7 +92,7 @@
           </div>
         </div>
         <p class="text-xs font-black text-muted uppercase tracking-tighter truncate w-16 text-center leading-none">{{ podiumUsers[2].name }}</p>
-        <span class="text-xs font-black text-foreground italic mt-1">{{ podiumUsers[2].total_reps }}</span>
+        <span class="text-xs font-black text-foreground italic mt-1">{{ valueOf(podiumUsers[2]) }}</span>
       </button>
     </div>
     
@@ -132,9 +141,12 @@
         <!-- Total Reps Stats -->
         <div class="flex flex-col items-end leading-none translate-y-[2px] ml-4">
           <span class="text-xl font-black text-foreground group-hover:text-primary-500 transition-colors italic text-precision leading-none">
-            {{ user.total_reps }}
+            {{ valueOf(user) }}
           </span>
-          <p class="text-[10px] font-black text-muted uppercase tracking-widest mt-1 opacity-60 leading-none">{{ i18n.t('stats_reps') }}</p>
+          <p class="text-[10px] font-black text-muted uppercase tracking-widest mt-1 opacity-60 leading-none">{{ unitLabel }}</p>
+          <p v-if="board === 'milestones'" class="text-[9px] font-bold text-muted uppercase tracking-widest mt-0.5 opacity-50 leading-none">
+            {{ user.achievements_count }} {{ i18n.t('lb_unit_achievements') }}
+          </p>
         </div>
       </button>
       
@@ -183,15 +195,28 @@ const emit = defineEmits(['viewProfile']);
 
 const type = ref('global');
 const timeframe = ref('all');
+const board = ref('reps');   // reps | milestones | wealth
 const users = ref([]);
 const loading = ref(false);
 
 const podiumUsers = computed(() => users.value.slice(0, 3));
 const regularUsers = computed(() => users.value.slice(3));
 
+const fmt = (n) => Number(n || 0).toLocaleString(i18n.locale === 'en' ? 'en' : 'es');
+const valueOf = (u) => (board.value === 'wealth' ? fmt(u.reppy_coins)
+  : board.value === 'milestones' ? u.current_level : u.total_reps);
+const unitLabel = computed(() => (board.value === 'wealth' ? i18n.t('lb_unit_coins')
+  : board.value === 'milestones' ? i18n.t('lb_unit_level') : i18n.t('stats_reps')));
+
 const fetchLeaderboard = async () => {
   loading.value = true;
   try {
+    if (board.value !== 'reps') {
+      // El servidor ya los devuelve ordenados (prestigio → nivel → logros, o monedas).
+      const response = await axios.get(`/api/leaderboard/progress/${type.value}`, { params: { metric: board.value } });
+      users.value = response.data;
+      return;
+    }
     const response = await axios.get(`/api/leaderboard/${type.value}`, {
       params: { 
         timeframe: timeframe.value,
@@ -206,7 +231,7 @@ const fetchLeaderboard = async () => {
   }
 };
 
-watch([type, timeframe, () => props.exerciseType], () => {
+watch([type, timeframe, board, () => props.exerciseType], () => {
   if (!import.meta.env.SSR) fetchLeaderboard();
 });
 onMounted(() => {

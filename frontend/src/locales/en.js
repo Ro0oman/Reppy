@@ -279,6 +279,12 @@ export default {
     // Leaderboard
     lb_friends: 'Friends',
     lb_global: 'Global',
+    lb_board_reps: 'Reps',
+    lb_board_milestones: 'Milestones',
+    lb_board_wealth: 'Wealth',
+    lb_unit_level: 'level',
+    lb_unit_coins: 'coins',
+    lb_unit_achievements: 'achievements',
     lb_rank: 'Rank',
     lb_view_full: 'View Full Leaderboard',
     lb_empty: 'No legends found yet.',
