@@ -441,7 +441,7 @@ const claim = async () => {
     notificationStore.notify(res.data.message || 'Cofre enviado al inventario', 'success');
     await fetchBoss(true);
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Error al reclamar cofre', 'error');
+    notificationStore.notify(error.response?.data?.message || i18nStore.t('x_claim_chest_error'), 'error');
   } finally {
     claiming.value = false;
   }

@@ -125,14 +125,14 @@
       <!-- End of Feed -->
       <div v-if="finished && activities.length > 0" class="py-20 text-center space-y-4">
           <div class="w-1 h-20 bg-gradient-to-b from-primary-500/50 to-transparent mx-auto rounded-full"></div>
-          <p class="text-xs font-medium text-muted/50">Ya estas al dia. Vuelve luego para ver nuevos entrenamientos.</p>
+          <p class="text-xs font-medium text-muted/50">{{ i18n.t('x_feed_end') }}</p>
       </div>
 
       <!-- Empty State -->
       <div v-if="!loading && feedItems.length === 0" class="py-24 px-6 text-center bg-surface/5 rounded-3xl border border-dashed border-border/20">
           <ZapOff class="w-12 h-12 text-muted/20 mx-auto mb-5" />
-          <h3 class="text-xl font-semibold text-foreground tracking-tight mb-2">Todavia no hay entrenamientos</h3>
-          <p class="text-sm text-muted max-w-xs mx-auto font-medium opacity-70">Sigue a mas atletas o registra tu primera serie para empezar a llenar la comunidad.</p>
+          <h3 class="text-xl font-semibold text-foreground tracking-tight mb-2">{{ i18n.t('x_feed_empty') }}</h3>
+          <p class="text-sm text-muted max-w-xs mx-auto font-medium opacity-70">{{ i18n.t('x_feed_empty_hint') }}</p>
       </div>
 
       <!-- Sentinel for Infinite Scroll -->
@@ -661,7 +661,7 @@ const handleLike = async (activity) => {
 };
 
 const handleComment = (activity) => {
-    notificationStore.notify('💬 COMENTARIO REGISTRADO', 'success');
+    notificationStore.notify(i18n.t('x_comment_saved'), 'success');
     authStore.fetchProfile(); // Charisma XP update
 };
 

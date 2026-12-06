@@ -110,7 +110,7 @@
         <div v-else class="p-8 md:p-12 text-center animate-in-up flex flex-col items-center w-full max-w-3xl">
            <div class="mb-12 inline-flex items-center gap-4 px-8 py-3 rounded-2xl bg-neon-lime/10 border border-neon-lime/20 shadow-[0_0_50px_rgba(204,255,0,0.1)]">
              <Trophy class="w-6 h-6 text-neon-lime" />
-             <span class="text-[12px] font-black text-neon-lime uppercase tracking-[0.5em] font-tight">EXTRACCIÓN COMPLETADA</span>
+             <span class="text-[12px] font-black text-neon-lime uppercase tracking-[0.5em] font-tight">{{ i18n.t('x_chest_done') }}</span>
            </div>
            
            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full mb-16">
@@ -131,7 +131,7 @@
 
            <button @click.stop="close" 
              class="btn-reppy !px-20 !py-6 !text-xl shadow-[0_20px_50px_hsl(var(--primary) / 0.3)] hover:scale-105 transition-transform">
-             COLECTAR BOTÍN
+             {{ i18n.t('x_chest_collect') }}
            </button>
         </div>
 

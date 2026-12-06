@@ -13,6 +13,7 @@
     <!-- Ejercicio por tiempo: horas, minutos y segundos -->
     <template v-if="timed">
       <DurationInput v-model="seconds" :label="activeLabel" />
+      <p v-if="seconds > 3600" class="text-xs text-muted">{{ i18n.t('picker_time_cap') }}</p>
       <div class="grid grid-cols-4 gap-2">
         <button v-for="min in [5, 15, 30, 60]" :key="min" type="button" :disabled="loading" @click="seconds = min * 60"
           class="h-11 rounded-md border text-sm font-semibold tabular-nums transition active:scale-95"
@@ -30,7 +31,7 @@
         @click="decrementReps"
         :disabled="loading || selectedReps <= 1"
         class="touch-action-manipulation h-16 w-full rounded-md border border-border/80 bg-foreground/[0.08] text-foreground font-bold active:scale-95 disabled:opacity-30 flex items-center justify-center hover:bg-foreground/[0.12] transition-colors"
-        aria-label="Quitar rep"
+        :aria-label="i18n.t('x_rep_remove')"
       >
         <Minus class="w-5 h-5" />
       </button>
@@ -46,7 +47,7 @@
         @click="incrementReps"
         :disabled="loading"
         class="touch-action-manipulation h-16 w-full rounded-md border border-primary-500/40 bg-primary-500/10 text-primary-500 font-bold active:scale-95 disabled:opacity-30 flex items-center justify-center hover:bg-primary-500/20 transition-colors"
-        aria-label="Añadir rep"
+        :aria-label="i18n.t('x_rep_add')"
       >
         <Plus class="w-5 h-5" />
       </button>
@@ -71,7 +72,8 @@
 
     </template>
 
-    <!-- Extra weight for weighted pullups -->
+    <!-- Lastre: disponible en cualquier ejercicio de repeticiones -->
+    <button v-if="!timed && !showWeight" type="button" class="self-start text-sm font-semibold text-primary-500" @click="weightOpen = true">+ {{ i18n.t('picker_add_weight') }}</button>
     <transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="-translate-y-1 opacity-0"
@@ -80,7 +82,7 @@
       leave-from-class="translate-y-0 opacity-100"
       leave-to-class="-translate-y-1 opacity-0"
     >
-      <div v-if="exerciseType === 'weighted_pullups'" class="flex items-center gap-3 rounded-2xl border border-accent/25 bg-accent/5 px-4 py-3">
+      <div v-if="!timed && showWeight" class="flex items-center gap-3 rounded-2xl border border-accent/25 bg-accent/5 px-4 py-3">
         <p class="text-xs font-semibold text-accent/80 shrink-0">{{ uiText.extraWeight }}</p>
         <div class="relative flex-1">
           <input
@@ -140,12 +142,15 @@ const emit = defineEmits(['updated']);
 const energyStore = useEnergyStore();
 const selectedReps = ref(energyStore.profile.defaultReps);
 const addedWeight = ref(null);
+const weightOpen = ref(false);
+const showWeight = computed(() => weightOpen.value || props.exerciseType === 'weighted_pullups' || !!addedWeight.value);
 // Cada ejercicio se abre con lo último que registraste en él.
 watch(() => props.exerciseType, (slug) => {
   const previous = getLastLogFor(authStore.user?.id, slug);
   selectedReps.value = previous && !previous.timed ? previous.count : energyStore.profile.defaultReps;
   seconds.value = previous?.timed ? previous.count : 0;
   addedWeight.value = previous?.addedWeight || null;
+  weightOpen.value = false;
 }, { immediate: true });
 const quickPresets = computed(() => energyStore.profile.presets);
 watch(() => energyStore.effective, () => { selectedReps.value = energyStore.profile.defaultReps; });
@@ -161,8 +166,8 @@ const activeLabel = computed(() => {
 });
 
 const damagePreview = computed(() => {
-  // Igual que el backend: 30 s equivalen a una repetición.
-  const reps = timed.value ? seconds.value / 30 : Number(selectedReps.value) || 0;
+  // Igual que el backend: 30 s = 1 repetición, ×1,5 y con tope de 1 h para el daño.
+  const reps = timed.value ? (Math.min(seconds.value, 3600) / 30) * 1.5 : Number(selectedReps.value) || 0;
   return estimateDamage(authStore.user, reps, props.exerciseType);
 });
 

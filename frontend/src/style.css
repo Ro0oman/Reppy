@@ -25,3 +25,7 @@ html, body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Carriles deslizables sin barra visible */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

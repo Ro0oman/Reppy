@@ -9,6 +9,8 @@
         <span class="text-xs text-muted tabular-nums"><b class="text-sm text-primary-500">{{ animatedTodayProgress }}</b> / {{ stats.dailyGoal }} {{ i18n.t('dash_pts_short') }} · {{ i18n.t('comp_today') }}</span>
       </div>
       <div class="space-y-3">
+        <EnergyPicker />
+        <HitTally :first-pending="!!overall && overall.todayReps === 0" />
         <QuickStrike @updated="refreshAfterLog" />
         <div class="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-5">
           <ExerciseSelector v-model="activeExercise" compact hide-overview class="w-full" @favorites="pickFavorite" />
@@ -17,35 +19,8 @@
       </div>
     </section>
 
-    <!-- Saludo + energía de hoy (ajusta las cantidades sugeridas) -->
-    <VibeGreeting />
-
-    <!-- ✦ MISSION FRAME — el boss/batalla actual es la misión dominante ✦ -->
-    <OsMissionFrame
-      variant="boss"
-      :context="i18n.t('camp_title')"
-      :title="bossData?.name || i18n.t('camp_start_adventure')"
-      :subtitle="i18n.t('camp_enter_battle_hint')"
-    >
-      <template #visual>
-        <div class="os-boss-glyph" aria-hidden="true"></div>
-      </template>
-
-      <div v-if="bossData">
-        <div class="flex items-center justify-between mb-2">
-          <span class="os-label os-label--muted">{{ i18n.t('dash_boss_status') }}</span>
-          <span class="os-label os-num">{{ fmtNum(bossData.current_hp) }} / {{ fmtNum(bossData.total_hp) }} HP</span>
-        </div>
-        <div class="os-track"><div class="os-track__fill" :style="{ width: bossHpPercent + '%' }"></div></div>
-      </div>
-
-      <template #action>
-        <router-link :to="{ name: 'battle', params: { lang: i18n.locale } }" class="os-command os-command--secondary w-full">
-          {{ dayRingPercent > 0 ? i18n.t('camp_resume_adventure') : i18n.t('camp_start_adventure') }}
-          <NewBadge feature-key="battle_view" />
-        </router-link>
-      </template>
-    </OsMissionFrame>
+    <!-- El jefe: vida, imagen, tu golpe y la entrada a la batalla -->
+    <BossCard ref="bossCardRef" :power="isLoading ? null : stats.combatPower" :boosts="activePotions" />
 
     <!-- Streak at-risk alert (retention: keep the freeze CTA prominent) -->
     <div
@@ -78,6 +53,88 @@
       </div>
     </div>
 
+    <!-- ===== HOY: meta, racha, retos ===== -->
+    <section class="log-card">
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-base font-semibold text-foreground">{{ i18n.t('today_block_title') }}</h2>
+        <span class="text-xs text-muted tabular-nums">
+          <Flame class="mr-0.5 inline h-3.5 w-3.5 text-orange-500" />{{ streakStatus?.streak || 0 }} {{ i18n.t('streak_days_unit') }} · {{ weeklyBonusProgress }}/{{ weeklyBonusTarget }} {{ i18n.t('dash_week_progress') }}
+        </span>
+      </div>
+      <div class="mt-2 flex items-center gap-3">
+        <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
+          <div class="h-full rounded-full transition-all duration-700" :class="dayRingPercent >= 100 ? 'bg-emerald-500' : 'bg-primary-500'" :style="{ width: dayRingPercent + '%' }"></div>
+        </div>
+        <span class="shrink-0 text-sm font-bold tabular-nums text-foreground">{{ animatedTodayProgress }} / {{ stats.dailyGoal }}</span>
+      </div>
+    </section>
+
+    <!-- Retos de hoy: los terminados destacan y se reclaman aquí mismo -->
+    <section v-if="dailyChallenges.length">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="os-label os-label--muted">{{ i18n.t('dash_today_challenges') }}</h2>
+          <span v-if="claimableCount" class="rounded-full bg-emerald-500 px-2 py-0.5 text-xs font-bold text-black">{{ i18n.t('challenge_ready_count', { n: claimableCount }) }}</span>
+        </div>
+        <button type="button" class="flex items-center gap-0.5 text-xs font-semibold text-primary-500" @click="router.push({ name: 'missions', params: { lang: i18n.locale } })">
+          {{ i18n.t('dash_view_all') }}
+          <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+      <ul class="space-y-2.5">
+        <li v-for="m in visibleChallenges" :key="m.id" class="challenge" :class="{ 'challenge--ready': isClaimable(m) }">
+          <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left"
+            @click="router.push({ name: 'missions', params: { lang: i18n.locale }, query: { missionId: String(m.id) } })">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" :class="isClaimable(m) ? 'bg-emerald-500 text-black' : 'bg-foreground/[0.06] text-muted'">
+              <component :is="isClaimable(m) ? Check : challengeIcon(m)" class="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-semibold leading-snug text-foreground">{{ challengeTitle(m) }}</span>
+              <span v-if="isClaimable(m)" class="block text-xs font-semibold text-emerald-500">{{ i18n.t('challenge_done') }} · {{ challengeReward(m) }}</span>
+              <template v-else>
+                <span class="block truncate text-xs text-muted">{{ challengeDesc(m) }}</span>
+                <span class="mt-1.5 flex items-center gap-2">
+                  <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10"><span class="block h-full rounded-full bg-primary-500" :style="{ width: challengePct(m) + '%' }"></span></span>
+                  <span class="shrink-0 text-xs tabular-nums text-muted">{{ m.current_value || 0 }}/{{ m.goal_value }}</span>
+                </span>
+              </template>
+            </span>
+          </button>
+          <button v-if="isClaimable(m)" type="button" class="min-h-[40px] shrink-0 rounded-lg bg-emerald-500 px-3 text-sm font-bold text-black disabled:opacity-50" :disabled="claimingMission !== null" @click="claimMission(m)">
+            {{ i18n.t('challenge_claim') }}
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Weekly challenge: beat last week's reps (retention) -->
+    <div
+      v-if="weeklyChallenge && weeklyChallenge.eligible"
+      class="rounded-2xl border border-blue-500/30 bg-blue-500/[0.06] px-4 py-3"
+    >
+      <div class="flex items-center gap-3">
+        <Target class="h-5 w-5 text-blue-400 shrink-0" aria-hidden="true" />
+        <div class="flex-1 min-w-0">
+          <p class="text-xs font-semibold text-blue-300">{{ i18n.t('weekly_reto_title') }}</p>
+          <p class="text-[11px] text-zinc-400 tabular-nums">{{ weeklyChallenge.progress }} / {{ weeklyChallenge.goal }} {{ i18n.t('weekly_reto_reps') }}</p>
+        </div>
+        <button
+          v-if="weeklyChallenge.canClaim"
+          type="button"
+          class="shrink-0 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 px-3 py-2 text-xs font-semibold disabled:opacity-40 active:scale-95 transition-transform"
+          :disabled="claimingWeekly"
+          @click="claimWeeklyChallenge"
+        >
+          {{ claimingWeekly ? i18n.t('weekly_reto_claiming') : i18n.t('weekly_reto_claim') }}
+        </button>
+        <span v-else-if="weeklyChallenge.alreadyClaimed" class="shrink-0 text-[11px] font-semibold text-emerald-400">{{ i18n.t('weekly_reto_done') }}</span>
+        <span v-else class="shrink-0 text-[11px] font-semibold text-blue-300 tabular-nums">{{ weeklyChallengePct }}%</span>
+      </div>
+      <div class="mt-2 h-1.5 w-full rounded-full bg-zinc-700/40 overflow-hidden">
+        <div class="h-full rounded-full bg-blue-500 transition-all" :style="{ width: weeklyChallengePct + '%' }"></div>
+      </div>
+    </div>
+
     <!-- Routines / quick-log placeholder: reserves the space of the guided-plan
          area on first load so the real content fills in WITHOUT pushing the rest
          of the page down (static layout, progressive fill). -->
@@ -94,10 +151,25 @@
           {{ i18n.locale === 'es' ? 'Mis rutinas' : 'My routines' }}
         </h2>
       </div>
-      <button type="button" class="routine-chip" @click="showRoutineCarousel = true">
-        <LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
-        {{ i18n.locale === 'es' ? 'Explorar' : 'Browse' }}
-      </button>
+      <div class="flex items-center gap-2">
+        <details v-if="shouldShowActivePlanCard" class="relative">
+          <summary class="routine-chip cursor-pointer list-none">
+            {{ i18n.t('dash_active_plan') }}<template v-if="trainingStore.isPlanPaused"> · {{ i18n.t('dash_plan_paused') }}</template>
+            <ChevronDown class="h-3.5 w-3.5" aria-hidden="true" />
+          </summary>
+          <div class="absolute right-0 top-full z-20 mt-1 w-56 space-y-1 rounded-lg border border-border bg-surface p-2 shadow-2xl">
+            <p class="truncate px-2 py-1 text-xs text-muted">{{ i18n.t(trainingStore.activePlan.titleKey) }}</p>
+            <button v-if="trainingStore.isPlanPaused" type="button" class="plan-action w-full" @click="resumePlan">{{ i18n.t('dash_plan_resume') }}</button>
+            <button v-else type="button" class="plan-action w-full" @click="pausePlan">{{ i18n.t('dash_plan_pause') }}</button>
+            <button type="button" class="plan-action w-full" @click="openPlanPicker">{{ i18n.t('dash_plan_change') }}</button>
+            <button type="button" class="plan-action w-full !text-red-400" @click="abandonPlan">{{ i18n.t('dash_plan_abandon') }}</button>
+          </div>
+        </details>
+        <button type="button" class="routine-chip" @click="showRoutineCarousel = true">
+          <LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
+          {{ i18n.locale === 'es' ? 'Explorar' : 'Browse' }}
+        </button>
+      </div>
     </section>
 
     <TodayWorkout
@@ -110,35 +182,7 @@
     />
 
     <section
-      v-if="shouldShowActivePlanCard"
-      class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl border border-border/60 bg-foreground/[0.02] px-4 py-2.5"
-    >
-      <div class="flex min-w-0 items-center gap-2">
-        <span class="text-[10px] font-bold uppercase tracking-widest text-muted/80">{{ i18n.t('dash_active_plan') }}</span>
-        <span class="truncate text-sm font-bold text-foreground">{{ i18n.t(trainingStore.activePlan.titleKey) }}</span>
-        <span
-          v-if="trainingStore.isPlanPaused"
-          class="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-black uppercase tracking-widest text-amber-400"
-        >{{ i18n.t('dash_plan_paused') }}</span>
-      </div>
-      <div class="flex flex-wrap gap-1.5">
-        <button v-if="trainingStore.isPlanPaused" type="button" class="plan-action" @click="resumePlan">
-          {{ i18n.t('dash_plan_resume') }}
-        </button>
-        <button v-else type="button" class="plan-action" @click="pausePlan">
-          {{ i18n.t('dash_plan_pause') }}
-        </button>
-        <button type="button" class="plan-action" @click="openPlanPicker">
-          {{ i18n.t('dash_plan_change') }}
-        </button>
-        <button type="button" class="plan-action text-red-300 hover:text-red-200" @click="abandonPlan">
-          {{ i18n.t('dash_plan_abandon') }}
-        </button>
-      </div>
-    </section>
-
-    <section
-      v-else-if="shouldShowPlanPromo"
+      v-if="shouldShowPlanPromo"
       class="relative rounded-2xl border border-primary-500/30 bg-primary-500/[0.07] p-4 sm:p-5"
     >
       <button
@@ -187,168 +231,6 @@
         </button>
       </div>
     </section>
-
-    <!-- Mission card skeleton: only while the mission slot is the one that will
-         render (no guided workout for today) — avoids a placeholder that pops in
-         then vanishes once the data says there's no mission card to show. -->
-    <div
-      v-if="guidedTrainingStateLoaded && !todayMissionStateLoaded && !shouldShowTodayWorkout"
-      class="w-full rounded-2xl border border-primary-500/25 bg-primary-500/10 p-4 sm:p-6 animate-pulse"
-    >
-      <div class="space-y-3">
-        <div class="h-2 w-20 bg-foreground/10 rounded"></div>
-        <div class="h-6 w-3/4 bg-foreground/10 rounded-lg"></div>
-        <div class="h-2 w-full bg-foreground/5 rounded"></div>
-        <div class="h-2 w-2/3 bg-foreground/5 rounded"></div>
-        <div class="h-2 w-full bg-foreground/10 rounded-full mt-4"></div>
-      </div>
-    </div>
-
-    <section
-      v-else-if="shouldShowTodayMissionCard"
-      class="w-full rounded-2xl border p-4 sm:p-5 transition-all duration-500"
-      :class="missionCompletionPulse ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-primary-500/25 bg-primary-500/[0.07]'"
-    >
-      <div class="flex flex-col lg:flex-row lg:items-center gap-4">
-        <div class="flex-1 min-w-0 space-y-2">
-          <p class="flex items-center gap-1.5 text-xs font-semibold text-primary-500">
-            <Compass class="w-3.5 h-3.5" aria-hidden="true" />
-            {{ i18n.t('dash_next_step') }}
-          </p>
-          <h3 class="text-lg font-bold tracking-tight text-foreground leading-tight">
-            {{ todayMissionTitle }}
-          </h3>
-          <p class="text-xs text-muted/70 leading-relaxed">
-            {{ todayMissionHowTo }}
-          </p>
-          <div class="space-y-1.5 pt-1">
-            <div class="flex items-center justify-between text-xs font-medium">
-              <span class="text-muted">{{ todayMissionProgressLabel }}</span>
-              <span :class="isDailyObjectiveDone ? 'text-emerald-500' : 'text-primary-500'">{{ todayMissionPercent }}%</span>
-            </div>
-            <div class="h-2 rounded-full bg-foreground/10 overflow-hidden">
-              <div
-                class="h-full rounded-full transition-all duration-700"
-                :class="isDailyObjectiveDone ? 'bg-emerald-500' : 'bg-primary-500'"
-                :style="{ width: `${todayMissionPercent}%` }"
-              ></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between gap-3 lg:flex-col lg:items-end lg:justify-center">
-          <div class="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-            <Coins aria-hidden="true" class="w-4 h-4 text-primary-500 shrink-0" />
-            <span>{{ todayMissionRewardLabel }}</span>
-          </div>
-          <button
-            @click="handleTodayMissionAction"
-            class="rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all active:scale-95"
-            :class="isDailyObjectiveDone ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-primary-500 hover:bg-primary-400'"
-          >
-            {{ todayMissionActionLabel }}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ✦ TODAY'S PROGRESS — twin neon rings ✦ -->
-    <section>
-      <h2 class="mb-3 os-label os-label--muted">{{ i18n.t('dash_today_progress') }}</h2>
-      <div class="grid grid-cols-2 gap-3 sm:gap-4">
-        <!-- Daily goal ring (teal) -->
-        <div class="rounded-3xl border border-border/60 bg-foreground/[0.02] p-4 flex flex-col items-center">
-          <div class="w-full flex items-center justify-between">
-            <span class="text-xs font-semibold text-muted">{{ i18n.t('dash_daily_goal') }}</span>
-          </div>
-          <RadialProgress :progress="dayRingPercent" :size="ringSize" :stroke-width="9" color="neon" glow gradient class="my-2">
-            <Zap class="w-4 h-4 text-[hsl(var(--neon))] mb-0.5" aria-hidden="true" />
-            <span class="text-xl font-extrabold tabular-nums leading-none text-foreground">{{ animatedTodayProgress }}</span>
-            <span class="mt-0.5 text-[10px] text-muted/70">/ {{ stats.dailyGoal }} {{ i18n.t('dash_pts_short') }}</span>
-          </RadialProgress>
-          <span class="text-sm font-bold text-[hsl(var(--neon))] tabular-nums">{{ dayRingPercent }}%</span>
-        </div>
-
-        <!-- Day streak ring (violet) -->
-        <div class="rounded-3xl border border-border/60 bg-foreground/[0.02] p-4 flex flex-col items-center">
-          <div class="w-full flex items-center justify-between">
-            <span class="text-xs font-semibold text-muted">{{ i18n.t('dash_day_streak') }}</span>
-            <span
-              v-if="streakTier.label"
-              class="text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-foreground/[0.06] text-muted"
-            >{{ streakTier.label }}</span>
-          </div>
-          <RadialProgress :progress="streakRingPercent" :size="ringSize" :stroke-width="9" color="violet" glow gradient class="my-2">
-            <Flame class="w-4 h-4 text-[hsl(var(--neon-violet))] mb-0.5" aria-hidden="true" />
-            <span class="text-xl font-extrabold tabular-nums leading-none text-foreground">{{ streakStatus?.streak || 0 }}</span>
-            <span class="mt-0.5 text-[10px] text-muted/70">{{ i18n.t('streak_days_unit') }}</span>
-          </RadialProgress>
-          <span class="text-sm font-bold text-[hsl(var(--neon-violet))] tabular-nums">{{ weeklyBonusProgress }}/{{ weeklyBonusTarget }} {{ i18n.t('dash_week_progress') }}</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ✦ TODAY'S CHALLENGES — daily missions overview (mockup) ✦ -->
-    <section v-if="dailyChallenges.length">
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="os-label os-label--muted">{{ i18n.t('dash_today_challenges') }}</h2>
-        <button type="button" class="flex items-center gap-0.5 text-xs font-semibold text-[hsl(var(--neon))]" @click="router.push({ name: 'missions', params: { lang: i18n.locale } })">
-          {{ i18n.t('dash_view_all') }}
-          <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
-      <div class="space-y-2.5">
-        <button
-          v-for="m in dailyChallenges.slice(0, 3)"
-          :key="m.id"
-          type="button"
-          class="tap-card w-full flex items-center gap-3 rounded-2xl border border-border/60 bg-foreground/[0.02] p-3 text-left"
-          @click="router.push({ name: 'missions', params: { lang: i18n.locale }, query: { missionId: String(m.id) } })"
-        >
-          <div
-            class="grid place-items-center h-10 w-10 shrink-0 rounded-xl"
-            :class="m.is_completed && !m.is_claimed ? 'bg-[hsl(var(--neon))]/15' : 'bg-foreground/[0.05]'"
-          >
-            <component :is="challengeIcon(m)" class="h-5 w-5" :class="m.is_completed && !m.is_claimed ? 'text-[hsl(var(--neon))]' : 'text-muted'" aria-hidden="true" />
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-sm font-semibold text-foreground truncate">{{ challengeTitle(m) }}</p>
-              <span v-if="challengeReward(m)" class="shrink-0 rounded-full bg-[hsl(var(--neon-violet))]/15 px-2 py-0.5 text-[10px] font-bold text-[hsl(var(--neon-violet))] whitespace-nowrap">{{ challengeReward(m) }}</span>
-            </div>
-            <p class="text-[11px] text-muted/70 truncate">{{ challengeDesc(m) }}</p>
-            <div class="mt-1.5 flex items-center gap-2">
-              <div class="h-1.5 flex-1 rounded-full bg-foreground/10 overflow-hidden">
-                <div
-                  class="h-full rounded-full transition-all duration-500"
-                  :style="{ width: challengePct(m) + '%', background: m.is_completed ? 'hsl(var(--neon))' : 'linear-gradient(90deg, hsl(var(--neon)), hsl(var(--neon-violet)))' }"
-                ></div>
-              </div>
-              <span class="shrink-0 text-[10px] tabular-nums text-muted/70">{{ m.current_value || (m.is_completed ? m.goal_value : 0) }}/{{ m.goal_value }}</span>
-            </div>
-          </div>
-        </button>
-      </div>
-    </section>
-
-    <!-- Boss board (mobile): a friendly challenge, not a war room -->
-    <button
-      v-if="isMobile && bossData"
-      type="button"
-      class="w-full flex items-center gap-3 rounded-2xl border border-border/60 bg-foreground/[0.02] px-4 py-3 text-left hover:border-[hsl(var(--neon))]/30 transition-colors active:scale-[0.99]"
-      @click="showBossHealth"
-    >
-      <div class="grid place-items-center h-10 w-10 shrink-0 rounded-xl bg-red-500/10">
-        <Sword class="w-5 h-5 text-red-400" aria-hidden="true" />
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-semibold text-foreground truncate">{{ i18n.t('comp_boss_taunt', { boss: bossData.name }) }}</p>
-        <div class="mt-1.5 h-1.5 rounded-full bg-red-950/40 overflow-hidden">
-          <div class="h-full bg-red-500 rounded-full" :style="{ width: `${bossHpPercent}%` }"></div>
-        </div>
-      </div>
-      <ChevronRight class="w-5 h-5 text-muted/50 shrink-0" aria-hidden="true" />
-    </button>
 
     <!-- ✦ ESTACIONES DEL CAMPAMENTO — gestión entre batallas (rutas existentes) ✦ -->
     <div class="grid grid-cols-4 gap-2 sm:gap-3">
@@ -412,90 +294,6 @@
     <!-- ✦ SKILL TREE modal (opened from the "Tu nivel" card) ✦ -->
     <SkillTreeModal />
 
-    <!-- Weekly challenge: beat last week's reps (retention) -->
-    <div
-      v-if="weeklyChallenge && weeklyChallenge.eligible"
-      class="rounded-2xl border border-blue-500/30 bg-blue-500/[0.06] px-4 py-3"
-    >
-      <div class="flex items-center gap-3">
-        <Target class="h-5 w-5 text-blue-400 shrink-0" aria-hidden="true" />
-        <div class="flex-1 min-w-0">
-          <p class="text-xs font-semibold text-blue-300">{{ i18n.t('weekly_reto_title') }}</p>
-          <p class="text-[11px] text-zinc-400 tabular-nums">{{ weeklyChallenge.progress }} / {{ weeklyChallenge.goal }} {{ i18n.t('weekly_reto_reps') }}</p>
-        </div>
-        <button
-          v-if="weeklyChallenge.canClaim"
-          type="button"
-          class="shrink-0 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 px-3 py-2 text-xs font-semibold disabled:opacity-40 active:scale-95 transition-transform"
-          :disabled="claimingWeekly"
-          @click="claimWeeklyChallenge"
-        >
-          {{ claimingWeekly ? i18n.t('weekly_reto_claiming') : i18n.t('weekly_reto_claim') }}
-        </button>
-        <span v-else-if="weeklyChallenge.alreadyClaimed" class="shrink-0 text-[11px] font-semibold text-emerald-400">{{ i18n.t('weekly_reto_done') }}</span>
-        <span v-else class="shrink-0 text-[11px] font-semibold text-blue-300 tabular-nums">{{ weeklyChallengePct }}%</span>
-      </div>
-      <div class="mt-2 h-1.5 w-full rounded-full bg-zinc-700/40 overflow-hidden">
-        <div class="h-full rounded-full bg-blue-500 transition-all" :style="{ width: weeklyChallengePct + '%' }"></div>
-      </div>
-    </div>
-
-    <!-- Stats & boss (always visible) -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
-      <!-- Boss Intel -->
-      <div ref="bossHealthSection" class="lg:col-span-2 space-y-4 scroll-mt-4">
-        <div class="flex items-center gap-2 px-1">
-          <Zap aria-hidden="true" class="w-4 h-4 text-primary-500" />
-          <h3 class="os-label os-label--muted">{{ i18n.t('dash_boss_status') }}</h3>
-        </div>
-
-        <LivePresence class="mb-2" />
-
-        <BossHealth ref="bossHealthRef" to-battle />
-      </div>
-
-      <!-- Metrics -->
-      <div class="space-y-4">
-         <!-- Combat Power (condensed) -->
-         <div class="card-stats">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wide text-primary-500">{{ i18n.t('ui_combat_power') }}</span>
-              <Sword aria-hidden="true" class="w-4 h-4 text-primary-500" />
-            </div>
-
-            <div class="mt-3">
-              <div v-if="isLoading" class="h-9 w-32 bg-foreground/10 rounded-xl animate-pulse"></div>
-              <template v-else>
-                <div class="flex items-baseline gap-2">
-                  <span class="text-3xl font-bold text-foreground tabular-nums">{{ stats.combatPower.minDamage }}–{{ stats.combatPower.maxDamage }}</span>
-                  <span class="text-[10px] font-semibold text-muted/80 uppercase tracking-wide">{{ i18n.t('ui_dmg_range') }}</span>
-                </div>
-                <p class="mt-1 text-xs text-muted/80">
-                  {{ i18n.t('ui_avg_estimated') }}: <span class="font-semibold text-foreground/80">{{ stats.combatPower.total }}</span>
-                  <span class="text-muted/80">
-                    · {{ i18n.t('dash_base_skill') }} {{ stats.combatPower.base }} · {{ i18n.t('dash_gear_bonus') }} +{{ stats.combatPower.gear }}<template v-if="stats.combatPower.buff > 0"> · {{ i18n.t('dash_active_buffs') }} +{{ stats.combatPower.buff }}</template>
-                  </span>
-                </p>
-              </template>
-            </div>
-
-            <!-- Active potion timer (sober) -->
-            <div v-for="boost in activePotions" :key="boost.type" class="mt-3 flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3 py-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <FlaskConical aria-hidden="true" class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                <span class="text-xs font-semibold text-emerald-500 truncate">{{ boost.label }} {{ boost.value }}</span>
-              </div>
-              <span class="text-[10px] font-semibold text-foreground tabular-nums shrink-0">{{ boost.timeLeft }}</span>
-            </div>
-         </div>
-      </div>
-    </section>
-
-    <!-- RPG Release Welcome Modal -->
-    <RPGReleaseModal
-      :show="showRPGModal"
-      @close="handleCloseRPGModal"
-    />
     <QuickStartOnboardingModal
       :show="showQuickStartModal"
       @close="handleCloseQuickStartModal"
@@ -507,7 +305,6 @@
       @close="handleGoalOnboardingClose"
       @selected="handleGuidedPlanSelected"
     />
-    <WeeklyShareCard :open="showWeeklyCard" @close="showWeeklyCard = false" />
     <RoutineCarouselModal
       :show="showRoutineCarousel"
       :active-slug="trainingStore.activePlan?.slug || ''"
@@ -521,7 +318,7 @@
 import { ref, onMounted, onUnmounted, computed, reactive, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import {
+import { ChevronDown,
   Trophy, Target, Flame, Zap, Activity, Inbox, Globe, Snowflake,
   Check, X, Trash2, Sword, FlaskConical, Coins, ChevronRight, Share2, Pencil,
   ClipboardList, LayoutGrid, Dumbbell, Compass, Sparkles, Gem,
@@ -534,24 +331,19 @@ import { useTrainingStore } from '@/stores/training';
 import { useBossStore } from '@/stores/boss';
 import { useSkillTreeStore } from '@/stores/skilltree';
 import { useBadgesStore } from '@/stores/badges';
-import RadialProgress from '@/components/ui/RadialProgress.vue';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import RepsInput from '@/components/training/RepsInput.vue';
 import QuickStrike from '@/components/training/QuickStrike.vue';
+import HitTally from '@/components/training/HitTally.vue';
 import { getLastLog } from '@/utils/lastLog';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
-import BossHealth from '@/components/boss/BossHealth.vue';
-import RPGReleaseModal from '@/components/modals/RPGReleaseModal.vue';
-import LivePresence from '@/components/ui/LivePresence.vue';
+import BossCard from '@/components/boss/BossCard.vue';
+import EnergyPicker from '@/components/training/EnergyPicker.vue';
 import QuickStartOnboardingModal from '@/components/modals/QuickStartOnboardingModal.vue';
 import GoalOnboardingModal from '@/components/modals/GoalOnboardingModal.vue';
 import RoutineCarouselModal from '@/components/modals/RoutineCarouselModal.vue';
 import TodayWorkout from '@/components/training/TodayWorkout.vue';
-import WeeklyShareCard from '@/components/modals/WeeklyShareCard.vue';
 import SkillTreeModal from '@/components/dashboard/SkillTreeModal.vue';
-import NewBadge from '@/components/battle/NewBadge.vue';
-import OsMissionFrame from '@/components/os/OsMissionFrame.vue';
-import VibeGreeting from '@/components/dashboard/VibeGreeting.vue';
 import { useEnergyStore } from '@/stores/energy';
 import { getLocalDateString } from '@/utils/dateUtils.js';
 import { buildActiveBoosts } from '@/utils/activeBuffs';
@@ -608,10 +400,8 @@ watch(() => energyStore.profile.exercise, (suggested) => {
 watch(activeExercise, (ex) => {
   if (ex !== energyStore.profile.exercise) exerciseFromEnergy = false;
 });
-const bossHealthRef = ref(null);
-const bossHealthSection = ref(null);
+const bossCardRef = ref(null);
 const isLoading = ref(false);
-const showRPGModal = ref(false);
 const showQuickStartModal = ref(false);
 const showGoalOnboarding = ref(false);
 const showRoutineCarousel = ref(false);
@@ -620,8 +410,6 @@ const highlightRepsInput = ref(false);
 const repsInputSection = ref(null);
 const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth < 768 : true);
 const quickStartEvaluated = ref(false);
-const showWeeklyCard = ref(false);
-const suppressRPGModal = ref(false);
 const todayMission = ref(null);
 const dailyChallenges = ref([]); // daily missions list for the "Today's Challenges" card
 const todayMissionStateLoaded = ref(false);
@@ -679,8 +467,8 @@ watch(() => i18n.locale, (locale) => {
 });
 
 // Scroll lock when modals are active
-watch([showRPGModal, showQuickStartModal, showGoalOnboarding], ([rpgModal, quickStartModal, goalOnboarding]) => {
-  if (rpgModal || quickStartModal || goalOnboarding) {
+watch([showQuickStartModal, showGoalOnboarding], ([quickStartModal, goalOnboarding]) => {
+  if (quickStartModal || goalOnboarding) {
     document.body.style.overflow = 'hidden';
   } else {
     document.body.style.overflow = '';
@@ -920,15 +708,11 @@ const scrollToRepsInput = async () => {
 
 const handleCloseQuickStartModal = () => {
   markQuickStartSeen();
-  suppressRPGModal.value = true;
-  showRPGModal.value = false;
   showQuickStartModal.value = false;
 };
 
 const handleStartQuickStart = async (payload = null) => {
   markQuickStartSeen();
-  suppressRPGModal.value = true;
-  showRPGModal.value = false;
   showQuickStartModal.value = false;
   if (payload?.exerciseType) {
     activeExercise.value = payload.exerciseType;
@@ -940,8 +724,6 @@ const handleStartQuickStart = async (payload = null) => {
 // «Seguir una guía» desde el primer uso: se cierra la bienvenida y se abre el selector de planes.
 const handleQuickStartGuide = async () => {
   markQuickStartSeen();
-  suppressRPGModal.value = true;
-  showRPGModal.value = false;
   showQuickStartModal.value = false;
   await authStore.fetchProfile(true).catch(() => {});
   openPlanPicker();
@@ -1040,21 +822,6 @@ watch(todayProgress, (to, from) => {
   progressRaf = requestAnimationFrame(step);
 }, { immediate: true });
 
-// ── Companion: the fighter's personality + the community boss as a friendly foe ──
-const companionMood = computed(() => {
-  const remaining = Math.max(0, (Number(stats.dailyGoal) || 0) - todayProgress.value);
-  if (streakStatus.value?.isAtRisk && !streakStatus.value?.frozenToday) {
-    return { icon: Flame, color: 'text-amber-400', text: i18n.t('comp_mood_risk') };
-  }
-  if (isDailyObjectiveDone.value) {
-    return { icon: Check, color: 'text-emerald-500', text: i18n.t('comp_mood_done') };
-  }
-  if (todayProgress.value <= 0) {
-    return { icon: Sword, color: 'text-primary-500', text: i18n.t('comp_mood_start') };
-  }
-  return { icon: Flame, color: 'text-primary-500', text: i18n.t('comp_mood_close', { n: remaining }) };
-});
-
 const bossData = computed(() => bossStore.activeBoss?.boss || null);
 const bossHpPercent = computed(() => {
   const b = bossData.value;
@@ -1062,32 +829,11 @@ const bossHpPercent = computed(() => {
   return Math.max(0, Math.min(100, (b.current_hp / b.total_hp) * 100));
 });
 
-// Scroll to the boss-health component (always visible now).
-const showBossHealth = async () => {
-  await nextTick();
-  bossHealthSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
-
 const isDailyObjectiveDone = computed(() => {
   // If there is an active daily mission from backend, trust that source of truth.
   if (todayMission.value) return !!todayMission.value.is_completed;
   // Fallback only when there is no mission payload.
   return todayProgress.value >= stats.dailyGoal;
-});
-
-const todayMissionPercent = computed(() => {
-  if (isDailyObjectiveDone.value) return 100;
-  if (todayMission.value?.goal_value) {
-    const pct = Math.round((Number(todayMission.value.current_value || 0) / Number(todayMission.value.goal_value || 1)) * 100);
-    return Math.max(0, Math.min(100, pct));
-  }
-  const fallbackPct = Math.round((todayProgress.value / Math.max(1, stats.dailyGoal)) * 100);
-  return Math.max(0, Math.min(100, fallbackPct));
-});
-
-const todayMissionTitle = computed(() => {
-  if (todayMission.value?.title_key) return i18n.t(todayMission.value.title_key);
-  return i18n.t('dash_mission_default_title');
 });
 
 // ── Today's Challenges helpers (per-mission, reuse mission fields) ──
@@ -1102,6 +848,24 @@ const challengeReward = (m) => {
   if (Number(m.reward_coins) > 0) return `+${m.reward_coins} RC`;
   return '';
 };
+// ── Reclamar desde el panel ──
+const isClaimable = (m) => !!m.is_completed && !m.is_claimed;
+const claimableCount = computed(() => dailyChallenges.value.filter(isClaimable).length);
+// Todos los reclamables y, hasta completar tres, los que están en marcha.
+const visibleChallenges = computed(() => dailyChallenges.value.slice(0, Math.max(3, claimableCount.value)));
+const claimingMission = ref(null);
+const claimMission = async (m) => {
+  claimingMission.value = m.id;
+  try {
+    await axios.post(`/api/missions/claim/${m.id}`);
+    notificationStore.notify(i18n.t('challenge_claimed', { reward: challengeReward(m) }), 'success');
+    await Promise.all([fetchGlobalData(), authStore.fetchProfile(true), badgesStore.fetchBadges()]);
+  } catch (error) {
+    notificationStore.notify(error.response?.data?.message || i18n.t('dash_update_failed'), 'error');
+  } finally {
+    claimingMission.value = null;
+  }
+};
 const challengeTitle = (m) => (m.title_key ? i18n.t(m.title_key) : i18n.t('dash_mission_default_title'));
 const challengeDesc = (m) => (m.goal_type ? i18n.t(`goal_howto_${m.goal_type}`, { v: m.goal_value }) : '');
 const challengeIcon = (m) => {
@@ -1113,53 +877,6 @@ const challengeIcon = (m) => {
   if (t.startsWith('xp_') || t === 'reps') return Dumbbell;
   return Trophy;
 };
-
-const todayMissionProgressLabel = computed(() => {
-  const goalLabel = getGoalTypeLabel(todayMission.value?.goal_type);
-  if (isDailyObjectiveDone.value) {
-    if (todayMission.value?.goal_value) {
-      return `${todayMission.value.goal_value} / ${todayMission.value.goal_value}${goalLabel ? ` ${goalLabel}` : ''}`;
-    }
-    return `${stats.dailyGoal} / ${stats.dailyGoal}${goalLabel ? ` ${goalLabel}` : ''}`;
-  }
-  if (todayMission.value?.goal_value) {
-    return `${todayMission.value.current_value || 0} / ${todayMission.value.goal_value}${goalLabel ? ` ${goalLabel}` : ''}`;
-  }
-  return `${todayProgress.value} / ${stats.dailyGoal}${goalLabel ? ` ${goalLabel}` : ''}`;
-});
-
-const todayMissionRewardLabel = computed(() => {
-  if (!todayMission.value) return '+50 RC';
-  const coins = Number(todayMission.value.reward_coins || 0);
-  const gems = Number(todayMission.value.reward_gems || 0);
-  const xp = Number(todayMission.value.reward_xp || 0);
-  const parts = [];
-  if (coins > 0) parts.push(`+${coins} RC`);
-  if (gems > 0) parts.push(`+${gems} G`);
-  if (xp > 0) parts.push(`+${xp} XP`);
-  return parts.length ? parts.join(' · ') : i18n.t('dash_mission_reward_active');
-});
-
-const todayMissionActionLabel = computed(() => {
-  if (todayMission.value?.is_completed && !todayMission.value?.is_claimed) {
-    return i18n.t('dash_mission_claim');
-  }
-  if (isDailyObjectiveDone.value) {
-    return i18n.t('dash_mission_done');
-  }
-  const goalType = todayMission.value?.goal_type;
-  if (goalType === 'social_likes') return i18n.t('dash_mission_go_social');
-  if (goalType === 'buy_any' || goalType === 'buy_legendary') return i18n.t('dash_mission_go_shop');
-  if (goalType === 'use_consumable') return i18n.t('dash_mission_go_inventory');
-  return i18n.t('dash_mission_log_now');
-});
-
-const shouldShowTodayMissionCard = computed(() => {
-  if (!todayMissionStateLoaded.value) return false;
-  if (!guidedTrainingStateLoaded.value) return false;
-  if (trainingStore.todayWorkout || trainingStore.completedToday) return false;
-  return !isDailyObjectiveDone.value;
-});
 
 const shouldShowTodayWorkout = computed(() => {
   if (!guidedTrainingStateLoaded.value) return false;
@@ -1183,14 +900,6 @@ const getGoalTypeLabel = (goalType) => {
   if (!KNOWN_GOAL_TYPES.includes(goalType)) return '';
   return i18n.t(`goal_label_${goalType}`);
 };
-
-const todayMissionHowTo = computed(() => {
-  const mission = todayMission.value;
-  const goalType = mission?.goal_type;
-  if (!goalType) return i18n.t('dash_mission_fallback_hint');
-  if (!KNOWN_GOAL_TYPES.includes(goalType)) return i18n.t('goal_howto_fallback');
-  return i18n.t(`goal_howto_${goalType}`, { v: mission?.goal_value });
-});
 
 const currentTime = ref(new Date());
 let timerInterval = null;
@@ -1291,7 +1000,7 @@ const refreshAfterLog = async () => {
       fetchGlobalData(),
       trainingStore.fetchMine()
     ]);
-    if (bossHealthRef.value) bossHealthRef.value.refresh();
+    bossCardRef.value?.refresh();
     // 0 → first ever rep: celebrate the start of the journey (once per user).
     if (hadNoRepsBefore && Number(totalReps.value || 0) > 0) {
       maybeCelebrateFirstRep();
@@ -1320,7 +1029,7 @@ const fetchData = async ({ skipFetchMine = false } = {}) => {
     ]);
     guidedTrainingStateLoaded.value = true;
 
-    if (bossHealthRef.value) bossHealthRef.value.refresh();
+    bossCardRef.value?.refresh();
 
     if (!quickStartEvaluated.value) {
       quickStartEvaluated.value = true;
@@ -1328,18 +1037,12 @@ const fetchData = async ({ skipFetchMine = false } = {}) => {
       if (shouldShowQuickStart(statsRes.data.totalReps)) {
         // Log-first activation: pick exercise → log first set, immediate reward.
         showQuickStartModal.value = true;
-        suppressRPGModal.value = true;
       } else if (trainingStore.canShowOnboarding && !hasDismissedGoalOnboarding()) {
         // Returning new user who already logged → now offer a guided plan.
         showGoalOnboarding.value = true;
-        suppressRPGModal.value = true;
       }
     }
 
-    // Check for update modal only if quick-start onboarding was not shown
-    if (!suppressRPGModal.value && authStore.user && !authStore.user.has_seen_rpg_release) {
-      showRPGModal.value = true;
-    }
   } catch (error) {
     console.error('Error fetching data:', error);
     guidedTrainingStateLoaded.value = true;
@@ -1358,39 +1061,6 @@ watch(
     handleLogQueryIntent();
   }
 );
-
-const handleCloseRPGModal = () => {
-  showRPGModal.value = false;
-  if (authStore.user) {
-    authStore.user.has_seen_rpg_release = true;
-  }
-};
-
-const handleTodayMissionAction = async () => {
-  if (isDailyObjectiveDone.value) {
-    const targetMissionId = todayMission.value?.id;
-    router.push({
-      name: 'missions',
-      params: { lang: i18n.locale },
-      query: targetMissionId ? { missionId: String(targetMissionId) } : {}
-    });
-    return;
-  }
-  const goalType = todayMission.value?.goal_type;
-  if (goalType === 'social_likes') {
-    router.push({ name: 'social', params: { lang: i18n.locale } });
-    return;
-  }
-  if (goalType === 'buy_any' || goalType === 'buy_legendary') {
-    router.push({ name: 'shop', params: { lang: i18n.locale } });
-    return;
-  }
-  if (goalType === 'use_consumable') {
-    router.push({ name: 'inventory', params: { lang: i18n.locale } });
-    return;
-  }
-  await scrollToRepsInput();
-};
 
 const handleGuidedWorkoutCompleted = async () => {
   await fetchData();
@@ -1517,6 +1187,8 @@ watch(
 </script>
 
 <style scoped>
+.challenge { display: flex; align-items: center; gap: 0.75rem; border-radius: var(--os-radius-card); border: 1px solid hsl(var(--border)); background: hsl(var(--surface)); padding: 0.75rem; }
+.challenge--ready { border-color: rgb(16 185 129 / 0.7); background: rgb(16 185 129 / 0.12); box-shadow: 0 0 0 1px rgb(16 185 129 / 0.25); }
 .log-card { scroll-margin-top: 72px; border-radius: var(--os-radius-card); border: 1px solid hsl(var(--border)); background: hsl(var(--surface)); padding: 0.875rem; }
 .plan-action {
   border-radius: 0.75rem;
@@ -1581,23 +1253,6 @@ watch(
   font-weight: 500;
   letter-spacing: 0;
 }
-
-/* Glifo del boss en el mission frame (decorativo, desaparece en móvil) */
-.os-boss-glyph {
-  position: absolute;
-  right: 300px;
-  top: -30px;
-  bottom: -50px;
-  width: 380px;
-  opacity: 0.85;
-  background:
-    radial-gradient(ellipse at 54% 42%, #c7ecff 0 2.5%, #3f8cb8 3.5%, #15345f 18%, transparent 46%),
-    linear-gradient(128deg, transparent 44%, #214d7b 45% 49%, transparent 50%),
-    linear-gradient(42deg, transparent 46%, #315d9a 47% 52%, transparent 53%);
-  clip-path: polygon(49% 4%, 62% 16%, 72% 13%, 76% 31%, 93% 41%, 77% 53%, 85% 90%, 60% 99%, 48% 87%, 31% 99%, 14% 89%, 22% 55%, 4% 43%, 24% 31%, 28% 13%, 39% 16%);
-  filter: drop-shadow(0 0 26px rgba(22, 122, 255, 0.45));
-}
-@media (max-width: 820px) { .os-boss-glyph { display: none; } }
 
 /* Estaciones del campamento: rectángulos técnicos, no pills ámbar */
 .os-station {

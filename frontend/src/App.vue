@@ -63,10 +63,10 @@
     <!-- Mobile top strip: identidad + economía + avisos -->
     <nav v-if="showChrome" class="os-topstrip lg:hidden sticky top-0 z-50">
       <router-link :to="`/${i18n.locale}/dashboard`" class="os-topstrip__logo">R</router-link>
-      <span class="os-topstrip__word">REPPY</span>
+      <span class="os-topstrip__word hidden min-[460px]:inline">REPPY</span>
       <div class="flex-1"></div>
       <button @click="showCoinsInfo = true" class="os-topstrip__chip os-num">
-        <Coins class="w-3.5 h-3.5 text-amber-400" />{{ authStore.user?.reppy_coins || 0 }}
+        <Coins class="w-4 h-4 text-amber-400" />{{ compactNumber(authStore.user?.reppy_coins) }}
       </button>
       <button @click="showCoinsInfo = true" class="os-topstrip__chip os-num">
         <Gem class="w-3.5 h-3.5" style="color: var(--os-cyan)" />{{ authStore.user?.reppy_gems || 0 }}
@@ -659,14 +659,16 @@ onUnmounted(() => {
 .os-topstrip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 6px;
+  padding: 8px 10px;
   background: var(--os-ink);
   border-bottom: 1px solid var(--os-line);
   backdrop-filter: blur(10px);
 }
+.os-topstrip > * { flex-shrink: 0; }
+.os-topstrip > .flex-1 { flex-shrink: 1; }
 .os-topstrip__logo {
-  width: 32px; height: 32px;
+  width: 36px; height: 36px;
   display: grid; place-items: center;
   background: var(--os-blue);
   color: #fff;

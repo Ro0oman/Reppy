@@ -729,21 +729,21 @@ const chestReward = ref(null);
 const reelItems = ref([]);
 
 const statLabels = {
-  str: 'Fuerza',
-  pwr: 'Potencia',
-  end: 'Resistencia',
-  agi: 'Agilidad',
-  vig: 'Vigor',
-  dex: 'Destreza',
-  int: 'Inteligencia',
-  fth: 'Fe',
-  cha: 'Carisma',
-  duration: 'Duración',
-  multiplier: 'Multiplicador',
-  damage_multiplier: 'Mult. Daño',
-  dex_bonus: 'Bonus DEX',
-  crit_chance: 'Prob. Crítica',
-  crit_damage: 'Daño Crítico'
+  str: i18n.t('stat_name_str'),
+  pwr: i18n.t('stat_name_pwr'),
+  end: i18n.t('stat_name_end'),
+  agi: i18n.t('stat_name_agi'),
+  vig: i18n.t('stat_name_vig'),
+  dex: i18n.t('stat_name_dex'),
+  int: i18n.t('stat_name_int'),
+  fth: i18n.t('stat_name_fth'),
+  cha: i18n.t('stat_name_cha'),
+  duration: i18n.t('stat_name_duration'),
+  multiplier: i18n.t('stat_name_multiplier'),
+  damage_multiplier: i18n.t('stat_name_damage_multiplier'),
+  dex_bonus: i18n.t('stat_name_dex_bonus'),
+  crit_chance: i18n.t('stat_name_crit_chance'),
+  crit_damage: i18n.t('stat_name_crit_damage'),
 };
 
 const formatStatValue = (stat, val) => {

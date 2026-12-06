@@ -40,7 +40,13 @@ export function useRepLogger() {
         added_weight: addedWeight || 0,
       });
 
-      rememberLog(authStore.user?.id, { exerciseType, count: repsToSubmit, addedWeight: addedWeight || 0, timed }, res.data.id);
+      rememberLog(authStore.user?.id, { exerciseType, count: repsToSubmit, addedWeight: addedWeight || 0, timed }, res.data.id,
+        Math.round(res.data.damage_dealt_this_set ?? 0));
+
+      if (res.data.first_hit) {
+        notificationStore.notify(i18n.t('hits_first_reward', { coins: res.data.first_hit.coins, gems: res.data.first_hit.gems }), 'success');
+        import('canvas-confetti').then(({ default: confetti }) => confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 }, disableForReducedMotion: true })).catch(() => {});
+      }
 
       // Flying damage numbers (over the boss when origin is provided).
       const damageToAnimate = res.data.damage_dealt_this_set ?? res.data.boss_damage_dealt;

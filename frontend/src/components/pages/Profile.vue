@@ -88,7 +88,7 @@
 
       <!-- ── DESGLOSE POR EJERCICIO ── -->
       <div v-if="stats.breakdown?.length > 0" class="rounded-2xl border border-border bg-foreground/[0.02] p-4 space-y-3">
-        <p class="text-xs font-semibold text-muted">Ejercicios</p>
+        <p class="text-xs font-semibold text-muted">{{ i18nStore.t('x_exercises') }}</p>
         <div class="space-y-2">
           <div v-for="item in stats.breakdown" :key="item.type"
                class="tap-row flex items-center justify-between py-2 px-1 rounded-xl">
@@ -111,30 +111,30 @@
 
       <!-- ── REFERRAL ── -->
       <div v-if="isOwnProfile" class="rounded-2xl border border-border bg-foreground/[0.02] p-4 space-y-3">
-        <p class="text-xs font-semibold text-muted">Invita amigos</p>
-        <div v-if="referral.loading" class="text-xs text-muted">Cargando...</div>
+        <p class="text-xs font-semibold text-muted">{{ i18nStore.t('x_ref_title') }}</p>
+        <div v-if="referral.loading" class="text-xs text-muted">{{ i18nStore.t('x_loading') }}</div>
         <template v-else>
           <div class="flex items-center gap-2">
             <span class="flex-1 font-mono text-sm font-bold text-foreground bg-surface border border-border/40 rounded-xl px-4 py-3 truncate select-all">{{ referralLink }}</span>
             <button @click="copyReferralLink" class="shrink-0 px-4 py-3 rounded-xl bg-primary-500/10 border border-primary-500/30 text-primary-500 text-xs font-bold hover:bg-primary-500/20 transition-all">
-              {{ referral.copied ? '✓ Copiado' : 'Copiar' }}
+              {{ referral.copied ? i18nStore.t('x_copied') : i18nStore.t('x_copy') }}
             </button>
           </div>
           <div class="flex gap-4">
             <div class="text-center">
               <p class="text-xl font-bold text-foreground tabular-nums">{{ referral.total_referred }}</p>
-              <p class="text-[10px] text-muted uppercase tracking-wide">Invitados</p>
+              <p class="text-[10px] text-muted uppercase tracking-wide">{{ i18nStore.t('x_ref_invited') }}</p>
             </div>
             <div class="text-center">
               <p class="text-xl font-bold text-emerald-400 tabular-nums">{{ referral.total_activated }}</p>
-              <p class="text-[10px] text-muted uppercase tracking-wide">Activados</p>
+              <p class="text-[10px] text-muted uppercase tracking-wide">{{ i18nStore.t('x_ref_active') }}</p>
             </div>
             <div class="text-center">
               <p class="text-xl font-bold text-primary-500 tabular-nums">{{ referral.total_activated * 50 }}</p>
-              <p class="text-[10px] text-muted uppercase tracking-wide">Gems ganados</p>
+              <p class="text-[10px] text-muted uppercase tracking-wide">{{ i18nStore.t('x_ref_gems') }}</p>
             </div>
           </div>
-          <p class="text-[10px] text-muted leading-relaxed">Tu amigo recibe <span class="text-primary-500 font-bold">+50 gems</span> al registrarse. Tú recibes <span class="text-primary-500 font-bold">+50 gems</span> cuando loguee sus primeras reps.</p>
+          <p class="text-[10px] text-muted leading-relaxed">{{ i18nStore.t('x_ref_explain') }}</p>
         </template>
       </div>
 

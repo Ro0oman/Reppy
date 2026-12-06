@@ -73,9 +73,9 @@ const engaged = computed(() => campaign.engaged);
 // alias para que un 'epic' de datos viejos no se quede sin icono.
 const rarityLabel = (r) => ({ rare: '⭐', especial: '✨', legendary: '🌟', calistenico: '💎', cosmico: '🌌' }[normalizeRarity(r)] || '');
 
-const onTrain = async ({ exerciseType, count }) => {
+const onTrain = async ({ exerciseType, count, timed = false }) => {
   const origin = arenaRef.value?.getOrigin?.() || null;
-  const res = await logReps({ count, exerciseType, addedWeight: 0, origin });
+  const res = await logReps({ count, exerciseType, addedWeight: 0, origin, timed });
   if (!res) return;
   arenaRef.value?.playDamaged?.();
 

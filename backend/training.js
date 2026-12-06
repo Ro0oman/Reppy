@@ -7,10 +7,11 @@ import { getLocalDateString } from './utils/date.js';
 import { calculateDamage } from './utils/damage.js';
 import { getExerciseCombatStat } from './utils/exerciseCombat.js';
 import { emitProgress } from './utils/progressEvents.js';
+import { awardFirstHit } from './utils/firstHit.js';
 import { broadcastDamage } from './socketManager.js';
 import { applyBossDamage } from './utils/combat.js';
 import { applyCampaignDamage } from './utils/campaignEngine.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit } from './utils/exerciseUnits.js';
+import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './utils/exerciseUnits.js';
 
 const router = express.Router();
 
@@ -181,7 +182,7 @@ async function applyGuidedRepLog(client, userId, exerciseType, count) {
     unit = exRes.rows[0].unit || 'reps';
     exerciseStat = getExerciseCombatStat(exRes.rows[0]);
   }
-  const effectiveCount = getEffectiveExerciseCount(count, unit);
+  const effectiveCount = getDamageCount(count, unit);
   const rewardCount = getRewardExerciseCount(count, unit);
 
   const userResult = await client.query(`
@@ -1127,6 +1128,7 @@ router.post('/sessions/:id/complete', authenticate, async (req, res) => {
     }
 
     await client.query('COMMIT');
+    await awardFirstHit(req.user.id);
     await recalculateUserStats(req.user.id, true);
 
     res.json({

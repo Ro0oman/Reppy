@@ -13,10 +13,11 @@ import { getPerkBonuses } from './utils/perks.js';
 import { getUserWithGear } from './utils/user.js';
 import { emitProgress } from './utils/progressEvents.js';
 import { updateChallengeScores } from './utils/challenges.js';
+import { awardFirstHit } from './utils/firstHit.js';
 import { broadcastDamage } from './socketManager.js';
 import { applyBossDamage } from './utils/combat.js';
 import { applyCampaignDamage } from './utils/campaignEngine.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit } from './utils/exerciseUnits.js';
+import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './utils/exerciseUnits.js';
 import { getStreakStatus, getJackpotWeekKey, JACKPOT_REWARD_COINS, JACKPOT_DAYS_REQUIRED } from './utils/streak.js';
 import { createBossKillEvent } from './utils/bossKillEvent.js';
 
@@ -95,7 +96,7 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     const coinMult = exerciseMeta.coin_multiplier != null ? Number(exerciseMeta.coin_multiplier) : null;
     const statTypeOverride = exerciseMeta.stat_type || null;
     const exerciseStat = getExerciseCombatStat(exerciseMeta);
-    const effectiveCount = getEffectiveExerciseCount(rawCount, exerciseUnit);
+    const effectiveCount = getDamageCount(rawCount, exerciseUnit);
     const rewardCount = getRewardExerciseCount(rawCount, exerciseUnit);
 
     // 0. Get user and calculate damage first
@@ -309,8 +310,11 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     }
     // ────────────────────────────────────────────────────────────────────
 
+    const firstHit = rawCount > 0 ? await awardFirstHit(userId) : null;
+
     res.json({
       ...finalRecord.rows[0],
+      first_hit: firstHit,
       earnedCoins,
       is_crit: dmgResult.isCrit,
       damage_dealt_this_set: actualDamageDealt,
@@ -649,7 +653,7 @@ router.put('/:id', authenticate, async (req, res) => {
     const exerciseUnit = oldRep.exercise_unit || 'reps';
     const diffMult = oldRep.difficulty_multiplier != null ? Number(oldRep.difficulty_multiplier) : null;
     const coinMult = oldRep.coin_multiplier != null ? Number(oldRep.coin_multiplier) : null;
-    const effectiveCount = getEffectiveExerciseCount(rawCount, exerciseUnit);
+    const effectiveCount = getDamageCount(rawCount, exerciseUnit);
     const oldRewardCount = getRewardExerciseCount(oldRep.count, exerciseUnit);
     const newRewardCount = getRewardExerciseCount(rawCount, exerciseUnit);
     const diffCount = rawCount - Number(oldRep.count || 0);

@@ -22,7 +22,7 @@ import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
-import { getLastLog, lastLogVersion, undoable } from '@/utils/lastLog';
+import { forgetLastHit, getLastLog, lastLogVersion, undoable } from '@/utils/lastLog';
 import { formatDuration } from '@/utils/duration';
 
 const emit = defineEmits(['updated']);
@@ -60,6 +60,7 @@ const undo = async () => {
       else await axios.delete(`/api/reps/${row.id}`);
     }
     undoable.value = null;
+    forgetLastHit(authStore.user?.id);
     notifications.notify(i18n.t('strike_undone'), 'success');
     await authStore.fetchProfile(true);
     emit('updated');

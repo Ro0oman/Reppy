@@ -391,7 +391,7 @@ const spinWheel = async () => {
     }, 4000);
 
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Error al conectar con la ruleta', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('x_wheel_error'), 'error');
   }
 };
 
@@ -443,7 +443,7 @@ const spinAgainWithGems = async () => {
 
   } catch (error) {
     spinning.value = false;
-    notificationStore.notify(error.response?.data?.message || 'Error al procesar el giro extra', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('x_wheel_extra_error'), 'error');
   }
 };
 

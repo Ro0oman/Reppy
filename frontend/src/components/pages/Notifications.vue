@@ -2,7 +2,7 @@
   <div class="max-w-4xl mx-auto px-4 py-12">
     <div class="mb-12 space-y-2">
       <h1 class="text-4xl font-bold text-foreground   tracking-tighter">NOTIFICACIONES</h1>
-      <p class="text-[12px] font-black text-muted uppercase tracking-[0.4em]">REGISTRO CENTRAL DE INTERACCIONES</p>
+      <p class="text-[12px] font-black text-muted uppercase tracking-[0.4em]">{{ i18n.t('x_notif_kicker') }}</p>
     </div>
 
     <div class="card-stats p-0 border-border bg-surface/20 backdrop-blur-3xl overflow-hidden min-h-[600px]">
@@ -16,7 +16,7 @@
           @click="store.markAllAsRead" 
           class="px-4 py-2 bg-primary-500/10 hover:bg-primary-500/20 text-primary-500 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
         >
-          Limpiar todos los registros
+          {{ i18n.t('x_notif_clear') }}
         </button>
       </div>
 
@@ -29,7 +29,7 @@
         <div class="w-16 h-16 rounded-3xl bg-surface/5 flex items-center justify-center mx-auto border border-border/20">
           <PartyPopper class="w-8 h-8 text-muted/20" />
         </div>
-        <p class="text-xs font-black text-muted uppercase tracking-[0.4em]">Sin actividad reciente en el registro</p>
+        <p class="text-xs font-black text-muted uppercase tracking-[0.4em]">{{ i18n.t('x_notif_empty') }}</p>
       </div>
 
       <div class="divide-y divide-border/20">

@@ -100,7 +100,7 @@
                     <div>
                       <p class="text-xs font-black text-foreground uppercase tracking-widest">Hevy conectado</p>
                       <p class="text-[10px] text-muted tracking-wide mt-0.5">
-                        {{ hevy.volumeKg ? `${hevy.volumeKg.toLocaleString()} kg movidos` : 'Sin volumen aún' }}
+                        {{ hevy.volumeKg ? `${hevy.volumeKg.toLocaleString()} kg movidos` : i18n.t('x_hevy_novolume') }}
                         <span v-if="hevy.lastSync"> · últ. sync {{ formatSync(hevy.lastSync) }}</span>
                       </p>
                     </div>
@@ -109,7 +109,7 @@
                 </div>
                 <div class="flex gap-3">
                   <button @click="syncHevy" :disabled="hevy.busy" class="flex-1 px-4 py-3 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-primary-400 transition-all disabled:opacity-50">
-                    {{ hevy.busy ? '...' : 'Sincronizar hoy' }}
+                    {{ hevy.busy ? '...' : i18n.t('x_hevy_sync') }}
                   </button>
                   <button @click="disconnectHevy" :disabled="hevy.busy" class="flex-1 px-4 py-3 bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-xl text-[10px] font-black uppercase tracking-widest text-red-500 transition-all disabled:opacity-50">
                     Desconectar
@@ -234,9 +234,9 @@ const syncHevy = async () => {
       notificationStore.notify(`${n} rutina${n > 1 ? 's' : ''} importada${n > 1 ? 's' : ''} · +${res.data.totalReps} reps`, 'success');
       emit('updated');
     } else if (res.data.found > 0) {
-      notificationStore.notify('Las rutinas de hoy ya estaban sincronizadas', 'info');
+      notificationStore.notify(i18n.t('x_hevy_already'), 'info');
     } else {
-      notificationStore.notify('No hay rutinas de hoy en Hevy', 'info');
+      notificationStore.notify(i18n.t('x_hevy_none'), 'info');
     }
     await loadHevyStatus();
   } catch (error) {

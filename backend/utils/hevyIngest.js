@@ -19,7 +19,7 @@ import { syncBossHealth } from './boss.js';
 import { getLocalDateString } from './date.js';
 import { getExerciseRewards } from './rewards.js';
 import { updateMissionProgress } from './missions.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit } from './exerciseUnits.js';
+import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './exerciseUnits.js';
 import { getExerciseTemplate } from './hevyClient.js';
 import { getMuscleGroupForTemplate } from './hevyMuscleGroups.js';
 import { getExerciseCombatStat } from './exerciseCombat.js';
@@ -215,7 +215,7 @@ export async function ingestHevyWorkout(userId, workout, { apiKey = null } = {})
     for (const [type, b] of agg.entries()) {
       if (b.reps <= 0) continue;
       const addedWeight = b.wRepSum > 0 ? b.wWeightSum / b.wRepSum : 0;
-      const effectiveCount = getEffectiveExerciseCount(b.reps, b.unit);
+      const effectiveCount = getDamageCount(b.reps, b.unit);
       const rewardCount = getRewardExerciseCount(b.reps, b.unit);
 
       // Upsert the day's reps (aggregate by day/type, same contract as manual logging).

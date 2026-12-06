@@ -12,7 +12,7 @@
               type="button"
               class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-muted transition hover:text-foreground"
               @click="close"
-              aria-label="Cerrar"
+              :aria-label="i18n.t('x_close')"
             >
               <X class="h-4 w-4" />
             </button>
@@ -86,7 +86,7 @@
               class="rounded-2xl border border-border bg-foreground/[0.04] px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-muted transition hover:text-foreground active:scale-95"
               @click="close"
             >
-              {{ i18n.locale === 'es' ? 'Cerrar' : 'Close' }}
+              {{ i18n.locale === 'es' ? i18n.t('x_close') : 'Close' }}
             </button>
             <button
               type="button"

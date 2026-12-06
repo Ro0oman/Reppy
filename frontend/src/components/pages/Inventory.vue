@@ -786,20 +786,20 @@ const showItemModal = ref(false);
 const selectedItem = ref(null);
 
 const statLabels = {
-  str: 'Fuerza',
-  pwr: 'Potencia',
-  end: 'Resistencia',
-  agi: 'Agilidad',
-  vig: 'Vigor',
-  dex: 'Destreza',
-  int: 'Inteligencia',
-  fth: 'Fe',
-  cha: 'Carisma',
-  multiplier: 'Multiplicador',
-  damage_multiplier: 'Daño',
-  crit_chance: 'Prob. Crítica',
-  crit_damage: 'Daño Crítico',
-  duration: 'Duración'
+  str: i18n.t('stat_name_str'),
+  pwr: i18n.t('stat_name_pwr'),
+  end: i18n.t('stat_name_end'),
+  agi: i18n.t('stat_name_agi'),
+  vig: i18n.t('stat_name_vig'),
+  dex: i18n.t('stat_name_dex'),
+  int: i18n.t('stat_name_int'),
+  fth: i18n.t('stat_name_fth'),
+  cha: i18n.t('stat_name_cha'),
+  multiplier: i18n.t('stat_name_multiplier'),
+  damage_multiplier: i18n.t('stat_name_damage_multiplier'),
+  crit_chance: i18n.t('stat_name_crit_chance'),
+  crit_damage: i18n.t('stat_name_crit_damage'),
+  duration: i18n.t('stat_name_duration'),
 };
 
 // Consumable buff length. Mirrors the backend default (shop.js uses

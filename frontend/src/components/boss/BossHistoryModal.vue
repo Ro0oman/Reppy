@@ -34,11 +34,11 @@
       <div class="flex-1 overflow-y-auto pr-2 custom-scrollbar min-h-[300px]">
         <div v-if="loading" class="h-64 flex flex-col items-center justify-center gap-6">
             <div class="animate-spin rounded-full h-12 w-12 border-2 border-primary-500 border-t-transparent"></div>
-            <p class="text-xs font-medium text-muted">Cargando historial...</p>
+            <p class="text-xs font-medium text-muted">{{ i18n.t('x_history_loading') }}</p>
         </div>
         <div v-else-if="contributors.length === 0" class="h-64 flex flex-col items-center justify-center text-muted">
             <Inbox class="w-12 h-12 mb-4 opacity-20" />
-            <p class="text-[10px] font-black uppercase tracking-widest">Sin registros de daño</p>
+            <p class="text-[10px] font-black uppercase tracking-widest">{{ i18n.t('x_history_empty') }}</p>
         </div>
         <div v-else class="space-y-3">
           <div v-for="(user, idx) in contributors" :key="user.id" 
@@ -82,7 +82,7 @@
       <div class="mt-8 pt-8 border-t border-border shrink-0 flex items-center justify-between">
            <div class="flex items-center gap-3">
                <div class="w-2 h-2 rounded-full bg-primary-500 animate-pulse"></div>
-               <p class="text-[10px] font-black text-muted uppercase tracking-widest">Registro de batalla guardado</p>
+               <p class="text-[10px] font-black text-muted uppercase tracking-widest">{{ i18n.t('x_history_saved') }}</p>
            </div>
            <p class="text-[10px] font-black text-primary-500 uppercase tracking-widest italic">TEMPORADA 1</p>
       </div>

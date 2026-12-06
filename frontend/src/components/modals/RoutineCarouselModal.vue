@@ -21,7 +21,7 @@
               class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-muted transition hover:text-foreground"
               :disabled="loadingSlug !== ''"
               @click="close"
-              aria-label="Cerrar"
+              :aria-label="i18n.t('x_close')"
             >
               <X class="h-4 w-4" />
             </button>

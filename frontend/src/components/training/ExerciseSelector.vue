@@ -5,16 +5,36 @@
     <!-- Header: just the label + edit link, minimal -->
     <div class="flex items-center justify-between px-0.5">
       <p class="text-xs font-semibold text-muted">{{ isEs ? 'Ejercicio' : 'Exercise' }}</p>
+      <div class="flex gap-1.5">
+      <button type="button" class="favorites-chip favorites-chip-compact" :aria-expanded="searching" @click="toggleSearch">
+        <Search class="w-3.5 h-3.5" />
+        <span>{{ i18n.t('picker_search') }}</span>
+      </button>
       <button type="button" @click="isModalOpen = true"
         class="favorites-chip favorites-chip-compact">
         <Star class="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
         <span>{{ isEs ? 'Favoritos' : 'Favorites' }}</span>
       </button>
+      </div>
+    </div>
+    <!-- Buscador sobre todo el catálogo -->
+    <div v-if="searching" class="rounded-xl border border-border bg-foreground/[0.03] p-2">
+      <input ref="searchInput" v-model="query" type="search" class="h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-primary-500"
+        :placeholder="i18n.t('picker_search_placeholder')" :aria-label="i18n.t('picker_search_placeholder')" @keydown.esc="searching = false" />
+      <ul class="mt-1 max-h-56 overflow-y-auto">
+        <li v-for="result in results" :key="result.slug">
+          <button type="button" class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm text-foreground hover:bg-foreground/[0.07]" @click="choose(result.slug)">
+            <span class="truncate">{{ result.name }}</span>
+            <span class="shrink-0 text-xs text-muted">{{ isTimed(result.slug) ? i18n.t('feed_duration') : i18n.t('session_reps') }}</span>
+          </button>
+        </li>
+        <li v-if="!results.length" class="px-2 py-3 text-sm text-muted">{{ i18n.t('picker_no_results') }}</li>
+      </ul>
     </div>
     <!-- Always-visible icon grid -->
     <div class="grid grid-cols-4 gap-1.5">
       <button
-        v-for="ex in exercises"
+        v-for="ex in compactExercises"
         :key="`compact-${ex.id}`"
         @click="$emit('update:modelValue', ex.id)"
         :aria-pressed="modelValue === ex.id"
@@ -23,9 +43,9 @@
           ? 'bg-primary-500 border-primary-500 text-white shadow-md shadow-primary-500/20'
           : 'bg-foreground/[0.04] border-border text-muted hover:text-foreground hover:border-primary-500/30'"
       >
-        <span v-if="typeof ex.icon === 'string'" class="text-base leading-none">{{ ex.icon }}</span>
-        <component v-else :is="ex.icon" class="w-4 h-4 shrink-0" />
-        <span class="w-full truncate text-[10px] font-semibold leading-tight">{{ labelFor(ex.id, ex.fallbackEs, ex.fallbackEn) }}</span>
+        <span v-if="typeof ex.icon === 'string'" class="text-2xl leading-none">{{ ex.icon }}</span>
+        <component v-else :is="ex.icon" class="w-6 h-6 shrink-0" />
+        <span class="line-clamp-2 w-full text-xs font-semibold leading-tight">{{ labelFor(ex.id, ex.fallbackEs, ex.fallbackEn) }}</span>
       </button>
     </div>
   </div>
@@ -96,8 +116,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { Dumbbell, Zap, Flame, Target, Trophy, Globe, Star } from 'lucide-vue-next';
+import { computed, nextTick, onMounted, ref } from 'vue';
+import { getRecentExercises, lastLogVersion } from '@/utils/lastLog';
+import { Dumbbell, Zap, Flame, Target, Trophy, Globe, Star, Search } from 'lucide-vue-next';
 import FavoritesModal from '@/components/modals/FavoritesModal.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
@@ -124,7 +145,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue', 'favorites']);
-const { nameOf } = useExerciseUnits();
+const { units, nameOf, isTimed, reload } = useExerciseUnits();
 
 const isEs = computed(() => i18n.locale !== 'en');
 
@@ -246,6 +267,41 @@ const exercises = computed(() => {
   }
   return props.hideOverview ? list.filter(ex => ex.id !== 'all') : list;
 });
+
+// En el panel: primero lo último que usaste, luego favoritos o los básicos.
+const compactExercises = computed(() => {
+  lastLogVersion.value;
+  const byId = new Map(exercises.value.map(ex => [ex.id, ex]));
+  const toItem = (slug) => byId.get(slug) || defaultExercises.find(ex => ex.id === slug)
+    || { id: slug, icon: Dumbbell, fallbackEs: nameOf(slug), fallbackEn: nameOf(slug) };
+  const recent = getRecentExercises(authStore.user?.id).map(toItem);
+  const merged = [...new Map([...recent, ...exercises.value].map(ex => [ex.id, ex])).values()].slice(0, 8);
+  const selected = byId.get(props.modelValue);
+  if (selected && !merged.some(ex => ex.id === selected.id)) merged[merged.length - 1] = selected;
+  return merged;
+});
+
+const searching = ref(false);
+const query = ref('');
+const searchInput = ref(null);
+const plain = (text) => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const results = computed(() => Object.keys(units.value)
+  .map(slug => ({ slug, name: nameOf(slug) }))
+  .filter(item => plain(item.name).includes(plain(query.value.trim())))
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .slice(0, 30));
+const toggleSearch = async () => {
+  searching.value = !searching.value;
+  if (!searching.value) return;
+  query.value = '';
+  reload(); // incluye los ejercicios recién creados
+  await nextTick();
+  searchInput.value?.focus();
+};
+const choose = (slug) => {
+  searching.value = false;
+  emit('update:modelValue', slug);
+};
 
 const safeTranslate = (key) => {
   const translated = i18n.t(key);

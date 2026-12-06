@@ -17,3 +17,14 @@ export const getRewardExerciseCount = (count, unit) =>
 
 export const getRepCountForTotals = (count, unit) =>
   isTimedExerciseUnit(unit) ? 0 : Math.max(0, Number(count) || 0);
+
+// Daño de los ejercicios por tiempo: multiplicador propio, con tope por registro
+// para que un calentamiento largo o un error al apuntar no tumbe varios jefes.
+export const TIMED_DAMAGE_MULTIPLIER = 1.5;
+export const TIMED_DAMAGE_CAP_SECONDS = 3600;
+
+export const getDamageCount = (count, unit) => {
+  if (!isTimedExerciseUnit(unit)) return getEffectiveExerciseCount(count, unit);
+  const seconds = Math.min(Math.max(0, Number(count) || 0), TIMED_DAMAGE_CAP_SECONDS);
+  return getEffectiveExerciseCount(seconds, unit) * TIMED_DAMAGE_MULTIPLIER;
+};

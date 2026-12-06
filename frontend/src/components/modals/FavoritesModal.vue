@@ -12,7 +12,7 @@
           <Star class="w-6 h-6 fill-amber-500" />
         </div>
         <div>
-          <h3 class="text-xl font-black text-foreground uppercase tracking-tight">Editar Favoritos</h3>
+          <h3 class="text-xl font-black text-foreground uppercase tracking-tight">{{ i18n.t('x_fav_title') }}</h3>
           <p class="text-[10px] font-bold text-muted/80 tracking-wide mt-0.5">
             Elige hasta 7 ejercicios para tu acceso rápido. {{ selectedCount }}/7 seleccionados.
           </p>
@@ -22,7 +22,7 @@
       <!-- Loading/Error -->
       <div v-if="loading" class="flex flex-col items-center justify-center py-12 gap-3 min-h-[250px]">
         <Loader2 class="w-8 h-8 animate-spin text-primary-500" />
-        <p class="text-xs font-black uppercase tracking-wider text-muted/60">Cargando catálogo...</p>
+        <p class="text-xs font-black uppercase tracking-wider text-muted/60">{{ i18n.t('x_fav_loading') }}</p>
       </div>
 
       <!-- Catalogue Selection List -->
@@ -59,7 +59,7 @@
         <!-- New Custom Exercise Form/Btn -->
         <div class="mt-4 p-3 border border-dashed border-white/20 bg-white/[0.01] rounded-xl flex flex-col gap-3">
           <h5 class="text-xs font-black uppercase tracking-wide text-foreground flex items-center justify-between">
-            <span>Crear Ejercicio Personalizado</span>
+            <span>{{ i18n.t('x_fav_create') }}</span>
             <button
               v-if="!showForm"
               @click="showForm = !showForm"
@@ -95,9 +95,9 @@
                   v-model.number="form.difficulty_multiplier"
                   class="w-full bg-deep-abyss border border-white/10 rounded-xl px-2 py-2 text-xs font-bold text-foreground focus:outline-none focus:border-primary-500"
                 >
-                  <option :value="0.75">Fácil </option>
+                  <option :value="0.75">{{ i18n.t('x_easy') }} </option>
                   <option :value="1">Medio </option>
-                  <option :value="1.5">Difícil </option>
+                  <option :value="1.5">{{ i18n.t('x_hard') }} </option>
                 </select>
               </div>
             </div>
@@ -106,7 +106,7 @@
                 @click="showForm = false"
                 class="flex-1 rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-muted hover:bg-white/10 transition"
               >
-                Cancelar
+                {{ i18n.t('x_cancel') }}
               </button>
               <button
                 @click="createExercise"
@@ -124,11 +124,11 @@
       <!-- Actions -->
       <div class="mt-5 shrink-0 flex items-center gap-3">
         <button @click="close" class="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-5 py-3 text-xs font-black uppercase tracking-widest text-foreground transition active:scale-95">
-          Cancelar
+          {{ i18n.t('x_cancel') }}
         </button>
         <button @click="save" :disabled="saving" class="flex-1 btn-reppy !py-3 flex items-center justify-center gap-2">
           <Loader2 v-if="saving" class="w-4 h-4 animate-spin text-white" />
-          <span v-else>Guardar Favoritos</span>
+          <span v-else>{{ i18n.t('x_fav_save') }}</span>
         </button>
       </div>
 
