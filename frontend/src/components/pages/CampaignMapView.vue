@@ -19,8 +19,8 @@
         </button>
       </header>
 
-      <!-- Campaign completed → prestige CTA -->
-      <button v-if="run?.completed" type="button" @click="prestigeModal?.openModal()"
+      <!-- Prestigio: campaña completada O nivel suficiente → CTA; si no, requisito visible -->
+      <button v-if="campaign.prestigeStatus?.eligible" type="button" @click="prestigeModal?.openModal()"
         class="flex w-full items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-900/50 to-orange-900/40 px-4 py-3 text-left transition-all active:scale-[0.99] hover:border-amber-400/60">
         <span class="flex items-center gap-2">
           <span class="text-xl">👑</span>
@@ -28,6 +28,10 @@
         </span>
         <span class="text-xs font-bold text-amber-300">{{ i18n.t('prestige_cta') }} →</span>
       </button>
+
+      <p v-else-if="campaign.prestigeStatus" class="rounded-2xl border border-white/10 bg-black/30 px-4 py-2.5 text-center text-[11px] font-semibold text-white/50">
+        👑 {{ i18n.t('prestige_locked', { required: campaign.prestigeStatus.required_level, level: campaign.prestigeStatus.level }) }}
+      </p>
 
       <div v-if="loading && !map" class="flex justify-center py-16">
         <div class="h-8 w-8 animate-spin rounded-full border-2 border-orange-400/40 border-t-orange-400"></div>
@@ -203,7 +207,7 @@ const prestigeModal = ref(null);
 const goToBestiary = () => router.push({ name: 'campaign-bestiary', params: { lang: i18n.locale } });
 
 const onPathChosen = () => campaign.fetchMap(true);
-const onPrestiged = () => campaign.fetchMap(true);
+const onPrestiged = () => { campaign.fetchMap(true); campaign.fetchPrestigeStatus(); };
 
 const onNodeClick = async (n) => {
   if (n.status === 'locked') {
@@ -228,7 +232,7 @@ const onNodeClick = async (n) => {
   else notify.notify(body.message || i18n.t('campaign_engage_error'), 'error');
 };
 
-onMounted(() => campaign.fetchMap());
+onMounted(() => { campaign.fetchMap(); campaign.fetchPrestigeStatus(); });
 </script>
 
 <style scoped>

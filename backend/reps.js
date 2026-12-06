@@ -1,4 +1,5 @@
 import express from 'express';
+import { prestigeCoinMultiplier } from './utils/prestigeRules.js';
 import pool, { query } from './db.js';
 import { authenticate } from './middleware.js';
 import { repsLimiter } from './utils/rateLimiters.js';
@@ -145,7 +146,9 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
     const perkBonuses = getPerkBonuses(augmentedUser.skill_perks);
     const { coinPct, coinFlatPerRep, dailyCoinPct, gemChance } = perkBonuses;
     const dailyPct = trainedTodayAlready ? dailyCoinPct : 0;
-    const earnedCoins = Math.round((baseCoins * (1 + coinPct + dailyPct)) + (coinFlatPerRep * rewardCount));
+    const prestigeRow = await client.query('SELECT COALESCE(MAX(prestige_level),0)::int AS p FROM campaign_runs WHERE user_id = $1', [userId]);
+    const prestigeMult = prestigeCoinMultiplier(prestigeRow.rows[0].p);   // +10 % por vuelta de prestigio
+    const earnedCoins = Math.round(((baseCoins * (1 + coinPct + dailyPct)) + (coinFlatPerRep * rewardCount)) * prestigeMult);
     await client.query(`UPDATE users SET reppy_coins = GREATEST(0, reppy_coins + $1) WHERE id = $2`, [earnedCoins, userId]);
 
     // gem_vein perk: one roll per logging event for a free Reppy Gem.

@@ -502,6 +502,17 @@ CREATE TABLE IF NOT EXISTS campaign_runs (
 );
 -- El prestigio de un usuario (MAX(prestige_level)) se consulta en perfil, feed y clasificación.
 CREATE INDEX IF NOT EXISTS idx_campaign_runs_user ON campaign_runs(user_id);
+
+-- Copia de seguridad de lo que se pierde al prestigiar (monedas, gemas, cofres, equipo,
+-- consumibles). Permite devolverle todo a un usuario si el prestigio fue un error.
+CREATE TABLE IF NOT EXISTS prestige_snapshots (
+    id SERIAL PRIMARY KEY,
+    user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
+    prestige_level INTEGER NOT NULL,
+    snapshot JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_prestige_snapshots_user ON prestige_snapshots(user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_campaign_runs_active
     ON campaign_runs(user_id, campaign_id) WHERE status = 'active';
 

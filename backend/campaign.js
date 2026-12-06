@@ -6,6 +6,7 @@ import {
   ensureActiveRun, getActiveRun, engageNode, loadGraphState, isNodeUnlocked, choosePath, prestige,
   markNpcNodeVisited,
 } from './utils/campaignEngine.js';
+import { prestigeEligibility, prestigeCoinMultiplier, GEAR_TYPES, CONSUMABLE_TYPES, GEMS_PER_PRESTIGE } from './utils/prestigeRules.js';
 import { getNpcWithQuests, acceptQuest, claimQuest } from './utils/campaignQuests.js';
 
 const router = express.Router();
@@ -170,10 +171,46 @@ router.post('/choose-path', authenticate, async (req, res) => {
   }
 });
 
+// GET /prestige-status → qué hace falta para prestigiar y qué se perdería exactamente.
+router.get('/prestige-status', authenticate, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const run = await getActiveRun({ query }, userId);
+    const u = await query(
+      `SELECT current_level, reppy_coins, reppy_gems, COALESCE(level_chests,0) AS level_chests,
+              COALESCE(boss_chests,0) AS boss_chests, COALESCE(epic_chests,0) AS epic_chests,
+              COALESCE(legendary_chests,0) AS legendary_chests FROM users WHERE id = $1`, [userId]);
+    const user = u.rows[0];
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
+    const lap = run?.prestige_level || 0;
+    const elig = prestigeEligibility({ lap, level: user.current_level, campaignCompleted: !!run?.completed_at });
+    const items = await query(
+      `SELECT i.id, i.name, i.type, i.rarity, i.image_url, i.svg_key, ui.quantity, ui.is_equipped
+       FROM user_items ui JOIN items i ON i.id = ui.item_id
+       WHERE ui.user_id = $1 AND i.type = ANY($2)
+       ORDER BY i.name`, [userId, [...GEAR_TYPES, ...CONSUMABLE_TYPES]]);
+    const gear = items.rows.filter((r) => GEAR_TYPES.includes(r.type));
+    res.json({
+      lap, next_lap: lap + 1, level: user.current_level, ...elig,
+      lose: {
+        coins: user.reppy_coins, gems: user.reppy_gems,
+        chests: user.level_chests + user.boss_chests + user.epic_chests + user.legendary_chests,
+        gear: gear.length,
+        consumables: items.rows.length - gear.length,
+      },
+      relic_candidates: gear,
+      gain: { coin_bonus_pct: Math.round((prestigeCoinMultiplier(lap + 1) - 1) * 100), legendary_chests: 1, gems: GEMS_PER_PRESTIGE * (lap + 1) },
+    });
+  } catch (err) {
+    console.error('[campaign] prestige-status error:', err);
+    res.status(500).json({ message: 'Error al consultar el prestigio' });
+  }
+});
+
 // POST /prestige → start New Game+ after completing the campaign.
 router.post('/prestige', authenticate, async (req, res) => {
   try {
-    const result = await withTransaction(async (client) => prestige(client, req.user.id));
+    const result = await withTransaction(async (client) => prestige(client, req.user.id, { relicItemId: req.body?.relic_item_id ?? null }));
     res.status(result.status).json(result.body);
   } catch (err) {
     console.error('[campaign] prestige error:', err);
