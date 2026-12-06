@@ -33,9 +33,10 @@
       </div>
 
       <!-- Vista previa: hoja inferior en móvil, tarjeta fija en escritorio -->
-      <template v-if="preview">
-        <div class="fixed inset-0 z-[65] bg-black/50 lg:hidden" @click="preview = null"></div>
-        <div class="fixed inset-x-0 bottom-0 z-[70] rounded-t-2xl border border-border bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-xl"
+      <Teleport to="body" :disabled="isDesktop">
+        <template v-if="preview">
+        <div class="fixed inset-0 z-[75] bg-black/50 lg:hidden" @click="preview = null"></div>
+        <div class="fixed inset-x-0 bottom-0 z-[80] rounded-t-2xl border border-border bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:static lg:z-auto lg:rounded-xl"
           role="dialog" :aria-label="preview.name">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -57,6 +58,7 @@
           <button type="button" class="mt-1 h-10 w-full text-sm text-muted" @click="preview = null">{{ i18n.t('gear_not_now') }}</button>
         </div>
       </template>
+      </Teleport>
     </div>
 
     <!-- Lista del hueco elegido -->
@@ -99,7 +101,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { Construction, Sword, Shield, Footprints, X } from 'lucide-vue-next';
 import ItemIcon from '@/components/ui/ItemIcon.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -115,6 +117,14 @@ const emit = defineEmits(['equip']);
 
 const authStore = useAuthStore();
 const i18n = useI18nStore();
+
+// En móvil la hoja se teletransporta al <body> para quedar por encima de la barra
+// inferior (la página crea su propio contexto de apilado); en escritorio va en su sitio.
+const mq = typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)') : null;
+const isDesktop = ref(!!mq?.matches);
+const onMq = (e) => { isDesktop.value = e.matches; };
+onMounted(() => mq?.addEventListener('change', onMq));
+onUnmounted(() => mq?.removeEventListener('change', onMq));
 
 const SKIP = new Set(['duration', 'multiplier', 'damage_multiplier']);
 const idOf = (it) => it.item_id || it.id;
