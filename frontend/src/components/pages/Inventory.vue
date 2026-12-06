@@ -44,7 +44,18 @@
     </div>
 
     <!-- LOADOUT DECK (Clash-Royale style, top priority) -->
-    <div class="bg-surface/10 rounded-2xl border border-white/5 backdrop-blur-xl p-3 md:p-4"
+    <div v-if="activeTab === 'combat' && combatView === 'gear'" class="flex gap-1 rounded-xl border border-border bg-surface p-1 w-fit">
+      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium bg-primary-500/10 text-primary-500">{{ i18n.t('inv_view_gear') }}</button>
+      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium text-muted hover:text-foreground" @click="combatView = 'stash'">{{ i18n.t('inv_view_stash') }}</button>
+    </div>
+    <div v-else-if="activeTab === 'combat'" class="flex gap-1 rounded-xl border border-border bg-surface p-1 w-fit">
+      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium text-muted hover:text-foreground" @click="combatView = 'gear'">{{ i18n.t('inv_view_gear') }}</button>
+      <button type="button" class="rounded-lg px-4 py-2 text-sm font-medium bg-primary-500/10 text-primary-500">{{ i18n.t('inv_view_stash') }}</button>
+    </div>
+
+    <GearLoadout v-if="activeTab === 'combat' && combatView === 'gear'" :inventory="inventory" :combat-stats="combatStats" @equip="toggleEquip" />
+
+    <div v-if="!(activeTab === 'combat' && combatView === 'gear')" class="bg-surface/10 rounded-2xl border border-white/5 backdrop-blur-xl p-3 md:p-4"
          :class="{ 'ring-1 ring-primary-500/30': dragState.active }">
       <div class="flex items-center justify-between mb-2.5">
         <p class="text-[10px] font-black text-muted uppercase tracking-[0.25em]">{{ equippedSummaryTitle }}</p>
@@ -80,7 +91,7 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
+    <div v-if="!(activeTab === 'combat' && combatView === 'gear')" class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start">
       <!-- LEFT PANEL: Character & Stats (lg:col-span-5) -->
       <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
         
@@ -627,6 +638,7 @@ import axios from 'axios';
 import { useAudio } from '@/composables/useAudio';
 import { isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
 import ItemIcon from '@/components/ui/ItemIcon.vue';
+import GearLoadout from '@/components/inventory/GearLoadout.vue';
 import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
 import { buildActiveBoosts } from '@/utils/activeBuffs';
 import { normalizeRarity, rarityBadgeClass, rarityBorderClass, rarityCssClass, rarityLabel as rarityLabelUtil } from '@/utils/rarity';
@@ -721,6 +733,7 @@ const isPotionTypeActive = (item) => {
 
 const activeTab = ref('combat'); 
 const activeStashTab = ref('all');
+const combatView = ref('gear');
 const showDropdown = ref(false);
 const showRarityDropdown = ref(false);
 const selectedRarity = ref('all');
