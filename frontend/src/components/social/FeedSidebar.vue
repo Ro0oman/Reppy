@@ -5,16 +5,11 @@
         <AvatarFrame :src="authStore.user?.avatar_url" :border-css="authStore.user?.border_css" :size="112" />
         <p class="mt-4 max-w-full truncate text-2xl font-bold leading-tight text-foreground">{{ authStore.user?.name }}</p>
         <p v-if="authStore.user?.username" class="text-sm text-muted">@{{ authStore.user.username }}</p>
-        <label v-if="titles.length" class="mt-3 w-full">
-          <span class="sr-only">{{ i18n.t('side_nickname') }}</span>
-          <select class="nickname" :value="authStore.user?.equipped_title_id || 0" :disabled="savingTitle" @change="equipTitle(Number($event.target.value))">
-            <option :value="0">{{ i18n.t('side_no_nickname') }}</option>
-            <option v-for="title in titles" :key="title.id" :value="title.id">{{ title.name }}</option>
-          </select>
-        </label>
-        <router-link v-else :to="{ name: 'shop', params: { lang: i18n.locale } }" class="mt-3 text-sm font-semibold text-primary-500">
-          {{ i18n.t('side_get_nickname') }}
-        </router-link>
+        <button type="button" class="nickname" @click="customizing = true">
+          <span class="truncate" :class="authStore.user?.title_name ? '' : 'text-muted'">{{ authStore.user?.title_name || i18n.t('side_no_nickname') }}</span>
+          <span class="shrink-0 text-xs font-normal text-muted">{{ i18n.t('custom_change') }}</span>
+        </button>
+        <CustomizeModal v-if="customizing" @close="customizing = false" />
         <dl class="mt-4 grid w-full grid-cols-3 gap-2">
           <div v-for="stat in stats" :key="stat.label">
             <dt class="text-xs text-muted">{{ stat.label }}</dt>
@@ -40,7 +35,7 @@
             <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :size="40" />
             <span class="flex min-w-0 flex-col">
               <span class="truncate text-sm font-semibold text-foreground">{{ user.username || user.name }}</span>
-              <span class="truncate text-xs text-muted">Nv. {{ user.current_level }}</span>
+              <span class="truncate text-xs text-muted">{{ i18n.t('comp_level_short') }} {{ user.current_level }}</span>
             </span>
           </button>
           <button type="button" class="shrink-0 text-sm font-semibold text-primary-500 disabled:text-muted" :disabled="followed.has(user.id)" @click="follow(user)">
@@ -56,6 +51,7 @@
 import { computed, onMounted, ref } from 'vue';
 import axios from 'axios';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import CustomizeModal from '@/components/profile/CustomizeModal.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 
@@ -65,30 +61,7 @@ const authStore = useAuthStore();
 const i18n = useI18nStore();
 const data = ref(null);
 const followed = ref(new Set());
-const titles = ref([]);
-const savingTitle = ref(false);
-
-// El apodo es el título equipado: se elige entre los que ya tienes.
-const loadTitles = async () => {
-  try {
-    const res = await axios.get('/api/shop/cosmetics');
-    titles.value = res.data.filter(item => item.type === 'title' && item.owned);
-  } catch (error) {
-    console.error('Error loading titles:', error);
-  }
-};
-
-const equipTitle = async (id) => {
-  savingTitle.value = true;
-  try {
-    await axios.post(`/api/shop/equip/${id}?type=title`);
-    await authStore.fetchProfile(true);
-  } catch (error) {
-    console.error('Error equipping title:', error);
-  } finally {
-    savingTitle.value = false;
-  }
-};
+const customizing = ref(false);
 
 const stats = computed(() => [
   { label: i18n.t('side_workouts'), value: data.value.workouts },
@@ -110,7 +83,6 @@ const follow = async (user) => {
 
 onMounted(async () => {
   if (!authStore.isAuthenticated) return;
-  loadTitles();
   try {
     const res = await axios.get('/api/social/sidebar');
     data.value = res.data;
@@ -122,13 +94,17 @@ onMounted(async () => {
 
 <style scoped>
 .nickname {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: var(--os-radius);
   border: 1px solid var(--os-line-strong);
   background: var(--os-panel-raised);
   padding: 0 0.6rem;
-  text-align: center;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--os-gold);

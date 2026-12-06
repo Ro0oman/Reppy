@@ -22,6 +22,10 @@ html:not(.dark) .os-shell {
   background-image: radial-gradient(ellipse 120% 80% at 50% 0%, transparent 45%, rgba(80, 55, 20, 0.12) 100%);
 }
 
+/* Con un fondo de perfil equipado el shell debe ser transparente: el efecto
+   (BackgroundEffect, z-index -2) se pinta DETRÁS de este contenedor. */
+html .os-shell.has-custom-bg { background-color: transparent; background-image: none; }
+
 /* Títulos en serif: el tono de crónica antigua sin tocar cada vista */
 .os-shell :is(h1, h2) {
   font-family: var(--os-font-display);

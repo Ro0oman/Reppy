@@ -9,7 +9,9 @@
 
       <ProfileHeader :user="user" :social="social" :is-own="isOwnProfile"
         @edit="showSettingsModal = true" @logout="handleLogout" @zoom="showZoom = true"
-        @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" @level="showRpg = true" />
+        @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" @level="showRpg = true" @customize="showCustomize = true" />
+
+      <CustomizeModal v-if="showCustomize" @close="showCustomize = false" @changed="fetchProfile" />
 
       <RpgModal v-if="showRpg" :user="user" :stats="stats" :attributes="attributes"
         @close="showRpg = false" @select="showRpg = false; codexTab = $event; showInfoModal = true" />
@@ -247,6 +249,7 @@ import ProfileHeader from '@/components/profile/ProfileHeader.vue';
 import ProfileStats from '@/components/profile/ProfileStats.vue';
 import ProfilePosts from '@/components/profile/ProfilePosts.vue';
 import RpgModal from '@/components/profile/RpgModal.vue';
+import CustomizeModal from '@/components/profile/CustomizeModal.vue';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import CodexModal from '@/components/modals/CodexModal.vue';
 import SettingsModal from '@/components/modals/SettingsModal.vue';
@@ -289,6 +292,7 @@ const loading = ref(true);
 const activeExercise = ref('all');
 const showInfoModal = ref(false);
 const showRpg = ref(false);
+const showCustomize = ref(false);
 const codexTab = ref('STR');
 const showSettingsModal = ref(false);
 const showAvatarSelector = ref(false);

@@ -1,9 +1,9 @@
 <template>
-  <div class="max-w-7xl mx-auto px-4 py-3 md:py-6 space-y-3 md:space-y-5 animate-in relative z-10 pb-24">
+  <div class="max-w-7xl mx-auto px-4 py-3 md:py-6 space-y-3 md:space-y-5 animate-in relative z-10 pb-24 min-w-0 overflow-x-clip">
     <!-- Premium Armory Header -->
     <div class="relative">
       <div class="flex items-center justify-between gap-3">
-        <div class="flex items-baseline gap-3">
+        <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
           <h1 class="text-2xl md:text-4xl font-bold text-foreground tracking-tighter leading-none">
             {{ i18n.t('inv_title') }}
           </h1>
@@ -14,7 +14,7 @@
                 : i18n.t('inv_collection_complete') }}</template>
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2">
           <router-link :to="{ name: 'codex' }" class="flex items-center gap-2 bg-surface/10 hover:bg-surface/20 border border-white/5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all text-muted hover:text-foreground">
             <BookOpen class="w-4 h-4 text-primary-500" />
             <span class="hidden sm:inline">{{ i18n.t('nav_codex') }}</span>
@@ -32,12 +32,12 @@
     <!-- Tabs Navigation (Redesigned for separation) -->
     <div class="sticky top-16 z-40 py-2 px-2 -mx-2 rounded-2xl border border-white/5 bg-background/70 backdrop-blur-xl flex flex-wrap items-center gap-2 md:gap-4">
       <button @click="activeTab = 'combat'; activeStashTab = 'all'; playZip()" 
-              class="flex-1 sm:flex-none px-4 md:px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] transition-all border outline-none whitespace-nowrap"
+              class="flex-1 sm:flex-none min-w-0 px-3 md:px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.3em] transition-all border outline-none whitespace-nowrap"
               :class="activeTab === 'combat' ? 'bg-primary-500 text-white border-primary-400 shadow-lg shadow-primary-500/20' : 'bg-surface/10 text-muted/60 border-white/5 hover:border-white/10 hover:text-foreground'">
         {{ i18n.t('inv_tab_combat') }}
       </button>
       <button @click="activeTab = 'customization'; activeStashTab = 'all'; playZip()" 
-              class="px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] transition-all border outline-none"
+              class="flex-1 sm:flex-none min-w-0 px-3 md:px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.3em] transition-all border outline-none"
               :class="activeTab === 'customization' ? 'bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-500/20' : 'bg-surface/10 text-muted/60 border-white/5 hover:border-white/10 hover:text-foreground'">
         {{ i18n.t('inv_tab_customization') }}
       </button>
@@ -53,13 +53,13 @@
           {{ dragState.active ? i18n.t('inv_drag_hint') : (equippedSummaryCount + '/' + equippedSummaryItems.length) }}
         </p>
       </div>
-      <div class="flex gap-2.5 sm:gap-3 justify-center">
+      <div class="flex gap-1.5 sm:gap-3 justify-center">
         <div
           v-for="slot in equippedSummaryItems"
           :key="slot.type"
           :data-slot-type="slot.type"
           @click="!justDragged && slot.item && openItemDetails(slot.item)"
-          class="relative flex-1 min-w-0 max-w-[120px] aspect-[4/5] rounded-2xl border-2 flex flex-col items-center justify-center gap-1 pt-4 pb-2 px-1.5 transition-all duration-200 select-none cursor-pointer shadow-lg"
+          class="relative flex-1 min-w-0 max-w-[120px] aspect-[4/5] rounded-xl sm:rounded-2xl border-2 flex flex-col items-center justify-center gap-1 pt-4 pb-2 px-0.5 sm:px-1.5 transition-all duration-200 select-none cursor-pointer shadow-lg"
           :class="[
             dragState.active && dragState.item?.type === slot.type
               ? 'border-primary-500 bg-primary-500/20 scale-105 shadow-primary-500/30 ' + (dragState.hoverType === slot.type ? 'ring-2 ring-primary-400' : 'animate-pulse')
@@ -69,7 +69,7 @@
           <template v-if="slot.item">
             <ItemIcon v-if="COMBAT_SLOT_TYPES.includes(slot.item.type)" :name="slot.item.svg_key" :type="slot.item.type" class-name="w-10 h-10 sm:w-12 sm:h-12 text-primary-400" />
             <component v-else :is="slot.icon" class="w-9 h-9 text-purple-400" />
-            <span class="text-xs font-black uppercase leading-tight line-clamp-2 w-full text-center text-foreground/90">{{ slot.item.name }}</span>
+            <span class="text-[10px] sm:text-xs font-black uppercase leading-tight line-clamp-2 w-full break-words text-center text-foreground/90">{{ slot.item.name }}</span>
             <Check class="absolute top-1 right-1 w-3 h-3 text-blue-400" />
           </template>
           <template v-else>

@@ -29,12 +29,13 @@
           <h1 class="break-words text-3xl font-bold leading-tight text-foreground">{{ user.name }}</h1>
           <p v-if="user.username" class="text-sm text-muted">@{{ user.username }}</p>
           <button type="button" class="soft-btn mt-2" aria-haspopup="dialog" @click="$emit('level')">
-            <span style="color: var(--os-gold)">{{ user.title_name }} · Nv. {{ user.current_level || 1 }}</span>
+            <span style="color: var(--os-gold)">{{ user.title_name || i18n.t('title_dynamic_' + user.title_dynamic) }} · {{ i18n.t('comp_level_short') }} {{ user.current_level || 1 }}</span>
             <span class="font-normal text-muted">{{ i18n.t('profile_rpg_open') }}</span>
             <ChevronRight class="h-4 w-4 text-muted" />
           </button>
         </div>
-        <div v-if="isOwn" class="flex gap-2">
+        <div v-if="isOwn" class="flex flex-wrap gap-2">
+          <button type="button" class="soft-btn" @click="$emit('customize')"><Palette class="h-4 w-4" /> {{ i18n.t('custom_open') }}</button>
           <button type="button" class="soft-btn" @click="$emit('edit')"><Pencil class="h-4 w-4" /> {{ i18n.t('profile_edit') }}</button>
           <button type="button" class="soft-btn !px-3" :aria-label="i18n.t('sign_out')" :title="i18n.t('sign_out')" @click="$emit('logout')"><LogOut class="h-4 w-4" /></button>
         </div>
@@ -64,7 +65,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import PhotoStrip from '@/components/profile/PhotoStrip.vue';
 import axios from 'axios';
-import { Camera, ChevronRight, LogOut, Pencil, Trash2, User as UserIcon } from 'lucide-vue-next';
+import { Camera, ChevronRight, LogOut, Palette, Pencil, Trash2, User as UserIcon } from 'lucide-vue-next';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
@@ -74,7 +75,7 @@ const props = defineProps({
   social: { type: Object, required: true },
   isOwn: { type: Boolean, default: false },
 });
-const emit = defineEmits(['edit', 'logout', 'zoom', 'change-avatar', 'banner', 'level']);
+const emit = defineEmits(['edit', 'logout', 'zoom', 'change-avatar', 'banner', 'level', 'customize']);
 
 const i18n = useI18nStore();
 const notifications = useNotificationStore();
