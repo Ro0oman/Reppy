@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { logInfo } from '@/utils/logger';
 
 const API_URL = import.meta.env.VITE_API_URL || '';
 
@@ -63,10 +64,10 @@ export async function subscribeToPush() {
 
     // 2. Get VAPID public key from backend
     const { data: { publicKey } } = await axios.get(`${API_URL}/api/push/key`);
-    console.log('[PUSH_SERVICE] Public Key Received:', publicKey);
+    logInfo('[PUSH_SERVICE] Public Key Received:', publicKey);
 
     const applicationServerKey = urlBase64ToUint8Array(publicKey);
-    console.log('[PUSH_SERVICE] Converted Key Length:', applicationServerKey.length);
+    logInfo('[PUSH_SERVICE] Converted Key Length:', applicationServerKey.length);
 
     // 3. Reuse existing subscription when possible (Brave/Chromium can throw
     // InvalidStateError if we try to subscribe again with an existing sub).

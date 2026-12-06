@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { logInfo } from '@/utils/logger';
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Bell, Zap, ShieldCheck } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
@@ -184,7 +185,7 @@ const evaluatePrompt = async () => {
   
   // Force Reset Logic: If version mismatch, clear flags to allow re-prompt or silent re-sync
   if (lastVersion !== NOTIF_VERSION) {
-    console.log('[PUSH_PROMPT] Version mismatch. Resetting notification flags.');
+    logInfo('[PUSH_PROMPT] Version mismatch. Resetting notification flags.');
     localStorage.removeItem('reppy_push_asked');
     sessionStorage.removeItem('reppy_push_synced');
     // If we already have permission, we'll re-sync silently via checkPermission -> handleSubscribe

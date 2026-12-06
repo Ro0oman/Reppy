@@ -205,6 +205,7 @@
 </template>
 
 <script setup>
+import { logInfo } from '@/utils/logger';
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
@@ -431,7 +432,7 @@ onMounted(() => {
   
   // Join pusher channel for this fight
   socketStore.subscribeToPvp(fightId, (event) => {
-    console.log('PvP Pusher Event:', event);
+    logInfo('PvP Pusher Event:', event);
     handleEvent(event);
     
     // Update fight state directly if data is provided
