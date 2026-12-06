@@ -160,6 +160,11 @@ const displayOperatives = computed(() => {
   // Number anonymous users if there are multiple: Atleta Anónimo 1, 2…
   let anonCount = 0;
   return ops.map(op => {
+    // Tu propia entrada se ve con tu nombre aunque tu perfil sea privado: el
+    // anonimato es para los demás (el servidor ya publica a los privados como anónimos).
+    if (authStore.isAuthenticated && String(op.id) === String(authStore.user.id)) {
+      return { ...op, name: authStore.user.name || op.name, avatar_url: authStore.user.avatar_url || op.avatar_url };
+    }
     if (String(op.id).startsWith('anon-') || op.name === 'Atleta Anónimo') {
       anonCount++;
       const anonymous = i18n.t('x_anon_athlete');
