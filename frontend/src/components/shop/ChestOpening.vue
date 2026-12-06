@@ -99,7 +99,7 @@
               <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3">
                  <div class="px-6 py-2 bg-zinc-900 border border-white/10 rounded-full shadow-2xl">
                     <span class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em]">
-                       {{ reward.rewards.length - currentRevealIndex - 1 }} CARTAS RESTANTES
+                       {{ i18n.t('chest_cards_left', { n: reward.rewards.length - currentRevealIndex - 1 }) }}
                     </span>
                  </div>
               </div>
@@ -203,7 +203,7 @@
              </p>
           </div>
           <button @click="close" class="btn-reppy !px-12 md:!px-16 !py-4 md:!py-5 !text-base md:!text-lg shadow-2xl mb-8 md:mb-0">
-            COLLECT ASSET
+            {{ i18n.t('x_chest_collect') }}
           </button>
         </div>
       </div>
