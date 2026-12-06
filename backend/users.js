@@ -5,6 +5,7 @@ import { autoGrantPendingChests } from './utils/bossRewards.js';
 import sharp from 'sharp';
 
 import { recalculateUserStats, getXPForLevel, augmentUserWithLevels } from './utils/stats.js';
+import { prestigeSql } from './utils/prestige.js';
 
 const router = express.Router();
 
@@ -40,6 +41,7 @@ router.get('/me', authenticate, async (req, res) => {
       `SELECT u.*,
               t.name as title_name, t.css_value as title_css,
               b.css_value as border_css,
+              ${prestigeSql('u')},
               a.css_value as avatar_css,
               bg.css_value as background_css,
               iHead.stats as head_stats,

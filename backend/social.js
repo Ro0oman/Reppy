@@ -3,6 +3,7 @@ import { query } from './db.js';
 import { authenticate, optionalAuthenticate } from './middleware.js';
 import { updateMissionProgress } from './utils/missions.js';
 import { createNotification } from './utils/notifications.js';
+import { prestigeSql } from './utils/prestige.js';
 
 const router = express.Router();
 
@@ -17,6 +18,7 @@ router.get('/search', optionalAuthenticate, async (req, res) => {
     const result = await query(
       `SELECT u.id, u.name, u.username, u.avatar_url, u.total_reps, u.current_level,
               b.css_value as border_css,
+              ${prestigeSql('u')},
               a.css_value as avatar_css
        FROM users u
        LEFT JOIN items b ON u.equipped_border_id = b.id
@@ -141,6 +143,7 @@ router.get('/list', authenticate, async (req, res) => {
     const result = await query(
       `SELECT u.id, u.name, u.avatar_url, u.total_reps,
               b.css_value as border_css,
+              ${prestigeSql('u')},
               a.css_value as avatar_css
        FROM users u
        JOIN friendships f ON (f.user_id_1 = u.id OR f.user_id_2 = u.id)

@@ -334,6 +334,7 @@ import { Github, Star, ClipboardList, LayoutDashboard, Users, Swords, Package, X
 import { useAuthStore } from './stores/auth';
 import { useI18nStore } from './stores/i18n';
 import { useNotificationsStore } from './stores/notifications';
+import { useNotificationStore } from './stores/notification';
 import { useAudio } from './composables/useAudio';
 import { useSocketStore } from './stores/socket';
 import { useRouletteStore } from './stores/roulette';
@@ -508,6 +509,17 @@ const onStartAction = () => {
   }
 };
 
+// Desbloquea los logros pendientes y los anuncia (una vez por carga de la app).
+const toastStore = useNotificationStore();
+const checkAchievements = async () => {
+  try {
+    const { data } = await axios.get('/api/achievements');
+    for (const key of data.newly_unlocked || []) {
+      toastStore.notify(i18n.t('ach_unlocked_toast', { name: i18n.t('ach_name_' + key) }), 'success');
+    }
+  } catch { /* los logros no deben molestar si falla */ }
+};
+
 const initializeApp = async () => {
   if (import.meta.env.SSR) return;
 
@@ -526,6 +538,7 @@ const initializeApp = async () => {
   notifStore.fetchNotifications();
   badgesStore.fetchBadges();
   featureSeenStore.load();
+  checkAchievements();
 
   // Periodic presence ping for Pusher/Backend tracking
   const pingInterval = setInterval(() => {

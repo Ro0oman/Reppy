@@ -49,12 +49,13 @@
         <!-- Quién y cuándo -->
         <div class="flex items-center justify-between gap-3">
           <button type="button" class="flex min-w-0 items-center gap-4 text-left" @click="$emit('viewProfile', activity.user_id)">
-            <AvatarFrame :src="activity.avatar_url" :border-css="activity.border_css" :size="68" />
+            <AvatarFrame :src="activity.avatar_url" :border-css="activity.border_css" :size="68" :prestige="activity.prestige_level || 0" />
             <span class="flex min-w-0 flex-col">
               <span class="flex items-center gap-1.5">
                 <span class="truncate text-xl font-bold leading-tight text-foreground sm:text-2xl">{{ activity.user_name }}</span>
                 <Crown v-if="activity.global_rank === 1" class="h-3.5 w-3.5 shrink-0" style="color: var(--os-gold)" />
                 <span v-if="isDeveloper(activity.user_id)" class="rounded border border-border px-1 text-[10px] font-semibold text-muted">DEV</span>
+                <PrestigeBadge v-if="activity.prestige_level > 0" :level="activity.prestige_level" />
               </span>
               <span v-if="activity.title_name" class="truncate text-sm font-semibold" style="color: var(--os-gold)">{{ activity.title_name }}</span>
               <span class="text-xs text-muted">
@@ -306,6 +307,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
 import { 
     BicepsFlexed, MessageSquare, Share2,
     Swords, ChevronRight, Trophy,

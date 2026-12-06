@@ -9,6 +9,7 @@ export const useCampaignStore = defineStore('campaign', {
     engaged: null,      // { node, enemy, progress } — the single active target
     map: null,          // { run, zones, nodes, edges }
     bestiary: null,     // { total, discovered, enemies: [...] }
+    prestigeStatus: null, // requisitos + lo que se perdería (GET /prestige-status)
     loadingStatus: false,
     loadingMap: false,
     loadingBestiary: false,
@@ -53,9 +54,21 @@ export const useCampaignStore = defineStore('campaign', {
       }
     },
 
-    async prestige() {
+    async fetchPrestigeStatus() {
       try {
-        const { data } = await axios.post('/api/campaign/prestige');
+        const { data } = await axios.get('/api/campaign/prestige-status');
+        this.prestigeStatus = data;
+        return data;
+      } catch (e) {
+        console.error('[campaign] fetchPrestigeStatus failed', e);
+        return null;
+      }
+    },
+
+    async prestige(relicItemId = null) {
+      try {
+        const { data } = await axios.post('/api/campaign/prestige', { relic_item_id: relicItemId });
+        this.prestigeStatus = null;
         return { ok: true, body: data };
       } catch (e) {
         return { ok: false, body: e.response?.data || { message: 'Error' } };

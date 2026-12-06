@@ -1,5 +1,6 @@
 <template>
   <div class="avatar-frame" :class="frameClass" :style="frameVars">
+    <PrestigeAura v-if="prestige > 0 && size >= 40" :level="prestige" />
     <div class="avatar-frame__glow"></div>
     <div class="avatar-frame__border"></div>
     <div class="avatar-frame__inner">
@@ -98,12 +99,15 @@
 
 <script setup>
 import { computed } from 'vue';
+import PrestigeAura from '@/components/ui/PrestigeAura.vue';
 
 const props = defineProps({
   src: { type: String, default: null },
   borderCss: { type: String, default: '' },
   avatarCss: { type: String, default: '' },
-  size: { type: Number, default: 40 }
+  size: { type: Number, default: 40 },
+  // Veces que el usuario ha completado la campaña (New Game+). >0 pinta llamas alrededor.
+  prestige: { type: Number, default: 0 }
 });
 
 const frameClass = computed(() => {

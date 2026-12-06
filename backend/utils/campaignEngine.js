@@ -12,6 +12,7 @@ import { sendToUser } from '../socketManager.js';
 import { emitProgress } from './progressEvents.js';
 import { getPerkBonuses } from './perks.js';
 import { titleForPrestigeLevel } from '../data/prestigeTitles.js';
+import { prestigeEligibility, wipeProgress, GEMS_PER_PRESTIGE } from './prestigeRules.js';
 
 /**
  * Scale an enemy's HP for a given player. Prefers per-enemy `scaling`, falling
@@ -357,20 +358,38 @@ export async function choosePath(client, userId, path, augmentedUser) {
  *
  * @returns {{status:number, body:object}}
  */
-export async function prestige(client, userId) {
+export async function prestige(client, userId, opts = {}) {
+  // Se serializa por usuario ANTES de leer la vuelta: un doble clic no puede
+  // prestigiar (ni borrar) dos veces.
+  const lvl = await client.query('SELECT current_level FROM users WHERE id = $1 FOR UPDATE', [userId]);
   const run = await getActiveRun(client, userId);
   if (!run) return { status: 400, body: { message: 'No hay campaña activa' } };
-  if (!run.completed_at) {
-    return { status: 400, body: { message: 'Debes completar la campaña para prestigiar' } };
+
+  const elig = prestigeEligibility({
+    lap: run.prestige_level || 0,
+    level: lvl.rows[0]?.current_level,
+    campaignCompleted: !!run.completed_at,
+  });
+  if (!elig.eligible) {
+    return { status: 400, body: { message: `Para prestigiar completa la campaña o llega al nivel ${elig.required_level}` } };
   }
 
-  // Guarded: archive the current run only if it's still the active one.
+  // Valida la reliquia y borra (la validación va antes de cualquier escritura: un 400
+  // devuelto aquí no puede dejar nada a medias porque la transacción haría commit).
+  let wiped;
+  try {
+    wiped = await wipeProgress(client, userId, opts.relicItemId ?? null);
+  } catch (err) {
+    if (err.status) return { status: err.status, body: { message: err.message } };
+    throw err;
+  }
+
   const archived = await client.query(
     `UPDATE campaign_runs SET status = 'completed'
      WHERE id = $1 AND status = 'active' RETURNING prestige_level`,
     [run.id]
   );
-  if (archived.rowCount === 0) return { status: 400, body: { message: 'Ya has prestigiado' } };
+  if (archived.rowCount === 0) throw new Error('La vuelta ya no estaba activa'); // revierte el borrado
 
   const newLevel = (archived.rows[0].prestige_level || 0) + 1;
   await client.query(
@@ -378,14 +397,34 @@ export async function prestige(client, userId) {
      VALUES ($1, $2, $3, 'active')`,
     [userId, run.campaign_id, newLevel]
   );
+  await client.query(
+    `INSERT INTO prestige_snapshots (user_id, prestige_level, snapshot) VALUES ($1, $2, $3)`,
+    [userId, newLevel, JSON.stringify(wiped.backup)]
+  );
+
+  // Recompensa de arranque: cofre legendario + gemas (con su log).
+  const gems = GEMS_PER_PRESTIGE * newLevel;
+  await client.query(
+    `UPDATE users SET legendary_chests = COALESCE(legendary_chests,0) + 1, reppy_gems = reppy_gems + $2 WHERE id = $1`,
+    [userId, gems]);
+  await client.query(
+    `INSERT INTO gem_transactions (user_id, amount, source, description) VALUES ($1, $2, 'prestige', $3)`,
+    [userId, gems, `Prestigio ${newLevel}`]);
 
   const title = await grantPrestigeTitle(client, userId, newLevel);
 
-  return { status: 200, body: { message: '¡Prestigio alcanzado!', prestige_level: newLevel, title } };
+  return {
+    status: 200,
+    body: {
+      message: '¡Prestigio alcanzado!', prestige_level: newLevel, title,
+      relic: wiped.relic, lost_items: wiped.lost_items,
+      rewards: { legendary_chests: 1, gems },
+    },
+  };
 }
 
 /**
- * Grant the exclusive title for a prestige turn (NG+1 → Renacido I … NG+5 → V).
+ * Grant the exclusive title for a prestige turn (NG+1 → Prestigio I … NG+5 → V).
  * Beyond the 5th turn there is no new cosmetic, by design.
  *
  * Best-effort, behind a SAVEPOINT: losing a whole New Game+ because a cosmetic

@@ -21,8 +21,17 @@
         </button>
       </div>
 
+      <!-- Tipo de ranking: repeticiones · hitos · patrimonio -->
+      <div class="flex p-0.5 bg-foreground/5 rounded-lg border border-border/40 w-full sm:w-auto">
+        <button v-for="b in ['reps', 'milestones', 'wealth']" :key="b" @click="board = b"
+          class="flex-1 sm:px-3 py-1.5 text-[10px] font-black uppercase tracking-widest transition-all rounded-md relative z-10"
+          :class="board === b ? 'text-primary-400 bg-foreground/5 shadow-sm' : 'text-muted/60 hover:text-foreground'">
+          {{ i18n.t('lb_board_' + b) }}
+        </button>
+      </div>
+
       <!-- Timeframe -->
-      <div class="flex flex-1 p-0.5 bg-foreground/5 border border-border/40 rounded-lg overflow-x-auto no-scrollbar w-full">
+      <div v-if="board === 'reps'" class="flex flex-1 p-0.5 bg-foreground/5 border border-border/40 rounded-lg overflow-x-auto no-scrollbar w-full">
         <button 
           v-for="tf in ['today', 'week', 'month', 'year', 'all']" 
           :key="tf"
@@ -43,14 +52,14 @@
         class="flex flex-col items-center group cursor-pointer transition-all active:scale-95 outline-none rounded-xl p-1">
         <div class="relative mb-2">
           <div class="p-0.5 rounded-full bg-zinc-500/20 ring-1 ring-zinc-500/40">
-            <AvatarFrame :src="podiumUsers[1].avatar_url" :border-css="podiumUsers[1].border_css" :avatar-css="podiumUsers[1].avatar_css" :size="48" />
+            <AvatarFrame :src="podiumUsers[1].avatar_url" :border-css="podiumUsers[1].border_css" :avatar-css="podiumUsers[1].avatar_css" :size="48" :prestige="podiumUsers[1].prestige_level || 0" />
           </div>
           <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-zinc-600 rounded-full flex items-center justify-center border border-background shadow-lg">
              <span class="text-[10px] font-black text-white">2</span>
           </div>
         </div>
         <p class="text-xs font-black text-muted uppercase tracking-tighter truncate w-16 text-center leading-none">{{ podiumUsers[1].name }}</p>
-        <span class="text-xs font-black text-foreground italic mt-1">{{ podiumUsers[1].total_reps }}</span>
+        <span class="text-xs font-black text-foreground italic mt-1">{{ valueOf(podiumUsers[1]) }}</span>
       </button>
 
       <!-- 1st Place -->
@@ -60,14 +69,14 @@
         <div class="relative mb-2">
           <div class="absolute -top-4 left-1/2 -translate-x-1/2 text-xl drop-shadow-lg">👑</div>
           <div class="p-1 rounded-full bg-primary-500/20 ring-2 ring-primary-500/40 shadow-[0_0_20px_hsl(var(--primary) / 0.15)]">
-            <AvatarFrame :src="podiumUsers[0].avatar_url" :border-css="podiumUsers[0].border_css" :avatar-css="podiumUsers[0].avatar_css" :size="60" />
+            <AvatarFrame :src="podiumUsers[0].avatar_url" :border-css="podiumUsers[0].border_css" :avatar-css="podiumUsers[0].avatar_css" :size="60" :prestige="podiumUsers[0].prestige_level || 0" />
           </div>
           <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-primary-500 rounded-full flex items-center justify-center border-2 border-background shadow-xl">
              <span class="text-[10px] font-black text-white">1</span>
           </div>
         </div>
         <p class="text-[10px] font-black text-foreground uppercase tracking-widest truncate w-20 text-center leading-none">{{ podiumUsers[0].name }}</p>
-        <span class="text-lg font-black text-primary-500 italic drop-shadow-lg leading-none mt-1">{{ podiumUsers[0].total_reps }}</span>
+        <span class="text-lg font-black text-primary-500 italic drop-shadow-lg leading-none mt-1">{{ valueOf(podiumUsers[0]) }}</span>
       </button>
 
       <!-- 3rd Place -->
@@ -76,14 +85,14 @@
         class="flex flex-col items-center group cursor-pointer transition-all active:scale-95 outline-none rounded-xl p-1">
         <div class="relative mb-2">
           <div class="p-0.5 rounded-full bg-orange-900/20 ring-1 ring-orange-900/40">
-            <AvatarFrame :src="podiumUsers[2].avatar_url" :border-css="podiumUsers[2].border_css" :avatar-css="podiumUsers[2].avatar_css" :size="48" />
+            <AvatarFrame :src="podiumUsers[2].avatar_url" :border-css="podiumUsers[2].border_css" :avatar-css="podiumUsers[2].avatar_css" :size="48" :prestige="podiumUsers[2].prestige_level || 0" />
           </div>
           <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-orange-800 rounded-full flex items-center justify-center border border-background shadow-lg">
              <span class="text-[10px] font-black text-white">3</span>
           </div>
         </div>
         <p class="text-xs font-black text-muted uppercase tracking-tighter truncate w-16 text-center leading-none">{{ podiumUsers[2].name }}</p>
-        <span class="text-xs font-black text-foreground italic mt-1">{{ podiumUsers[2].total_reps }}</span>
+        <span class="text-xs font-black text-foreground italic mt-1">{{ valueOf(podiumUsers[2]) }}</span>
       </button>
     </div>
     
@@ -104,7 +113,7 @@
 
           <!-- Avatar -->
           <div class="relative flex-shrink-0 transition-transform">
-            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="42" />
+            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="42" :prestige="user.prestige_level || 0" />
             <div v-if="user.id === authStore.user?.id" class="absolute -top-1 -right-1 w-3 h-3 bg-primary-500 rounded-full border-2 border-background z-10 animate-pulse"></div>
           </div>
 
@@ -132,9 +141,12 @@
         <!-- Total Reps Stats -->
         <div class="flex flex-col items-end leading-none translate-y-[2px] ml-4">
           <span class="text-xl font-black text-foreground group-hover:text-primary-500 transition-colors italic text-precision leading-none">
-            {{ user.total_reps }}
+            {{ valueOf(user) }}
           </span>
-          <p class="text-[10px] font-black text-muted uppercase tracking-widest mt-1 opacity-60 leading-none">{{ i18n.t('stats_reps') }}</p>
+          <p class="text-[10px] font-black text-muted uppercase tracking-widest mt-1 opacity-60 leading-none">{{ unitLabel }}</p>
+          <p v-if="board === 'milestones'" class="text-[9px] font-bold text-muted uppercase tracking-widest mt-0.5 opacity-50 leading-none">
+            {{ user.achievements_count }} {{ i18n.t('lb_unit_achievements') }}
+          </p>
         </div>
       </button>
       
@@ -183,15 +195,28 @@ const emit = defineEmits(['viewProfile']);
 
 const type = ref('global');
 const timeframe = ref('all');
+const board = ref('reps');   // reps | milestones | wealth
 const users = ref([]);
 const loading = ref(false);
 
 const podiumUsers = computed(() => users.value.slice(0, 3));
 const regularUsers = computed(() => users.value.slice(3));
 
+const fmt = (n) => Number(n || 0).toLocaleString(i18n.locale === 'en' ? 'en' : 'es');
+const valueOf = (u) => (board.value === 'wealth' ? fmt(u.reppy_coins)
+  : board.value === 'milestones' ? u.current_level : u.total_reps);
+const unitLabel = computed(() => (board.value === 'wealth' ? i18n.t('lb_unit_coins')
+  : board.value === 'milestones' ? i18n.t('lb_unit_level') : i18n.t('stats_reps')));
+
 const fetchLeaderboard = async () => {
   loading.value = true;
   try {
+    if (board.value !== 'reps') {
+      // El servidor ya los devuelve ordenados (prestigio → nivel → logros, o monedas).
+      const response = await axios.get(`/api/leaderboard/progress/${type.value}`, { params: { metric: board.value } });
+      users.value = response.data;
+      return;
+    }
     const response = await axios.get(`/api/leaderboard/${type.value}`, {
       params: { 
         timeframe: timeframe.value,
@@ -206,7 +231,7 @@ const fetchLeaderboard = async () => {
   }
 };
 
-watch([type, timeframe, () => props.exerciseType], () => {
+watch([type, timeframe, board, () => props.exerciseType], () => {
   if (!import.meta.env.SSR) fetchLeaderboard();
 });
 onMounted(() => {

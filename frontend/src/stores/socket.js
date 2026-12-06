@@ -99,6 +99,7 @@ export const useSocketStore = defineStore('socket', {
             name: member.info.name,
             avatar_url: member.info.avatar_url,
             level: member.info.level || 1,
+            prestige_level: member.info.prestige_level || 0,
             lastActive: Date.now()
           });
 
