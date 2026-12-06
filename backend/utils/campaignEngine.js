@@ -385,7 +385,7 @@ export async function prestige(client, userId) {
 }
 
 /**
- * Grant the exclusive title for a prestige turn (NG+1 → Renacido I … NG+5 → V).
+ * Grant the exclusive title for a prestige turn (NG+1 → Prestigio I … NG+5 → V).
  * Beyond the 5th turn there is no new cosmetic, by design.
  *
  * Best-effort, behind a SAVEPOINT: losing a whole New Game+ because a cosmetic

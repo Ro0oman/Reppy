@@ -60,7 +60,7 @@ const fmt = (n) => Number(n.toFixed(2)).toLocaleString(i18n.locale === 'en' ? 'e
 const hpMult = computed(() => fmt(Math.pow(HP_PER_LAP, next.value)));
 const rewardMult = computed(() => fmt(Math.pow(REWARDS_PER_LAP, next.value)));
 const tierName = computed(() => i18n.t(`prestige_tier_${prestigeTier(next.value)}`));
-// Los títulos «Renacido I … V» existen hasta la quinta vuelta; después solo crece el número.
+// Los títulos «Prestigio I … V» existen hasta la quinta vuelta; después solo crece el número.
 const titleLine = computed(() => (next.value <= 5
   ? i18n.t('prestige_gain_title', { roman: roman.value })
   : i18n.t('prestige_gain_no_title')));

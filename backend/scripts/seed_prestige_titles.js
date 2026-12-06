@@ -1,5 +1,5 @@
 import { query } from '../db.js';
-import { PRESTIGE_TITLES } from '../data/prestigeTitles.js';
+import { PRESTIGE_TITLES, LEGACY_PRESTIGE_NAMES } from '../data/prestigeTitles.js';
 
 // Siembra los 5 títulos exclusivos de prestigio en la tabla `items`.
 //
@@ -17,6 +17,15 @@ async function seed() {
   await query('ALTER TABLE items ADD COLUMN IF NOT EXISTS is_exclusive BOOLEAN DEFAULT FALSE');
 
   for (const t of PRESTIGE_TITLES) {
+    // Renombra «Renacido N» → «Prestigio N» conservando el id (y por tanto quién lo tiene).
+    const legacy = LEGACY_PRESTIGE_NAMES[t.prestigeLevel];
+    if (legacy) {
+      await query(
+        `UPDATE items SET name = $1 WHERE name = $2 AND is_exclusive = TRUE
+           AND NOT EXISTS (SELECT 1 FROM items WHERE name = $1)`,
+        [t.name, legacy]
+      );
+    }
     const res = await query(
       `INSERT INTO items (name, description, type, rarity, css_value, price, price_gems, is_exclusive, is_customizable)
        VALUES ($1, $2, 'title', $3, $4, 0, 0, TRUE, TRUE)

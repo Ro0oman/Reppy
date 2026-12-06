@@ -26,7 +26,7 @@
         class="cursor-pointer relative group"
         @click="showModal = true"
       >
-        <div class="w-9 h-9 rounded-full border-2 border-background bg-surface/50 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:scale-110 hover:z-10 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)] cursor-pointer">
+        <div :class="user.prestige_level > 0 ? '!border-orange-500 shadow-[0_0_8px_rgba(255,120,0,0.7)]' : ''" class="w-9 h-9 rounded-full border-2 border-background bg-surface/50 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:scale-110 hover:z-10 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)] cursor-pointer">
           <img 
             :src="user.avatar_url || `https://ui-avatars.com/api/?name=${user.name}&background=random`" 
             :alt="user.name"
@@ -90,6 +90,7 @@
                     <div>
                       <h4 class="font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
                         {{ user.name }}
+                        <PrestigeBadge v-if="user.prestige_level > 0" :level="user.prestige_level" />
                         <span v-if="isDeveloper(user.id)" class="text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">DEV</span>
                       </h4>
                       <div class="flex items-center gap-2 mt-1">
@@ -131,6 +132,7 @@ import { useI18nStore } from '@/stores/i18n';
 import { useRouter } from 'vue-router';
 import { Users, X } from 'lucide-vue-next';
 import { isDeveloper } from '@/utils/developers';
+import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
 
 defineProps({
   // When true, render only the modal (no avatar strip/title); open via the

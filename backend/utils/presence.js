@@ -10,14 +10,15 @@ export const ANONYMOUS_NAME = 'Atleta Anónimo';
 /**
  * @param {{name?: string, avatar_url?: string, current_level?: number, is_private?: boolean} | undefined} row
  *        fila de `users` (o undefined si no se pudo leer)
- * @returns {{name: string, avatar_url: string, level: number}}
+ * @returns {{name: string, avatar_url: string, level: number, prestige_level: number}}
  */
 export function presenceIdentity(row) {
-  if (!row) return { name: 'Atleta', avatar_url: '', level: 1 };
-  if (row.is_private === true) return { name: ANONYMOUS_NAME, avatar_url: '', level: 1 };
+  if (!row) return { name: 'Atleta', avatar_url: '', level: 1, prestige_level: 0 };
+  if (row.is_private === true) return { name: ANONYMOUS_NAME, avatar_url: '', level: 1, prestige_level: 0 };
   return {
     name: row.name || 'Atleta',
     avatar_url: row.avatar_url || '',
     level: row.current_level || 1,
+    prestige_level: Number(row.prestige_level) || 0,
   };
 }

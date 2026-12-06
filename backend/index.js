@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import { presenceIdentity } from './utils/presence.js';
+import { prestigeSql } from './utils/prestige.js';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -245,16 +246,16 @@ apiRouter.post('/pusher/auth', authenticate, async (req, res) => {
     // Los usuarios con perfil privado se publican como anónimos (ver utils/presence.js).
     let row;
     try {
-      const uRes = await query('SELECT name, avatar_url, current_level, is_private FROM users WHERE id = $1', [userId]);
+      const uRes = await query(`SELECT name, avatar_url, current_level, is_private, ${prestigeSql('users')} FROM users WHERE id = $1`, [userId]);
       row = uRes.rows[0];
     } catch (dbErr) {
       console.error('[PUSHER AUTH] Could not load user info, using defaults:', dbErr.message);
     }
-    const { name: userName, avatar_url: avatarUrl, level } = presenceIdentity(row);
+    const { name: userName, avatar_url: avatarUrl, level, prestige_level: prestigeLevel } = presenceIdentity(row);
 
     const auth = pusher.authorizeChannel(socketId, channel, {
       user_id: userId,
-      user_info: { name: userName, avatar_url: avatarUrl, level }
+      user_info: { name: userName, avatar_url: avatarUrl, level, prestige_level: prestigeLevel }
     });
     res.send(auth);
   } catch (error) {
