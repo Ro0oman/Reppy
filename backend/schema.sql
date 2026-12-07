@@ -514,6 +514,9 @@ CREATE TABLE IF NOT EXISTS prestige_snapshots (
 );
 CREATE INDEX IF NOT EXISTS idx_prestige_snapshots_user ON prestige_snapshots(user_id);
 
+-- Las altas con Google guardaban un avatar .png que no existe (solo hay .webp): 404 en cada carga.
+UPDATE users SET avatar_url = '/img/avatars/avatar_1.webp' WHERE avatar_url = '/img/avatars/avatar_1.png';
+
 -- Logros desbloqueados (definiciones en backend/data/achievements.js; el progreso se calcula).
 CREATE TABLE IF NOT EXISTS user_achievements (
     user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
