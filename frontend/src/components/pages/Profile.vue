@@ -11,6 +11,9 @@
         @edit="showSettingsModal = true" @logout="handleLogout" @zoom="showZoom = true"
         @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" @level="showRpg = true" @customize="showCustomize = true" />
 
+      <!-- Progreso hacia el próximo prestigio (solo en tu perfil) -->
+      <PrestigeProgress v-if="isOwnProfile" />
+
       <CustomizeModal v-if="showCustomize" @close="showCustomize = false" @changed="fetchProfile" />
 
       <RpgModal v-if="showRpg" :user="user" :stats="stats" :attributes="attributes"
@@ -246,6 +249,7 @@ import Heatmap from '@/components/training/Heatmap.vue';
 import ActivityHistory from '@/components/training/ActivityHistory.vue';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import ProfileHeader from '@/components/profile/ProfileHeader.vue';
+import PrestigeProgress from '@/components/ui/PrestigeProgress.vue';
 import ProfileStats from '@/components/profile/ProfileStats.vue';
 import ProfilePosts from '@/components/profile/ProfilePosts.vue';
 import RpgModal from '@/components/profile/RpgModal.vue';

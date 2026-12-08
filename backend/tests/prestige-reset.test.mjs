@@ -95,3 +95,33 @@ test('la reliquia se conserva equipada y una inválida no deja nada a medias', o
   assert.equal(u.equipped_head_id, null);
   assert.equal(u.reppy_coins, 0);
 });
+
+test('prestige-status cuenta el avance de campaña de tu senda, sin NPCs ni cruces', opts, async () => {
+  process.env.JWT_SECRET ||= 'test-secret';
+  const { default: jwt } = await import('jsonwebtoken');
+  const express = (await import('express')).default;
+  const http = await import('node:http');
+  const UID2 = 'prestige-status-test';
+  await query('DELETE FROM users WHERE id = $1', [UID2]);
+  await query(`INSERT INTO users (id, name, email, current_level) VALUES ($1, 'S', 'ps@test.local', 12)`, [UID2]);
+  const camp = (await query(`INSERT INTO campaigns (slug, status) VALUES ('ps-test', 'active') ON CONFLICT (slug) DO UPDATE SET status='active' RETURNING id`)).rows[0].id;
+  await query(`DELETE FROM campaign_zones WHERE campaign_id = $1`, [camp]);
+  const zone = (await query(`INSERT INTO campaign_zones (campaign_id, slug) VALUES ($1, 'z1') RETURNING id`, [camp])).rows[0].id;
+  const node = async (slug, type, req = '{}') => (await query(`INSERT INTO campaign_nodes (zone_id, slug, type, requires) VALUES ($1,$2,$3,$4) RETURNING id`, [zone, slug, type, req])).rows[0].id;
+  const a = await node('a', 'combat'); await node('b', 'boss'); await node('npc', 'npc'); await node('x', 'crossroads');
+  await node('l1', 'combat', '{"path":"light"}'); await node('d1', 'combat', '{"path":"dark"}');
+  const run = (await query(`INSERT INTO campaign_runs (user_id, campaign_id, status, path) VALUES ($1,$2,'active','dark') RETURNING id`, [UID2, camp])).rows[0].id;
+  await query(`INSERT INTO user_node_progress (run_id, node_id, status) VALUES ($1,$2,'cleared')`, [run, a]);
+  const app = express();
+  app.use('/campaign', (await import('../campaign.js')).default);
+  const server = http.createServer(app); await new Promise((r) => server.listen(0, r));
+  const token = jwt.sign({ id: UID2 }, process.env.JWT_SECRET);
+  const res = await fetch(`http://127.0.0.1:${server.address().port}/campaign/prestige-status`, { headers: { Authorization: `Bearer ${token}` } });
+  const body = await res.json();
+  await new Promise((r) => server.close(r));
+  await query('DELETE FROM users WHERE id = $1', [UID2]);
+  assert.equal(res.status, 200, JSON.stringify(body));
+  assert.deepEqual({ cleared: body.campaign.cleared, total: body.campaign.total }, { cleared: 1, total: 3 }); // a, b, d1
+  assert.equal(body.required_level, 20);
+  assert.equal(body.eligible, false);
+});

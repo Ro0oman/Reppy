@@ -190,8 +190,23 @@ router.get('/prestige-status', authenticate, async (req, res) => {
        WHERE ui.user_id = $1 AND i.type = ANY($2)
        ORDER BY i.name`, [userId, [...GEAR_TYPES, ...CONSUMABLE_TYPES]]);
     const gear = items.rows.filter((r) => GEAR_TYPES.includes(r.type));
+    // Avance de campaña: nodos de combate superados / total de la senda (sin senda elegida
+    // se cuenta como la luminosa, que tiene el mismo tamaño). NPCs y cruces no cuentan.
+    let campaign = { cleared: 0, total: 0, completed: !!run?.completed_at };
+    if (run) {
+      const c = await query(
+        `SELECT COUNT(*)::int AS total,
+                COUNT(unp.id) FILTER (WHERE unp.status = 'cleared')::int AS cleared
+         FROM campaign_nodes n
+         JOIN campaign_zones z ON z.id = n.zone_id
+         LEFT JOIN user_node_progress unp ON unp.node_id = n.id AND unp.run_id = $2
+         WHERE z.campaign_id = $1 AND n.type NOT IN ('npc', 'crossroads')
+           AND (n.requires->>'path' IS NULL OR n.requires->>'path' = COALESCE($3, 'light'))`,
+        [run.campaign_id, run.id, run.path]);
+      campaign = { ...campaign, ...c.rows[0] };
+    }
     res.json({
-      lap, next_lap: lap + 1, level: user.current_level, ...elig,
+      lap, next_lap: lap + 1, level: user.current_level, ...elig, campaign,
       lose: {
         coins: user.reppy_coins, gems: user.reppy_gems,
         chests: user.level_chests + user.boss_chests + user.epic_chests + user.legendary_chests,

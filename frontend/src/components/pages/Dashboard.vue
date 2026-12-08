@@ -89,6 +89,9 @@
       </div>
     </div>
 
+    <!-- Cuánto falta para el próximo prestigio (cuando ya se puede, lo anuncia el aviso de arriba) -->
+    <PrestigeProgress hide-when-eligible />
+
     <!-- ✦ SKILL TREE modal (opened from the "Tu nivel" card) ✦ -->
     <SkillTreeModal />
 
@@ -127,6 +130,7 @@ import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import BossCard from '@/components/boss/BossCard.vue';
 import TodayBlock from '@/components/dashboard/TodayBlock.vue';
 import PrestigeReadyBanner from '@/components/dashboard/PrestigeReadyBanner.vue';
+import PrestigeProgress from '@/components/ui/PrestigeProgress.vue';
 import TrainingPlanSection from '@/components/dashboard/TrainingPlanSection.vue';
 import EnergyPicker from '@/components/training/EnergyPicker.vue';
 import QuickStartOnboardingModal from '@/components/modals/QuickStartOnboardingModal.vue';
