@@ -99,6 +99,10 @@ export default defineConfig({
         '/en/30-day-calisthenics-challenge',
         '/es/reppy-vs-otras-apps-calistenia',
         '/en/reppy-vs-calisthenics-apps',
+        '/es/alternativa-habitica-entrenar',
+        '/en/habitica-alternative-for-workouts',
+        '/es/apps-fitness-rpg-comparativa',
+        '/en/rpg-fitness-apps-compared',
         '/en/free-rpg-pull-up-counter',
         '/es/social',
         '/en/social'
