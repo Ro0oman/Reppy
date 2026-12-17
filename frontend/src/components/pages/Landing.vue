@@ -319,7 +319,7 @@
            <div class="relative rounded-[3rem] overflow-hidden border border-white/5 shadow-2xl scale-105 lg:rotate-[-2deg] hover:rotate-0 transition-all duration-700">
              <img
                src="/assets/profile_mockup.webp"
-               alt="Reppy RPG Profile — nivel, atributos STR/END/AGI y racha de entrenamiento"
+               alt="Reppy RPG Profile — nivel, atributos RPG (STR, DEX, END, VIG, INT, FTH) y racha de entrenamiento"
                class="w-full h-auto opacity-90 group-hover:opacity-100"
                loading="lazy"
                width="600"

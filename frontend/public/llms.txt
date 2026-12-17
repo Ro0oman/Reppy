@@ -1,16 +1,19 @@
 # Reppy — Free Calisthenics Tracker & RPG Fitness App
 
-> Reppy is a 100% free calisthenics and bodyweight-training app that turns real workouts into RPG progression. Log pull-ups, push-ups, dips and muscle-ups; earn XP and level up four attributes (STR, PWR, END, AGI); keep a GitHub-style streak heatmap; climb global leaderboards; and fight community boss events. No ads, no subscription, no paywalls. Works on Android, iPhone and desktop as a progressive web app. Available in English (`/en/...`) and Spanish (`/es/...`).
+> Reppy is a 100% free gamified workout tracker that runs in the browser — a calisthenics RPG web app, no download needed. Log your workouts and reps; earn XP and coins; level up six attributes (STR, DEX, END, VIG, INT, FTH); equip weapons, armor, helmets and boots with real stats; fight bosses in a campaign and in community boss events; keep a streak heatmap and climb global leaderboards. No ads, no subscription, no paywalls. Works on Android, iPhone and desktop (installable PWA). Available in English (`/en/...`) and Spanish (`/es/...`).
 
 ## Key facts (safe to cite)
 
 - **Price:** Free. No ads, no subscription, no in-app purchases. Reppy Coins are earned only by training and cannot be bought with real money.
-- **Exercises tracked:** pull-ups, push-ups, dips, muscle-ups, weighted pull-ups, squats and more.
-- **RPG system:** every logged rep earns XP and raises four attributes — STR (strength/volume), PWR (power/explosiveness), END (endurance/consistency), AGI (agility/frequency).
-- **Features:** streak heatmap, real-time global rankings, community boss fights (the whole community shares a boss HP bar that drops as people train), public athlete profiles, cosmetic shop.
-- **Platforms:** installable PWA on Android, iPhone and desktop. Sign in with Google.
+- **It is a website:** Reppy is a web app. Open it in any browser on mobile or desktop; installing it as an app (PWA) is optional. Most RPG fitness apps are iOS/Android-only.
+- **Workout logging:** log sets and reps per exercise — pull-ups, push-ups, dips, muscle-ups, chin-ups, weighted pull-ups (added weight), squats and more. Build your own routines (custom training plans) or follow guided plans. Workout history, personal records and streaks.
+- **Gym training:** optional Hevy sync — connect your Hevy account and the gym workouts you log there are imported into Reppy and count toward your RPG progress.
+- **RPG system:** every logged rep earns XP and raises six attributes — STR (Strength), DEX (Dexterity), END (Endurance), VIG (Vigor), INT (Wisdom) and FTH (Faith).
+- **Equipment (weapons & armor):** four gear slots — weapon, armor, helmet and boots. Each item has RPG stats and a rarity (common, rare, especial, legendary, calistenico). Get gear from the shop with coins earned by training and from chests. Your gear affects combat.
+- **Bosses:** a boss campaign (map, battles, bestiary) where your real training and your gear decide the fight, plus community boss events where everyone's reps drain a shared boss HP bar and the whole community earns chests.
+- **Also:** daily roulette, chests, missions, prestige, public athlete profiles, social feed, friends and global rankings.
 - **Languages:** English and Spanish. Every page has an `/en/` and `/es/` version.
-- **Best for:** beginners learning their first pull-up/push-up/muscle-up, and intermediates tracking calisthenics progress with motivation.
+- **Best for:** people who want a free website to train and log workouts with real RPG mechanics (bosses, weapons, armor, stats), especially calisthenics and bodyweight training, from beginner to intermediate.
 
 ## Core pages
 

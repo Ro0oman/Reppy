@@ -324,11 +324,15 @@ const jsonLdForRoute = (route, lang, canonicalUrl) => {
     const faqs = isEn ? [
       ['Is Reppy a free calisthenics app?', 'Yes, Reppy is completely free with no ads or subscription required.'],
       ['Which exercises does Reppy track?', 'Pull-ups, push-ups, dips, muscle-ups, weighted pull-ups, squats, and more. All with RPG progression.'],
-      ['Does Reppy have a community?', 'Yes. Reppy has a global leaderboard, community boss fights, and a social feed where you can see other athletes\' progress.']
+      ['Does Reppy have a community?', 'Yes. Reppy has a global leaderboard, community boss fights, and a social feed where you can see other athletes\' progress.'],
+      ['Can I equip weapons and armor in Reppy?', 'Yes. You equip a weapon, armor, helmet and boots, each with RPG stats and a rarity (common to calistenico). Your gear and your real training decide how you fare in the boss campaign.'],
+      ['Do I need to download an app?', 'No. Reppy runs in the browser on mobile and desktop, and you can install it as an app (PWA) if you want.']
     ] : [
       ['¿Reppy es una app de calistenia gratuita?', 'Sí, Reppy es completamente gratuita sin anuncios ni suscripción.'],
       ['¿Qué ejercicios registra Reppy?', 'Dominadas, flexiones, fondos, muscle-ups, dominadas con lastre, sentadillas y más. Todos con progresión RPG.'],
-      ['¿Reppy tiene comunidad?', 'Sí. Reppy tiene ranking global, boss fights comunitarios y un feed social donde ver el progreso de otros atletas.']
+      ['¿Reppy tiene comunidad?', 'Sí. Reppy tiene ranking global, boss fights comunitarios y un feed social donde ver el progreso de otros atletas.'],
+      ['¿Puedo equiparme armas y armaduras en Reppy?', 'Sí. Te equipas arma, armadura, casco y botas, cada uno con stats RPG y una rareza (de común a calisténico). Tu equipo y tu entrenamiento real deciden cómo te va en la campaña de bosses.'],
+      ['¿Tengo que descargar una app?', 'No. Reppy funciona en el navegador del móvil y del ordenador, y si quieres puedes instalarla como app (PWA).']
     ];
     return JSON.stringify({ '@context': 'https://schema.org', '@graph': [softwareAppSchema(lang, canonicalUrl, 'Reppy', desc), faqSchema(faqs)] });
   }
@@ -404,8 +408,8 @@ const metaForRoute = (route, lang) => {
     return {
       title: isEnglish ? 'Free Pull-up Counter · RPG Calisthenics App | Reppy' : 'Contador de Dominadas Gratis · App Calistenia RPG | Reppy',
       description: isEnglish
-        ? 'Track pull-ups, push-ups and dips. Level up, earn Reppy Coins, beat bosses and compete in global rankings. Free calisthenics app, no ads.'
-        : 'Registra dominadas, flexiones y fondos. Sube de nivel, gana Reppy Coins, derrota bosses y compite en rankings globales. App de calistenia gratis, sin anuncios.',
+        ? 'Track pull-ups, push-ups and dips, level up, equip weapons and armor and beat bosses. Free RPG calisthenics web app: no download, no ads.'
+        : 'Registra dominadas, flexiones y fondos, sube de nivel, equípate armas y armaduras y derrota bosses. App de calistenia RPG gratis en el navegador, sin anuncios.',
       keywords: isEnglish
         ? 'reppy, calisthenics app, pull-up tracker, push-up counter, fitness rpg, bodyweight training, workout tracker'
         : 'reppy, app calistenia, contador dominadas, contador flexiones, fitness rpg, entrenamiento cuerpo libre, tracker repeticiones'
@@ -544,8 +548,8 @@ const metaForRoute = (route, lang) => {
     return {
       title: isEnglish ? 'Best Calisthenics App Free | Reppy' : 'App de Calistenia Gratis | Reppy',
       description: isEnglish
-        ? 'The best free calisthenics app. Track pull-ups, push-ups, dips and muscle-ups. Level up RPG stats, compete in rankings and join community boss fights.'
-        : 'La mejor app de calistenia gratuita. Registra dominadas, flexiones, fondos y muscle-ups. Sube stats RPG, compite en rankings y derrota bosses comunitarios.',
+        ? 'Free calisthenics app that plays like an RPG. Log pull-ups, push-ups, dips and muscle-ups, level up 6 stats, equip weapons and armor and beat bosses.'
+        : 'App de calistenia gratis que se juega como un RPG. Registra dominadas, flexiones, fondos y muscle-ups, sube 6 atributos, equípate armas y armaduras y derrota bosses.',
       keywords: isEnglish
         ? 'calisthenics app, best calisthenics app, free workout tracker, bodyweight training app, street workout app'
         : 'app calistenia, app dominadas, app flexiones, aplicacion calistenia gratis, street workout app, entrenamiento cuerpo libre app'
