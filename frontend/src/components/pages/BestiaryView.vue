@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen">
+  <div class="battle-view relative min-h-screen">
     <div class="bg-dungeon fixed inset-0 -z-10"></div>
 
     <div class="mx-auto w-full max-w-md space-y-3 px-3 pb-24 pt-3 lg:max-w-3xl lg:px-6">
