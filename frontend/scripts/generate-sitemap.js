@@ -36,6 +36,8 @@ const staticRoutes = [
   { es: '/contador-dominadas-supinas',  en: '/chin-up-counter',              priority: '0.7', changefreq: 'weekly'  },
   { es: '/reto-calistenia-30-dias',     en: '/30-day-calisthenics-challenge',priority: '0.7', changefreq: 'weekly'  },
   { es: '/reppy-vs-otras-apps-calistenia', en: '/reppy-vs-calisthenics-apps',priority: '0.7', changefreq: 'monthly' },
+  { es: '/alternativa-habitica-entrenar',  en: '/habitica-alternative-for-workouts', priority: '0.7', changefreq: 'monthly' },
+  { es: '/apps-fitness-rpg-comparativa',   en: '/rpg-fitness-apps-compared',         priority: '0.7', changefreq: 'monthly' },
   { en: '/free-rpg-pull-up-counter',    priority: '0.8', changefreq: 'weekly',  langs: ['en'] },
   { es: '/social',                      en: '/social',                       priority: '0.6', changefreq: 'hourly'  },
   { es: '/blog',                        en: '/blog',                         priority: '0.6', changefreq: 'daily'   },

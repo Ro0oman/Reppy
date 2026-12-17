@@ -29,6 +29,9 @@
         <router-link :to="`/${i18n.locale}`" class="text-sm font-bold text-muted hover:text-foreground transition-colors">
           {{ i18n.t('back_to_home') }} &rarr;
         </router-link>
+        <router-link :to="isEs ? '/es/apps-fitness-rpg-comparativa' : '/en/rpg-fitness-apps-compared'" class="text-sm font-bold text-primary-500 hover:underline">
+          {{ isEs ? 'Comparativa con apps de fitness RPG' : 'Compare with RPG fitness apps' }} &rarr;
+        </router-link>
       </div>
     </section>
 

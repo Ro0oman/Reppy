@@ -27,6 +27,7 @@ const Missions = () => import('./components/pages/Missions.vue')
 const NotFound = () => import('./components/pages/NotFound.vue')
 const ChallengeLanding = () => import('./components/pages/ChallengeLanding.vue')
 const ComparisonLanding = () => import('./components/pages/ComparisonLanding.vue')
+const RpgComparisonLanding = () => import('./components/pages/RpgComparisonLanding.vue')
 const RpgPullupCounterLanding = () => import('./components/pages/RpgPullupCounterLanding.vue')
 const PublicProfile = () => import('./components/pages/PublicProfile.vue')
 
@@ -258,6 +259,22 @@ export const routes = [
         meta: { titleKey: 'vs_seo_title', descriptionKey: 'vs_seo_desc' }
       },
       {
+        path: 'alternativa-habitica-entrenar',
+        alias: 'habitica-alternative-for-workouts',
+        component: RpgComparisonLanding,
+        name: 'seo-vs-habitica',
+        props: { variant: 'habitica' },
+        meta: { titleKey: 'vs_habitica_seo_title', descriptionKey: 'vs_habitica_seo_desc' }
+      },
+      {
+        path: 'apps-fitness-rpg-comparativa',
+        alias: 'rpg-fitness-apps-compared',
+        component: RpgComparisonLanding,
+        name: 'seo-vs-rpg-apps',
+        props: { variant: 'rpgApps' },
+        meta: { titleKey: 'vs_rpg_seo_title', descriptionKey: 'vs_rpg_seo_desc' }
+      },
+      {
         path: 'free-rpg-pull-up-counter',
         component: RpgPullupCounterLanding,
         name: 'seo-free-rpg-pullup',
@@ -326,6 +343,7 @@ export function setupRouterGuards(router) {
         'app-dominadas', 'app-flexiones', 'app-fondos', 'contador-fondos',
         'contador-muscle-ups', 'contador-dominadas-supinas',
         'reto-calistenia-30-dias', 'reppy-vs-otras-apps-calistenia',
+        'alternativa-habitica-entrenar', 'apps-fitness-rpg-comparativa',
         'free-rpg-pull-up-counter'
       ];
       

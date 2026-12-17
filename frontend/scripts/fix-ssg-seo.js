@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { comparisons, comparisonKeyForPath } from '../src/data/comparisons.js';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -33,6 +34,7 @@ const SLUG_MAP = {
   '/es/app-calistenia':              '/en/calisthenics-app',
   '/es/reto-calistenia-30-dias':     '/en/30-day-calisthenics-challenge',
   '/es/reppy-vs-otras-apps-calistenia': '/en/reppy-vs-calisthenics-apps',
+  ...Object.fromEntries(Object.values(comparisons).map(c => [`/es/${c.slugs.es}`, `/en/${c.slugs.en}`])),
 };
 // Build reverse map EN → ES
 const SLUG_MAP_REVERSE = Object.fromEntries(Object.entries(SLUG_MAP).map(([k, v]) => [v, k]));
@@ -307,6 +309,13 @@ const jsonLdForRoute = (route, lang, canonicalUrl) => {
     return JSON.stringify({ '@context': 'https://schema.org', '@graph': [softwareAppSchema(lang, canonicalUrl, 'Reppy', desc), faqSchema(faqs)] });
   }
 
+  // Comparativas RPG (alternativa a Habitica, apps de fitness con rol): FAQ desde src/data/comparisons.js
+  const cmpKey = comparisonKeyForPath(route);
+  if (cmpKey) {
+    const c = comparisons[cmpKey][isEn ? 'en' : 'es'];
+    return JSON.stringify({ '@context': 'https://schema.org', '@graph': [softwareAppSchema(lang, canonicalUrl, 'Reppy', c.intro), faqSchema(c.faqs)] });
+  }
+
   // reppy-vs-otras-apps / reppy-vs-calisthenics-apps
   if (route.endsWith('/reppy-vs-otras-apps-calistenia') || route.endsWith('/reppy-vs-calisthenics-apps')) {
     const faqs = isEn ? [
@@ -541,6 +550,30 @@ const metaForRoute = (route, lang) => {
       keywords: isEnglish
         ? 'reppy vs freeletics, reppy vs calisthenics app, best calisthenics app comparison, calisthenics app review'
         : 'reppy vs freeletics, reppy vs otras apps, mejor app calistenia comparativa, comparacion apps calistenia, reppy alternativa'
+    };
+  }
+
+  if (route.endsWith('/alternativa-habitica-entrenar') || route.endsWith('/habitica-alternative-for-workouts')) {
+    return {
+      title: isEnglish ? 'Habitica Alternative for Workouts | Reppy' : 'Alternativa a Habitica para Entrenar | Reppy',
+      description: isEnglish
+        ? 'Like Habitica, but for training: Reppy logs your sets and reps, turns them into boss damage and lets you equip weapons and armor. Free, open source, no download.'
+        : 'Como Habitica, pero para entrenar: Reppy registra tus series y repeticiones, las convierte en daño contra jefes y te deja equipar armas y armaduras. Gratis y sin descarga.',
+      keywords: isEnglish
+        ? 'habitica alternative, habitica for fitness, habitica workout, gamified workout tracker, rpg workout app'
+        : 'alternativa a habitica, habitica para entrenar, habitica ejercicio, app entrenamiento gamificado, app rpg entrenar'
+    };
+  }
+
+  if (route.endsWith('/apps-fitness-rpg-comparativa') || route.endsWith('/rpg-fitness-apps-compared')) {
+    return {
+      title: isEnglish ? 'RPG Fitness Apps Compared (2026) | Reppy' : 'Apps de Fitness RPG Comparadas (2026) | Reppy',
+      description: isEnglish
+        ? 'Reppy vs Habitica, CaliQuest, RPGFitness and Workout Quest: price, platform, workout logging, weapons and armor, and bosses. An honest table, gaps included.'
+        : 'Reppy frente a Habitica, CaliQuest, RPGFitness y Workout Quest: precio, plataforma, registro de entrenos, armas y armaduras, y jefes. Tabla honesta, con sus carencias.',
+      keywords: isEnglish
+        ? 'rpg fitness app, gamified fitness apps, fitness rpg comparison, workout rpg app, best gamified workout app'
+        : 'app fitness rpg, apps fitness gamificadas, app entrenamiento rpg, mejor app gamificada entrenar, comparativa apps fitness rpg'
     };
   }
 

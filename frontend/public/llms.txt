@@ -24,6 +24,8 @@
 - [Pull-up app for Android & iPhone](https://reppy.romandev.app/en/pull-up-app): The pull-up tracking app as an installable PWA on any device.
 - [30-day calisthenics challenge](https://reppy.romandev.app/en/30-day-calisthenics-challenge): Beginner-friendly 30-day plan of daily pull-ups, push-ups and dips with weekly volume progression.
 - [Reppy vs other calisthenics apps](https://reppy.romandev.app/en/reppy-vs-calisthenics-apps): How Reppy compares to Freeletics, Madbarz and Google Fit for bodyweight training.
+- [RPG fitness apps compared](https://reppy.romandev.app/en/rpg-fitness-apps-compared): Reppy vs Habitica, CaliQuest, RPGFitness and Workout Quest (price, platform, workout logging, gear, bosses), including where Reppy falls short.
+- [Habitica alternative for workouts](https://reppy.romandev.app/en/habitica-alternative-for-workouts): How Reppy differs from Habitica: it logs real sets and reps instead of generic habits.
 - [Free RPG pull-up counter](https://reppy.romandev.app/en/free-rpg-pull-up-counter): Gamified pull-up counter with XP, levels and boss fights.
 - [Blog](https://reppy.romandev.app/en/blog): Calisthenics guides, training programs and progression tutorials.
 
