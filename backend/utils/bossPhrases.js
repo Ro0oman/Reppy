@@ -69,6 +69,41 @@ const bossPhrases = {
     "¡Baja del dragón y toca el suelo haciendo pushups!",
     "¡Forjado en la batalla y en la barra!"
   ],
+  'Gwyn, Señor de la Ceniza': [
+    "¡La Primera Llama se apaga cada vez que cortas tu racha!",
+    "Mil años avivando el fuego y tú no aguantas tres días seguidos.",
+    "¡Tus dorsales serán ceniza antes que mi corona!",
+    "Enlaza la llama... y enlaza una semana entera de entrenos.",
+    "¡Ni los dioses perdonan una dominada sin bloquear arriba!"
+  ],
+  'Radahn, Azote Estelar': [
+    "¡Domino la gravedad y aun así tú subes menos que yo!",
+    "¡Las estrellas se detienen para verte fallar la última rep!",
+    "¡Mi caballo es pequeño porque mis piernas hacen el trabajo!",
+    "¡Lluvia de meteoritos sobre quien no aguanta la serie!",
+    "¡Ven a por mí, que la resistencia no se compra!"
+  ],
+  'Sif, la Gran Loba Gris': [
+    "¡Agarro la espada con los dientes; tú ni con las dos manos la barra!",
+    "¡Cojeo, pero no me salto ni una serie!",
+    "¡Mis saltos son más explosivos que tus muscle-ups!",
+    "¡Aúllo cada vez que alguien hace media repetición!",
+    "Protejo esta tumba... y tu racha, si la cuidas."
+  ],
+  'Titán de la Barra Fija': [
+    "¡Nací colgado de una barra y nunca me solté!",
+    "¡Cada día que entrenas seguido me resbala un dedo!",
+    "¡Mi agarre es eterno; tu constancia, no tanto!",
+    "¡Vuelve mañana o me quedaré aquí colgado otro siglo!",
+    "¡Un día suelto no me hace ni cosquillas, pero cien seguidos sí!"
+  ],
+  'Hidra de las Mil Flexiones': [
+    "¡Córtame una cabeza y te pido dos series más!",
+    "¡Mil cabezas, mil flexiones, cero excusas!",
+    "¡Solo me vence quien vuelve día tras día!",
+    "¡Pecho al suelo o te muerde otra cabeza!",
+    "¡Cada cabeza cuenta tus reps, y ninguna está contenta!"
+  ],
   'El Conejo de Acero': [
     "¡Salto más alto que tus metas de entrenamiento!",
     "¡Huevos de acero para dorsales de hierro!",
