@@ -43,7 +43,19 @@ const staticRoutes = [
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-const urlEntry = ({ loc, lastmod, changefreq, priority, esHref, enHref }) => `  <url>
+// Capturas reales de la app: van como <image:image> en la home y en las landings de app
+// (mismas URLs que APP_SCREENSHOTS en fix-ssg-seo.js).
+const SCREENSHOTS = [
+  '/img/screenshots/reppy-inventario-armas-armaduras.webp',
+  '/img/screenshots/reppy-registro-repeticiones.webp',
+  '/img/screenshots/reppy-rutinas-calistenia.webp'
+];
+const IMAGE_ROUTES = new Set(['', '/app-calistenia', '/calisthenics-app', '/app-dominadas', '/pull-up-app']);
+const imageTags = (path) => IMAGE_ROUTES.has(path)
+  ? SCREENSHOTS.map(p => `    <image:image><image:loc>${BASE_URL}${p}</image:loc></image:image>\n`).join('')
+  : '';
+
+const urlEntry = ({ loc, lastmod, changefreq, priority, esHref, enHref, path = null }) => `  <url>
     <loc>${loc}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${changefreq}</changefreq>
@@ -51,11 +63,12 @@ const urlEntry = ({ loc, lastmod, changefreq, priority, esHref, enHref }) => `  
     <xhtml:link rel="alternate" hreflang="es" href="${esHref}" />
     <xhtml:link rel="alternate" hreflang="en" href="${enHref}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${esHref}" />
-  </url>\n`;
+${path === null ? '' : imageTags(path)}  </url>\n`;
 
 const urlsetOpen = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n`;
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n`;
 const urlsetClose = `</urlset>`;
 
 // ── Build pages sitemap ───────────────────────────────────────────────────────
@@ -73,9 +86,9 @@ const buildPagesSitemap = () => {
       const enHref = `${BASE_URL}/en${enPath}`;
 
       // ES entry
-      xml += urlEntry({ loc: esHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref });
+      xml += urlEntry({ loc: esHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref, path: esPath });
       // EN entry
-      xml += urlEntry({ loc: enHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref });
+      xml += urlEntry({ loc: enHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref, path: enPath });
 
     } else if (langs.includes('en')) {
       // English-only (e.g. /free-rpg-pull-up-counter)

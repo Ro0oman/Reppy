@@ -118,6 +118,13 @@ const rpgPullupJsonLd = () => JSON.stringify({
   ]
 });
 
+// Capturas reales de la app (móvil). Se repiten en generate-sitemap.js (sitemap de imágenes).
+const APP_SCREENSHOTS = [
+  { url: 'https://reppy.romandev.app/img/screenshots/reppy-inventario-armas-armaduras.webp', es: 'Reppy: inventario con armas, armaduras, cascos y botas con stats RPG', en: 'Reppy: inventory with weapons, armor, helmets and boots with RPG stats' },
+  { url: 'https://reppy.romandev.app/img/screenshots/reppy-registro-repeticiones.webp', es: 'Reppy: registro rápido de repeticiones de dominadas, flexiones y más', en: 'Reppy: quick rep logging for pull-ups, push-ups and more' },
+  { url: 'https://reppy.romandev.app/img/screenshots/reppy-rutinas-calistenia.webp', es: 'Reppy: rutinas de calistenia para principiantes e intermedios', en: 'Reppy: calisthenics routines for beginners and intermediates' }
+];
+
 const softwareAppSchema = (lang, url, name, description) => ({
   '@type': 'SoftwareApplication',
   name: 'Reppy',
@@ -127,6 +134,7 @@ const softwareAppSchema = (lang, url, name, description) => ({
   description,
   inLanguage: lang === 'en' ? 'en' : 'es',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+  screenshot: APP_SCREENSHOTS.map(sc => ({ '@type': 'ImageObject', url: sc.url, caption: lang === 'en' ? sc.en : sc.es })),
   featureList: lang === 'en'
     ? ['Free pull-up counter', 'Push-up tracker', 'Dips counter', 'RPG progression', 'Global leaderboard', 'Streak heatmap', 'Community boss fights']
     : ['Contador de dominadas gratis', 'Tracker de flexiones', 'Contador de fondos', 'Progresión RPG', 'Ranking global', 'Heatmap de racha', 'Boss fights comunitarios']
