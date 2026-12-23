@@ -6,11 +6,11 @@
         class="cursor-pointer fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-md px-3 py-4"
         @click.self="dismissOnboarding"
       >
-        <div class="vibe-modal w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-[1.5rem] border border-white/10 bg-deep-abyss shadow-2xl">
+        <div class="vibe-modal w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-deep-abyss shadow-2xl">
           <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-deep-abyss/95 px-4 py-4 backdrop-blur-xl sm:px-6">
             <div class="min-w-0">
-              <p class="text-xs font-bold uppercase tracking-wide text-primary-500">{{ i18n.t('goal_kicker') }}</p>
-              <h2 class="mt-1 text-xl font-black uppercase leading-tight tracking-tight text-foreground sm:text-2xl">
+              <p class="text-xs font-bold text-primary-500">{{ i18n.t('goal_kicker') }}</p>
+              <h2 class="mt-1 text-xl font-bold leading-tight tracking-tight text-foreground sm:text-2xl">
                 {{ i18n.t('onboarding_goal_title') }}
               </h2>
             </div>
@@ -33,7 +33,7 @@
                 @click="step = 'guided'"
               >
                 <Target class="h-5 w-5 text-primary-500" />
-                <h3 class="mt-4 text-lg font-black leading-tight text-foreground">
+                <h3 class="mt-4 text-lg font-semibold leading-tight text-foreground">
                   {{ i18n.t('onboarding_goal_guided') }}
                 </h3>
                 <p class="mt-2 text-sm font-semibold leading-relaxed text-muted/70">
@@ -48,7 +48,7 @@
                 @click="chooseFree"
               >
                 <ListChecks class="h-5 w-5 text-emerald-400" />
-                <h3 class="mt-4 text-lg font-black leading-tight text-foreground">
+                <h3 class="mt-4 text-lg font-semibold leading-tight text-foreground">
                   {{ i18n.t('onboarding_goal_free') }}
                 </h3>
                 <p class="mt-2 text-sm font-semibold leading-relaxed text-muted/70">
@@ -60,7 +60,7 @@
             <div v-else class="space-y-5">
               <button
                 type="button"
-                class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted transition hover:text-foreground"
+                class="inline-flex items-center gap-2 text-xs font-semibold text-muted transition hover:text-foreground"
                 @click="step = 'choice'"
               >
                 <ChevronLeft class="h-4 w-4" />
@@ -80,28 +80,28 @@
 
               <div class="grid gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:grid-cols-3">
                 <label class="space-y-2">
-                  <span class="text-[10px] font-black uppercase tracking-widest text-muted">{{ i18n.t('pullups') }}</span>
+                  <span class="text-xs font-semibold text-muted">{{ i18n.t('pullups') }}</span>
                   <input v-model.number="baselinePullups" min="0" type="number" class="field" />
                 </label>
                 <label class="space-y-2">
-                  <span class="text-[10px] font-black uppercase tracking-widest text-muted">{{ i18n.t('pushups') }}</span>
+                  <span class="text-xs font-semibold text-muted">{{ i18n.t('pushups') }}</span>
                   <input v-model.number="baselinePushups" min="0" type="number" class="field" />
                 </label>
                 <label class="space-y-2">
-                  <span class="text-[10px] font-black uppercase tracking-widest text-muted">{{ i18n.t('dips') }}</span>
+                  <span class="text-xs font-semibold text-muted">{{ i18n.t('dips') }}</span>
                   <input v-model.number="baselineDips" min="0" type="number" class="field" />
                 </label>
               </div>
 
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <span class="text-[10px] font-black uppercase tracking-widest text-muted">
+                  <span class="text-xs font-semibold text-muted">
                     {{ i18n.t('goal_days_per_week') }}
                   </span>
                   <input v-model.number="daysPerWeek" min="1" max="7" type="number" class="field mt-2" />
                 </label>
                 <label class="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                  <span class="text-sm font-black text-foreground">
+                  <span class="text-sm font-semibold text-foreground">
                     {{ i18n.t('goal_have_bar') }}
                   </span>
                   <input v-model="hasPullupBar" type="checkbox" class="h-5 w-5 accent-primary-500" />

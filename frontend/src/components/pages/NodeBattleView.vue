@@ -9,7 +9,7 @@
 
       <!-- Back to map -->
       <button type="button" @click="goToMap"
-        class="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-bold text-white/70 transition-all active:scale-95 hover:bg-white/5">
+        class="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-bold text-white/70 transition active:scale-95 hover:bg-white/5">
         <ArrowLeft class="h-3.5 w-3.5" /> {{ i18n.t('campaign_back_to_map') }}
       </button>
 

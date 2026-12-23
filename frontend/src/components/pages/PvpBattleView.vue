@@ -3,16 +3,16 @@
     <!-- Cargando, o no se puede enseñar -->
     <div v-if="!fight" class="relative z-10 m-auto w-full max-w-md text-center">
       <Loader2 v-if="!loadError" class="w-10 h-10 text-primary-500 animate-spin mx-auto" />
-      <section v-else class="bg-surface border border-border rounded-[2rem] p-8 space-y-4">
+      <section v-else class="bg-surface border border-border rounded-2xl p-8 space-y-4">
         <Swords class="w-10 h-10 text-muted/40 mx-auto" />
-        <h1 class="text-lg font-black text-foreground italic uppercase tracking-tighter">
+        <h1 class="text-lg font-semibold text-foreground">
           {{ i18n.t(loadError === 'not_found' ? 'pvp_not_found' : 'pvp_load_failed') }}
         </h1>
         <div class="flex justify-center gap-3">
-          <button v-if="loadError !== 'not_found'" @click="refresh" class="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+          <button v-if="loadError !== 'not_found'" @click="refresh" class="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-semibold transition">
             {{ i18n.t('pvp_retry') }}
           </button>
-          <button @click="leave" class="px-6 py-3 bg-foreground/[0.06] hover:bg-foreground/10 text-foreground border border-border rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+          <button @click="leave" class="px-6 py-3 bg-foreground/[0.06] hover:bg-foreground/10 text-foreground border border-border rounded-xl text-xs font-semibold transition">
             {{ i18n.t('pvp_return') }}
           </button>
         </div>
@@ -24,7 +24,7 @@
       <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         <img :src="arenaImage(fight.battlefield)" alt="" class="w-full h-full object-cover opacity-30" @error="showDefaultArena" />
         <div class="absolute inset-0 bg-background/60 backdrop-blur-[1px]"></div>
-        <div v-if="fight.battlefield === 'Neon Gym'" class="absolute inset-0 opacity-20 bg-gradient-to-tr from-cyan-500/20 via-purple-500/20 to-cyan-500/20 animate-pulse"></div>
+        <div v-if="fight.battlefield === 'Neon Gym'" class="absolute inset-0 opacity-20 bg-gradient-to-tr from-cyan-500/20 via-purple-500/20 to-cyan-500/20"></div>
         <div v-if="fight.battlefield === 'Dark Arena'" class="absolute inset-0 opacity-40 shadow-[inset_0_0_200px_rgba(255,0,0,0.2)]"></div>
       </div>
 
@@ -33,12 +33,12 @@
         <!-- Player 1 HP -->
         <div class="space-y-2 min-w-0">
           <div class="flex flex-wrap justify-between items-end gap-x-2">
-            <span class="text-[10px] font-black text-foreground uppercase tracking-widest italic truncate max-w-full">{{ fight.challenger_name }}</span>
-            <span class="text-xs font-black text-foreground tabular-nums">{{ fight.hp1 }} / {{ fight.max_hp }}</span>
+            <span class="text-xs font-semibold text-foreground truncate max-w-full">{{ fight.challenger_name }}</span>
+            <span class="text-xs font-semibold text-foreground tabular-nums">{{ fight.hp1 }} / {{ fight.max_hp }}</span>
           </div>
           <div class="h-6 bg-foreground/10 rounded-full border border-border overflow-hidden p-1">
             <div
-              class="h-full rounded-full transition-all duration-500 ease-out"
+              class="h-full rounded-full transition-[width] duration-500 ease-out"
               :class="hpColor(fight.hp1)"
               :style="{ width: hpPercent(fight.hp1) + '%' }"
             ></div>
@@ -47,23 +47,23 @@
 
         <!-- Center: Timer -->
         <div class="flex flex-col items-center gap-1 min-w-[80px]">
-          <div class="min-w-16 h-16 px-2 rounded-2xl bg-surface border-2 border-primary-500 flex items-center justify-center shadow-[0_0_30px_rgba(59,130,246,0.3)]">
-            <span class="text-2xl font-black italic text-foreground tabular-nums" :class="{ 'text-red-500 animate-pulse': isActive && secondsLeft < 10 }">
+          <div class="min-w-16 h-16 px-2 rounded-2xl bg-surface border-2 border-primary-500 flex items-center justify-center">
+            <span class="text-2xl font-bold text-foreground tabular-nums" :class="{ 'text-red-500': isActive && secondsLeft < 10 }">
               {{ formatClock(isActive ? secondsLeft : fight.time_limit) }}
             </span>
           </div>
-          <span class="text-xs font-black text-primary-500 uppercase tracking-[0.2em]">{{ i18n.t('pvp_time') }}</span>
+          <span class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_time') }}</span>
         </div>
 
         <!-- Player 2 HP -->
         <div class="space-y-2 min-w-0 text-right">
           <div class="flex flex-wrap-reverse justify-between items-end gap-x-2">
-            <span class="text-xs font-black text-foreground tabular-nums">{{ fight.hp2 }} / {{ fight.max_hp }}</span>
-            <span class="text-[10px] font-black text-foreground uppercase tracking-widest italic truncate max-w-full">{{ fight.challenged_name }}</span>
+            <span class="text-xs font-semibold text-foreground tabular-nums">{{ fight.hp2 }} / {{ fight.max_hp }}</span>
+            <span class="text-xs font-semibold text-foreground truncate max-w-full">{{ fight.challenged_name }}</span>
           </div>
           <div class="h-6 bg-foreground/10 rounded-full border border-border overflow-hidden p-1">
             <div
-              class="h-full rounded-full transition-all duration-500 ease-out ml-auto"
+              class="h-full rounded-full transition-[width] duration-500 ease-out ml-auto"
               :class="hpColor(fight.hp2)"
               :style="{ width: hpPercent(fight.hp2) + '%' }"
             ></div>
@@ -75,9 +75,9 @@
       <div class="relative z-10 flex-1 w-full max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-center gap-6 md:gap-24 py-6 md:py-12">
         <div class="relative group" :class="{ 'opacity-50 grayscale scale-95': fight.hp1 <= 0 }">
           <div class="absolute -inset-4 bg-primary-500/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <UserAvatar :src="fight.challenger_avatar" :name="fight.challenger_name" class="relative w-32 h-32 md:w-56 md:h-56 rounded-full border-4 border-border text-5xl shadow-[0_0_30px_rgba(59,130,246,0.35)] animate-float" />
+          <UserAvatar :src="fight.challenger_avatar" :name="fight.challenger_name" class="relative w-32 h-32 md:w-56 md:h-56 rounded-full border-4 border-border text-5xl animate-float" />
           <div class="absolute -bottom-6 inset-x-0 text-center">
-            <div class="px-4 py-1 bg-foreground/85 border border-border rounded-full text-[10px] font-black text-background uppercase italic tracking-widest inline-block whitespace-nowrap">
+            <div class="px-4 py-1 bg-foreground/85 border border-border rounded-full text-xs font-semibold text-background inline-block whitespace-nowrap">
               {{ fight.damage1 }} {{ i18n.t('pvp_total_dmg') }}
             </div>
           </div>
@@ -87,15 +87,15 @@
         <div class="shrink-0 flex flex-col items-center gap-2 md:gap-4">
           <div class="w-14 h-14 md:w-20 md:h-20 rounded-full bg-surface border-2 md:border-4 border-border flex items-center justify-center shadow-2xl relative overflow-hidden">
             <div class="absolute inset-0 bg-gradient-to-tr from-primary-500/20 to-transparent"></div>
-            <span class="text-3xl font-black italic text-primary-500 z-10">{{ i18n.t('pvp_vs') }}</span>
+            <span class="text-3xl font-bold text-primary-500 z-10">{{ i18n.t('pvp_vs') }}</span>
           </div>
           <div class="flex flex-col items-center text-center">
-            <span class="text-xs font-black text-muted uppercase tracking-[0.4em]">{{ arenaName }}</span>
+            <span class="text-xs font-semibold text-muted">{{ arenaName }}</span>
             <div class="flex flex-wrap justify-center items-center gap-2 mt-2">
-              <span v-for="ex in fight.allowed_exercises" :key="ex" class="px-2 py-0.5 bg-foreground/[0.06] border border-border rounded text-[10px] font-bold text-muted uppercase">
+              <span v-for="ex in fight.allowed_exercises" :key="ex" class="px-2 py-0.5 bg-foreground/[0.06] border border-border rounded text-xs font-bold text-muted">
                 {{ i18n.t(ex) }}
               </span>
-              <span v-if="fight.anticheat_enabled === false" class="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded text-[10px] font-bold text-amber-500 uppercase">
+              <span v-if="fight.anticheat_enabled === false" class="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded text-xs font-bold text-amber-500">
                 {{ i18n.t('pvp_no_anticheat') }}
               </span>
             </div>
@@ -105,9 +105,9 @@
         <!-- Challenged Avatar Area -->
         <div class="relative group" :class="{ 'opacity-50 grayscale scale-95': fight.hp2 <= 0 }">
           <div class="absolute -inset-4 bg-primary-500/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <UserAvatar :src="fight.challenged_avatar" :name="fight.challenged_name" class="relative w-32 h-32 md:w-56 md:h-56 rounded-full border-4 border-border text-5xl shadow-[0_0_30px_rgba(59,130,246,0.35)] animate-float" style="animation-delay: -2s" />
+          <UserAvatar :src="fight.challenged_avatar" :name="fight.challenged_name" class="relative w-32 h-32 md:w-56 md:h-56 rounded-full border-4 border-border text-5xl animate-float" style="animation-delay: -2s" />
           <div class="absolute -bottom-6 inset-x-0 text-center">
-            <div class="px-4 py-1 bg-foreground/85 border border-border rounded-full text-[10px] font-black text-background uppercase italic tracking-widest inline-block whitespace-nowrap">
+            <div class="px-4 py-1 bg-foreground/85 border border-border rounded-full text-xs font-semibold text-background inline-block whitespace-nowrap">
               {{ fight.damage2 }} {{ i18n.t('pvp_total_dmg') }}
             </div>
           </div>
@@ -117,7 +117,7 @@
       <!-- Controls Footer -->
       <div class="relative z-10 w-full max-w-4xl mx-auto mt-auto mb-4 md:mb-8">
         <!-- Se acabó el tiempo: el servidor está haciendo las cuentas -->
-        <p v-if="isActive && secondsLeft === 0" role="status" class="flex items-center justify-center gap-3 text-xs font-black text-muted uppercase tracking-widest">
+        <p v-if="isActive && secondsLeft === 0" role="status" class="flex items-center justify-center gap-3 text-xs font-semibold text-muted">
           <Loader2 class="w-4 h-4 animate-spin" /> {{ i18n.t('pvp_closing') }}
         </p>
 
@@ -128,16 +128,16 @@
               :key="`${btn.exercise}-${btn.reps}`"
               @click="logSet(btn.exercise, btn.reps)"
               :disabled="logging || resting"
-              class="shrink-0 px-6 py-4 bg-surface border border-border rounded-2xl flex flex-col items-center gap-1 transition-all hover:border-primary-500/50 hover:bg-primary-500/5 active:scale-95 disabled:opacity-30"
+              class="shrink-0 px-6 py-4 bg-surface border border-border rounded-2xl flex flex-col items-center gap-1 transition hover:border-primary-500/50 hover:bg-primary-500/5 active:scale-95 disabled:opacity-30"
             >
-              <span class="text-lg font-black text-foreground italic tracking-tighter">+{{ btn.reps }}</span>
-              <span class="text-xs font-bold text-muted uppercase tracking-widest">{{ i18n.t(btn.exercise) }}</span>
+              <span class="text-lg font-semibold text-foreground">+{{ btn.reps }}</span>
+              <span class="text-xs font-bold text-muted">{{ i18n.t(btn.exercise) }}</span>
             </button>
           </div>
 
           <form class="flex flex-wrap items-center gap-3 md:gap-4" @submit.prevent="logSet(manualEx, manualReps)">
             <div class="flex-1 min-w-[220px] flex gap-2">
-              <select v-model="manualEx" :aria-label="i18n.t('pvp_exercise')" class="bg-surface border border-border rounded-xl px-4 py-3 text-[10px] font-black text-foreground uppercase outline-none focus:border-primary-500/50">
+              <select v-model="manualEx" :aria-label="i18n.t('pvp_exercise')" class="bg-surface border border-border rounded-xl px-4 py-3 text-xs font-semibold text-foreground outline-none focus:border-primary-500/50">
                 <option v-for="ex in fight.allowed_exercises" :key="ex" :value="ex">{{ i18n.t(ex) }}</option>
               </select>
               <input
@@ -148,13 +148,13 @@
                 max="500"
                 :aria-label="i18n.t('pvp_reps')"
                 :placeholder="i18n.t('pvp_reps')"
-                class="flex-1 min-w-0 bg-surface border border-border rounded-xl px-4 py-3 text-sm font-black text-foreground outline-none focus:border-primary-500/50"
+                class="flex-1 min-w-0 bg-surface border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground outline-none focus:border-primary-500/50"
               />
             </div>
             <button
               type="submit"
               :disabled="logging || resting || !manualReps"
-              class="flex-1 md:flex-none px-6 md:px-10 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-lg shadow-primary-500/20 disabled:opacity-50"
+              class="flex-1 md:flex-none px-6 md:px-10 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-semibold transition disabled:opacity-50"
             >
               {{ i18n.t(logging ? 'pvp_syncing' : resting ? 'pvp_rest' : 'pvp_log_reps') }}
             </button>
@@ -165,45 +165,45 @@
               :disabled="confettiCooldown"
               :aria-label="i18n.t('pvp_confetti')"
               :title="i18n.t('pvp_confetti')"
-              class="p-3 bg-foreground/[0.06] border border-border rounded-xl hover:bg-foreground/10 transition-all text-foreground disabled:opacity-30"
+              class="p-3 bg-foreground/[0.06] border border-border rounded-xl hover:bg-foreground/10 transition text-foreground disabled:opacity-30"
             >
               <Zap class="w-5 h-5" :class="{ 'motion-safe:animate-bounce': !confettiCooldown }" />
             </button>
           </form>
         </div>
 
-        <p v-else-if="isActive" class="text-center text-xs font-black text-muted uppercase tracking-widest">{{ i18n.t('pvp_watching') }}</p>
+        <p v-else-if="isActive" class="text-center text-xs font-semibold text-muted">{{ i18n.t('pvp_watching') }}</p>
 
-        <div v-else-if="fight.status === 'pending' && isChallenged" class="bg-primary-500/10 border border-primary-500/30 rounded-[2rem] p-6 md:p-8 text-center space-y-6">
-          <h2 class="text-2xl font-black text-foreground italic uppercase tracking-tighter">{{ i18n.t('pvp_request_received') }}</h2>
+        <div v-else-if="fight.status === 'pending' && isChallenged" class="bg-primary-500/10 border border-primary-500/30 rounded-2xl p-6 md:p-8 text-center space-y-6">
+          <h2 class="text-2xl font-bold text-foreground">{{ i18n.t('pvp_request_received') }}</h2>
           <p class="text-sm text-muted">{{ i18n.t('pvp_request_desc') }}</p>
           <div class="flex flex-wrap justify-center gap-3">
-            <button @click="answer('accept')" :disabled="answering" class="px-8 md:px-12 py-4 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] shadow-xl shadow-primary-500/20 transition-all active:scale-95 disabled:opacity-50">
+            <button @click="answer('accept')" :disabled="answering" class="px-8 md:px-12 py-4 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50">
               {{ i18n.t('pvp_accept_challenge') }}
             </button>
-            <button @click="answer('decline')" :disabled="answering" class="px-8 py-4 bg-foreground/[0.06] hover:bg-foreground/10 text-muted border border-border rounded-2xl text-xs font-black uppercase tracking-[0.2em] transition-all active:scale-95 disabled:opacity-50">
+            <button @click="answer('decline')" :disabled="answering" class="px-8 py-4 bg-foreground/[0.06] hover:bg-foreground/10 text-muted border border-border rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50">
               {{ i18n.t('pvp_decline') }}
             </button>
           </div>
         </div>
 
-        <div v-else-if="fight.status === 'pending'" class="bg-foreground/[0.03] border border-border rounded-[2rem] p-6 md:p-8 text-center space-y-4">
+        <div v-else-if="fight.status === 'pending'" class="bg-foreground/[0.03] border border-border rounded-2xl p-6 md:p-8 text-center space-y-4">
           <Loader2 class="w-8 h-8 md:w-10 md:h-10 text-primary-500 animate-spin mx-auto" />
-          <h2 class="text-lg md:text-xl font-black text-foreground italic uppercase tracking-tighter">{{ i18n.t('pvp_waiting') }}</h2>
+          <h2 class="text-lg md:text-xl font-bold text-foreground">{{ i18n.t('pvp_waiting') }}</h2>
           <p class="text-xs text-muted font-bold">{{ i18n.t('pvp_waiting_desc') }}</p>
           <div class="flex flex-wrap justify-center gap-3 pt-2">
-            <button @click="leave" class="px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+            <button @click="leave" class="px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground rounded-xl text-xs font-semibold transition">
               {{ i18n.t('x_pvp_leave') }}
             </button>
-            <button @click="answer('decline')" :disabled="answering" class="px-6 py-2 text-muted hover:text-red-500 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50">
+            <button @click="answer('decline')" :disabled="answering" class="px-6 py-2 text-muted hover:text-red-500 rounded-xl text-xs font-semibold transition disabled:opacity-50">
               {{ i18n.t('pvp_cancel') }}
             </button>
           </div>
         </div>
 
-        <div v-else-if="fight.status === 'declined' || fight.status === 'cancelled'" class="bg-surface border border-border rounded-[2rem] p-6 md:p-8 text-center space-y-4">
-          <h2 class="text-lg md:text-xl font-black text-foreground italic uppercase tracking-tighter">{{ i18n.t(`pvp_${fight.status}`) }}</h2>
-          <button @click="leave" class="px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground rounded-xl text-xs font-black uppercase tracking-widest transition-all">
+        <div v-else-if="fight.status === 'declined' || fight.status === 'cancelled'" class="bg-surface border border-border rounded-2xl p-6 md:p-8 text-center space-y-4">
+          <h2 class="text-lg md:text-xl font-bold text-foreground">{{ i18n.t(`pvp_${fight.status}`) }}</h2>
+          <button @click="leave" class="px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground rounded-xl text-xs font-semibold transition">
             {{ i18n.t('pvp_return') }}
           </button>
         </div>
@@ -214,34 +214,34 @@
         <div v-if="result" role="dialog" aria-modal="true" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-background/90 backdrop-blur-xl">
           <div class="pvp-result-card p-8 md:p-12 text-center space-y-8 max-w-md w-full">
             <div class="relative inline-block">
-              <component :is="result.winner ? Trophy : Swords" class="w-20 h-20 text-amber-500 mx-auto drop-shadow-[0_0_20px_rgba(245,158,11,0.5)]" />
+              <component :is="result.winner ? Trophy : Swords" class="w-20 h-20 text-amber-500 mx-auto" />
               <div class="absolute inset-0 bg-amber-500/20 blur-3xl rounded-full"></div>
             </div>
 
             <div class="space-y-2">
-              <h2 class="text-[10px] font-black uppercase tracking-[0.5em]" :class="result.lost ? 'text-muted' : 'text-primary-500'">{{ i18n.t(result.title) }}</h2>
-              <h1 v-if="result.winner" class="text-4xl font-black text-foreground uppercase italic tracking-tighter break-words">{{ result.winner }}</h1>
+              <h2 class="text-xs font-semibold" :class="result.lost ? 'text-muted' : 'text-primary-500'">{{ i18n.t(result.title) }}</h2>
+              <h1 v-if="result.winner" class="text-4xl font-bold text-foreground break-words">{{ result.winner }}</h1>
               <p v-if="result.lost" class="text-xs text-muted">{{ i18n.t('pvp_winner_is_rival') }}</p>
             </div>
 
             <table class="w-full border-y border-border text-xs">
-              <thead class="text-muted uppercase tracking-widest">
+              <thead class="text-muted">
                 <tr>
                   <td class="py-3"></td>
                   <th scope="col" class="py-3 font-bold">{{ i18n.t('pvp_total_dmg') }}</th>
                   <th scope="col" class="py-3 font-bold">{{ i18n.t('pvp_hp_remaining') }}</th>
                 </tr>
               </thead>
-              <tbody class="text-foreground font-black tabular-nums">
+              <tbody class="text-foreground font-semibold tabular-nums">
                 <tr v-for="row in result.rows" :key="row.id">
-                  <th scope="row" class="pb-3 pr-2 text-left uppercase italic break-words">{{ row.name }}</th>
+                  <th scope="row" class="pb-3 pr-2 text-left break-words">{{ row.name }}</th>
                   <td class="pb-3 text-lg">{{ row.damage }}</td>
                   <td class="pb-3 text-lg">{{ row.hp }}</td>
                 </tr>
               </tbody>
             </table>
 
-            <button @click="leave" class="w-full py-4 bg-foreground/[0.06] hover:bg-foreground/10 text-foreground border border-border rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] transition-all">
+            <button @click="leave" class="w-full py-4 bg-foreground/[0.06] hover:bg-foreground/10 text-foreground border border-border rounded-2xl text-xs font-semibold transition">
               {{ i18n.t('pvp_return') }}
             </button>
           </div>

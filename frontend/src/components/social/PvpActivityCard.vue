@@ -1,7 +1,7 @@
 <template>
   <div
-    class="relative overflow-hidden transition-all duration-300 hover:scale-[1.01] card-stats p-6 md:p-8 space-y-6"
-    :class="isLive ? 'border-primary-500/50 shadow-[0_0_40px_rgba(59,130,246,0.1)]' : 'border-white/5 opacity-90'"
+    class="relative overflow-hidden transition duration-300 card-stats p-6 md:p-8 space-y-6"
+    :class="isLive ? 'border-primary-500/50' : 'border-white/5 opacity-90'"
   >
     <!-- Battlefield Background -->
     <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden opacity-30">
@@ -15,13 +15,13 @@
       <div class="flex items-center gap-3">
         <div
           class="p-2.5 rounded-xl border"
-          :class="isLive ? 'bg-primary-500/20 border-primary-500/30 text-primary-500 animate-pulse' : 'bg-white/5 border-white/10 text-muted'"
+          :class="isLive ? 'bg-primary-500/20 border-primary-500/30 text-primary-500' : 'bg-white/5 border-white/10 text-muted'"
         >
           <Swords class="w-5 h-5" />
         </div>
         <div>
-          <h3 class="text-xs font-black text-foreground uppercase italic tracking-[0.2em]">{{ i18n.t('ui_pvp_combat') }}</h3>
-          <p class="text-xs font-bold text-muted uppercase tracking-widest mt-0.5">
+          <h3 class="text-xs font-semibold text-foreground">{{ i18n.t('ui_pvp_combat') }}</h3>
+          <p class="text-xs font-bold text-muted mt-0.5">
             {{ i18n.t(isLive ? 'pvp_card_live' : fight.status === 'active' ? 'pvp_closing' : 'pvp_card_over') }}
           </p>
         </div>
@@ -29,37 +29,37 @@
 
       <!-- Timer (if active) -->
       <div v-if="isLive" class="px-3 py-1.5 bg-black/40 border border-primary-500/30 rounded-lg flex items-center gap-2">
-        <span class="w-1.5 h-1.5 rounded-full bg-primary-500 animate-ping"></span>
-        <span class="text-[10px] font-black text-white tabular-nums">{{ formatClock(secondsLeft) }}</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-primary-500"></span>
+        <span class="text-xs font-semibold text-white tabular-nums">{{ formatClock(secondsLeft) }}</span>
       </div>
     </div>
 
     <!-- VS Display -->
     <div class="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 py-4">
       <template v-for="(fighter, index) in fighters" :key="fighter.id">
-        <span v-if="index === 1" class="text-2xl font-black italic text-foreground opacity-20">{{ i18n.t('pvp_vs') }}</span>
+        <span v-if="index === 1" class="text-2xl font-bold text-foreground opacity-20">{{ i18n.t('pvp_vs') }}</span>
         <div
-          class="flex flex-col items-center gap-3 min-w-0 text-center transition-all duration-500"
+          class="flex flex-col items-center gap-3 min-w-0 text-center transition duration-500"
           :class="{ 'scale-110 z-10': fighter.won, 'opacity-40 grayscale': fight.winner_id && !fighter.won }"
         >
           <div class="relative">
-            <div v-if="fighter.won" class="absolute -inset-4 bg-amber-500/20 blur-xl rounded-full animate-pulse"></div>
+            <div v-if="fighter.won" class="absolute -inset-4 bg-amber-500/20 blur-xl rounded-full"></div>
             <UserAvatar
               :src="fighter.avatar"
               :name="fighter.name"
-              class="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 text-xl relative z-10 transition-all"
-              :class="fighter.won ? 'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.4)]' : 'border-white/10'"
+              class="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 text-xl relative z-10 transition"
+              :class="fighter.won ? 'border-amber-500' : 'border-white/10'"
             />
             <template v-if="fighter.won">
               <div class="absolute -top-2 -right-2 p-1.5 bg-amber-500 rounded-full border-2 border-surface z-20 shadow-lg">
                 <Trophy class="w-4 h-4 text-black" />
               </div>
               <div class="absolute -bottom-2 inset-x-0 flex justify-center z-20">
-                <span class="px-2 py-0.5 bg-amber-500 text-[10px] font-black text-black uppercase rounded-full shadow-lg">{{ i18n.t('pvp_card_winner') }}</span>
+                <span class="px-2 py-0.5 bg-amber-500 text-xs font-semibold text-black rounded-full shadow-lg">{{ i18n.t('pvp_card_winner') }}</span>
               </div>
             </template>
           </div>
-          <span class="text-[10px] font-black text-foreground uppercase italic truncate max-w-full mt-2">{{ fighter.name }}</span>
+          <span class="text-xs font-semibold text-foreground truncate max-w-full mt-2">{{ fighter.name }}</span>
         </div>
       </template>
     </div>
@@ -67,12 +67,12 @@
     <!-- Health Bars & Damage Stats -->
     <div class="relative z-10 grid grid-cols-2 gap-4">
       <div v-for="(fighter, index) in fighters" :key="fighter.id" class="space-y-1.5">
-        <div class="flex justify-between text-xs font-bold text-muted uppercase" :class="{ 'flex-row-reverse': index === 1 }">
+        <div class="flex justify-between text-xs font-bold text-muted" :class="{ 'flex-row-reverse': index === 1 }">
           <span>{{ fighter.damage }} {{ i18n.t('pvp_damage') }}</span>
           <span>{{ fighter.hp }} HP</span>
         </div>
         <div class="h-1.5 bg-black/40 rounded-full overflow-hidden flex" :class="{ 'justify-end': index === 1 }">
-          <div class="h-full bg-emerald-500 transition-all duration-500" :style="{ width: (fighter.hp / fight.max_hp * 100) + '%' }"></div>
+          <div class="h-full bg-emerald-500 transition-[width] duration-500" :style="{ width: (fighter.hp / fight.max_hp * 100) + '%' }"></div>
         </div>
       </div>
     </div>
@@ -81,7 +81,7 @@
     <div class="pt-4 border-t border-white/5 flex justify-end relative z-10">
       <button
         @click="$router.push({ name: 'pvp', params: { id: fight.id } })"
-        class="px-5 py-2 bg-foreground/[0.05] hover:bg-foreground/10 text-foreground border border-border rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all"
+        class="px-5 py-2 bg-foreground/[0.05] hover:bg-foreground/10 text-foreground border border-border rounded-xl text-xs font-semibold transition"
       >
         {{ i18n.t(!isLive ? 'pvp_card_result' : isParticipant ? 'pvp_card_enter' : 'pvp_card_watch') }}
       </button>

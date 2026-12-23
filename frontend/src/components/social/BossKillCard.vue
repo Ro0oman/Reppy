@@ -1,5 +1,5 @@
 <template>
-  <article class="relative overflow-hidden rounded-2xl border border-red-500/30 bg-[#0d0608] shadow-2xl shadow-red-900/20">
+  <article class="relative overflow-hidden rounded-2xl border border-red-500/30 bg-[#0d0608]">
     <!-- Background boss image -->
     <div v-if="d.boss_image" class="absolute inset-0 pointer-events-none">
       <img :src="d.boss_image" alt="" role="presentation" class="w-full h-full object-cover opacity-10 scale-110 blur-sm" loading="lazy" />
@@ -14,36 +14,36 @@
       <div class="flex items-center gap-2">
         <div class="flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-500/10 px-3 py-1">
           <span class="text-xs">☠️</span>
-          <span class="text-[10px] font-black tracking-widest uppercase text-red-400">
+          <span class="text-xs font-semibold text-red-400">
             {{ i18n.locale === 'es' ? 'Boss derrotado' : 'Boss defeated' }}
           </span>
         </div>
-        <span class="ml-auto text-[10px] text-white/30">{{ timeAgo }}</span>
+        <span class="ml-auto text-xs text-white/30">{{ timeAgo }}</span>
       </div>
 
       <!-- Boss name -->
       <div class="text-center py-2">
-        <p class="text-[10px] font-bold tracking-widest text-red-400/60 uppercase mb-1">
+        <p class="text-xs font-bold text-red-400/60 mb-1">
           {{ i18n.locale === 'es' ? 'ha caído' : 'has fallen' }}
         </p>
-        <h2 class="text-2xl font-black tracking-tight text-white">{{ d.boss_name }}</h2>
+        <h2 class="text-2xl font-bold tracking-tight text-white">{{ d.boss_name }}</h2>
       </div>
 
       <!-- Last hit -->
       <div class="rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 flex items-center gap-3">
         <span class="text-2xl">⚔️</span>
         <div>
-          <p class="text-xs font-bold tracking-widest uppercase text-amber-400/60">
+          <p class="text-xs font-bold text-amber-400/60">
             {{ i18n.locale === 'es' ? 'Último golpe' : 'Last hit' }}
           </p>
-          <p class="text-sm font-black text-amber-300">{{ d.killer_name }}</p>
+          <p class="text-sm font-semibold text-amber-300">{{ d.killer_name }}</p>
         </div>
         <span class="ml-auto text-xl">👑</span>
       </div>
 
       <!-- Top 3 -->
       <div v-if="top3.length" class="space-y-2">
-        <p class="text-xs font-bold tracking-widest uppercase text-white/30 px-1">
+        <p class="text-xs font-bold text-white/30 px-1">
           {{ i18n.locale === 'es' ? 'Top daño infligido' : 'Top damage dealers' }}
         </p>
         <div class="space-y-1.5">
@@ -56,10 +56,10 @@
             <span class="text-lg shrink-0 w-7 text-center">{{ medals[idx] }}</span>
             <UserAvatar :src="player.avatar_url" :name="player.name" class="h-7 w-7 rounded-full border border-white/10 shrink-0 text-xs" />
             <span class="flex-1 text-sm font-bold text-white/90 truncate">{{ player.name }}</span>
-            <span class="text-sm font-black tabular-nums" :class="idx === 0 ? 'text-amber-400' : 'text-white/60'">
+            <span class="text-sm font-semibold tabular-nums" :class="idx === 0 ? 'text-amber-400' : 'text-white/60'">
               {{ Number(player.damage_dealt).toLocaleString() }}
             </span>
-            <span class="text-xs text-white/30 uppercase font-bold">dmg</span>
+            <span class="text-xs text-white/30 font-bold">dmg</span>
           </div>
         </div>
       </div>

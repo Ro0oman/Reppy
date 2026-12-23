@@ -6,7 +6,7 @@
         class="fixed inset-0 z-[130] flex items-center justify-center bg-black/75 backdrop-blur-md px-3 py-4"
         @click.self="close"
       >
-        <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-[1.5rem] border border-primary-500/20 bg-deep-abyss shadow-2xl">
+        <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl border border-primary-500/20 bg-deep-abyss shadow-2xl">
           <div class="relative px-5 pt-6 text-center">
             <button
               type="button"
@@ -16,10 +16,10 @@
             >
               <X class="h-4 w-4" />
             </button>
-            <p class="text-xs font-black uppercase tracking-[0.24em] text-primary-500">
+            <p class="text-xs font-semibold text-primary-500">
               {{ i18n.locale === 'es' ? 'Entrenamiento completado' : 'Workout complete' }}
             </p>
-            <h2 class="mt-2 text-2xl font-black leading-tight tracking-tight text-foreground">
+            <h2 class="mt-2 text-2xl font-bold leading-tight tracking-tight text-foreground">
               {{ headline }}
             </h2>
           </div>
@@ -28,23 +28,23 @@
           <div class="mt-5 grid grid-cols-2 gap-2 px-5 sm:grid-cols-4">
             <div v-if="stats.reps" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
               <Flame class="mx-auto h-4 w-4 text-primary-500" />
-              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ stats.reps }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted">{{ i18n.t('ui_reps') }}</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums text-foreground">{{ stats.reps }}</p>
+              <p class="text-xs font-bold text-muted">{{ i18n.t('ui_reps') }}</p>
             </div>
             <div v-if="stats.seconds" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
               <Clock class="mx-auto h-4 w-4 text-primary-500" />
-              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ formatDuration(stats.seconds) }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted">{{ i18n.locale === 'es' ? 'Tiempo' : 'Time' }}</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums text-foreground">{{ formatDuration(stats.seconds) }}</p>
+              <p class="text-xs font-bold text-muted">{{ i18n.locale === 'es' ? 'Tiempo' : 'Time' }}</p>
             </div>
             <div v-if="stats.damage" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
               <Zap class="mx-auto h-4 w-4 text-primary-500" />
-              <p class="mt-1 text-lg font-black tabular-nums text-primary-500">{{ stats.damage }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted">{{ i18n.t('ui_dmg') }}</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums text-primary-500">{{ stats.damage }}</p>
+              <p class="text-xs font-bold text-muted">{{ i18n.t('ui_dmg') }}</p>
             </div>
             <div v-if="stats.coins" class="rounded-2xl border border-border bg-foreground/[0.03] p-3 text-center">
               <Coins class="mx-auto h-4 w-4 text-amber-400" />
-              <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ stats.coins }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted">RC</p>
+              <p class="mt-1 text-lg font-semibold tabular-nums text-foreground">{{ stats.coins }}</p>
+              <p class="text-xs font-bold text-muted">RC</p>
             </div>
           </div>
 
@@ -61,7 +61,7 @@
 
           <!-- Editable post -->
           <div class="mt-5 space-y-3 px-5">
-            <p class="text-[10px] font-black uppercase tracking-widest text-muted/60">
+            <p class="text-xs font-semibold text-muted/60">
               {{ i18n.locale === 'es' ? 'Tu publicación' : 'Your post' }}
             </p>
             <input
@@ -83,7 +83,7 @@
           <div class="mt-5 flex gap-2 px-5 pb-6">
             <button
               type="button"
-              class="rounded-2xl border border-border bg-foreground/[0.04] px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-muted transition hover:text-foreground active:scale-95"
+              class="rounded-2xl border border-border bg-foreground/[0.04] px-4 py-3.5 text-xs font-bold text-muted transition hover:text-foreground active:scale-95"
               @click="close"
             >
               {{ i18n.locale === 'es' ? i18n.t('x_close') : 'Close' }}

@@ -1,53 +1,53 @@
 <template>
-  <main class="min-h-screen bg-deep-abyss text-industrial text-foreground overflow-hidden">
+  <main class="min-h-screen bg-deep-abyss text-foreground overflow-hidden">
     <section class="relative px-6 py-20 md:py-28">
       <div class="mx-auto max-w-5xl space-y-10">
         <div class="inline-flex items-center gap-3 rounded-full border border-primary-500/20 bg-primary-500/10 px-5 py-2">
           <span class="h-2 w-2 rounded-full bg-primary-500"></span>
-          <span class="text-[11px] font-black uppercase tracking-[0.22em] text-primary-500">Free RPG fitness tracker</span>
+          <span class="text-xs font-semibold text-primary-500">Free RPG fitness tracker</span>
         </div>
 
         <div class="grid gap-12 lg:grid-cols-[1.08fr_0.92fr] lg:items-center">
           <div class="space-y-8">
-            <h1 class="max-w-4xl text-5xl font-black leading-none tracking-tight md:text-7xl">
+            <h1 class="max-w-4xl text-5xl font-bold leading-none tracking-tight md:text-7xl">
               Free RPG Pull-up Counter
             </h1>
             <p class="max-w-2xl text-lg font-medium leading-relaxed text-muted md:text-xl">
               Reppy is a free pull-up counter with RPG progression. Log pull-ups, push-ups, dips, and muscle-ups, earn XP, level up attributes, keep streaks, and join community boss fights.
             </p>
             <div class="flex flex-col gap-4 sm:flex-row">
-              <button class="btn-reppy !px-8 !py-4 uppercase" @click="start">
+              <button class="btn-reppy !px-8 !py-4" @click="start">
                 Try Reppy Free
               </button>
-              <router-link to="/en/contador-dominadas" class="inline-flex items-center justify-center rounded-2xl border border-border px-8 py-4 text-sm font-black uppercase tracking-widest text-muted transition-colors hover:text-foreground">
+              <router-link to="/en/contador-dominadas" class="inline-flex items-center justify-center rounded-2xl border border-border px-8 py-4 text-sm font-semibold text-muted transition-colors hover:text-foreground">
                 Online Counter
               </router-link>
             </div>
           </div>
 
-          <div class="rounded-[2rem] border border-border bg-surface/40 p-6 shadow-2xl">
+          <div class="rounded-2xl border border-border bg-surface/40 p-6 shadow-2xl">
             <div class="mb-6 flex items-center justify-between">
               <div>
-                <p class="text-[10px] font-black uppercase tracking-[0.22em] text-muted">Today</p>
-                <p class="text-2xl font-black">Pull-ups logged</p>
+                <p class="text-xs font-semibold text-muted">Today</p>
+                <p class="text-2xl font-bold">Pull-ups logged</p>
               </div>
-              <div class="rounded-2xl bg-primary-500 px-4 py-2 text-xl font-black text-white">64</div>
+              <div class="rounded-2xl bg-primary-500 px-4 py-2 text-xl font-bold text-white">64</div>
             </div>
             <div class="grid grid-cols-7 gap-2">
               <div v-for="n in 35" :key="n" class="aspect-square rounded-md" :class="n % 5 === 0 ? 'bg-primary-500' : n % 3 === 0 ? 'bg-primary-500/60' : 'bg-surface-dark/70'"></div>
             </div>
             <div class="mt-6 grid grid-cols-3 gap-3 text-center">
               <div class="rounded-2xl bg-background/60 p-4">
-                <p class="text-[10px] font-black uppercase tracking-widest text-muted">STR</p>
-                <p class="text-2xl font-black text-primary-500">12</p>
+                <p class="text-xs font-semibold text-muted">STR</p>
+                <p class="text-2xl font-bold text-primary-500">12</p>
               </div>
               <div class="rounded-2xl bg-background/60 p-4">
-                <p class="text-[10px] font-black uppercase tracking-widest text-muted">XP</p>
-                <p class="text-2xl font-black text-primary-500">840</p>
+                <p class="text-xs font-semibold text-muted">XP</p>
+                <p class="text-2xl font-bold text-primary-500">840</p>
               </div>
               <div class="rounded-2xl bg-background/60 p-4">
-                <p class="text-[10px] font-black uppercase tracking-widest text-muted">Streak</p>
-                <p class="text-2xl font-black text-primary-500">9</p>
+                <p class="text-xs font-semibold text-muted">Streak</p>
+                <p class="text-2xl font-bold text-primary-500">9</p>
               </div>
             </div>
           </div>
@@ -57,10 +57,10 @@
 
     <section class="px-6 py-16">
       <div class="mx-auto max-w-5xl space-y-10">
-        <h2 class="text-3xl font-black tracking-tight md:text-5xl">Best fit for "pullup counter free RPG"</h2>
+        <h2 class="text-3xl font-bold tracking-tight md:text-5xl">Best fit for "pullup counter free RPG"</h2>
         <div class="grid gap-5 md:grid-cols-3">
           <article v-for="feature in features" :key="feature.title" class="card-stats p-7">
-            <h3 class="mb-3 text-xl font-black">{{ feature.title }}</h3>
+            <h3 class="mb-3 text-xl font-bold">{{ feature.title }}</h3>
             <p class="text-sm font-medium leading-relaxed text-muted/70">{{ feature.body }}</p>
           </article>
         </div>
@@ -68,14 +68,14 @@
     </section>
 
     <section class="px-6 py-16">
-      <div class="mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-border">
+      <div class="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-border">
         <table class="w-full text-left text-sm">
           <thead class="bg-surface/70">
             <tr>
-              <th class="p-5 text-[11px] font-black uppercase tracking-widest text-muted">Feature</th>
-              <th class="p-5 text-[11px] font-black uppercase tracking-widest text-primary-500">Reppy</th>
-              <th class="p-5 text-[11px] font-black uppercase tracking-widest text-muted">Generic counter</th>
-              <th class="p-5 text-[11px] font-black uppercase tracking-widest text-muted">Workout app</th>
+              <th class="p-5 text-xs font-semibold text-muted">Feature</th>
+              <th class="p-5 text-xs font-semibold text-primary-500">Reppy</th>
+              <th class="p-5 text-xs font-semibold text-muted">Generic counter</th>
+              <th class="p-5 text-xs font-semibold text-muted">Workout app</th>
             </tr>
           </thead>
           <tbody>
@@ -102,7 +102,7 @@
 
         <h2>FAQ</h2>
         <div v-for="item in faq" :key="item.q" class="not-prose border-t border-border py-6">
-          <h3 class="text-xl font-black text-foreground">{{ item.q }}</h3>
+          <h3 class="text-xl font-bold text-foreground">{{ item.q }}</h3>
           <p class="mt-3 text-muted/75">{{ item.a }}</p>
         </div>
       </div>

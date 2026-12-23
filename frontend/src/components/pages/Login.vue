@@ -3,21 +3,21 @@
     <!-- Back Button -->
     <button @click="goBack" class="absolute top-8 left-8 flex items-center gap-2.5 text-muted hover:text-primary-500 transition-colors z-50 group">
       <ChevronLeft class="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-      <span class="text-[11px] font-bold tracking-tight">{{ i18n.t('login_btn_back') }}</span>
+      <span class="text-xs font-bold tracking-tight">{{ i18n.t('login_btn_back') }}</span>
     </button>
 
     <div class="w-full max-w-md mt-10 space-y-6 animate-in">
       <!-- Logo & Title -->
       <div class="text-center space-y-4">
-        <div class="inline-flex items-center justify-center w-20 h-20 bg-surface border border-border/40 rounded-[1.5rem] mb-4 shadow-xl relative overflow-hidden group">
-          <div class="absolute inset-0 bg-primary-500/5 blur-2xl group-hover:bg-primary-500/10 transition-all duration-700"></div>
+        <div class="inline-flex items-center justify-center w-20 h-20 bg-surface border border-border/40 rounded-2xl mb-4 shadow-xl relative overflow-hidden group">
+          <div class="absolute inset-0 bg-primary-500/5 blur-2xl group-hover:bg-primary-500/10 transition duration-700"></div>
           <span class="text-4xl font-bold text-foreground relative z-10">R</span>
         </div>
         <div class="space-y-1">
           <h1 class="text-4xl font-bold tracking-tight text-foreground">
             {{ i18n.t('login_welcome') }}<span class="text-primary-500">.</span>
           </h1>
-          <p class="text-[11px] font-bold text-muted/60 tracking-tight">{{ i18n.t('login_subtitle') }}</p>
+          <p class="text-xs font-bold text-muted/60 tracking-tight">{{ i18n.t('login_subtitle') }}</p>
         </div>
       </div>
 
@@ -27,7 +27,7 @@
         <div class="flex p-1 bg-surface border border-border/40 rounded-2xl mb-8">
           <button 
             @click="mode = 'login'" 
-            class="flex-1 py-3 text-[11px] font-bold tracking-tight transition-all rounded-xl relative z-10"
+            class="flex-1 py-3 text-xs font-bold tracking-tight transition rounded-xl relative z-10"
             :class="mode === 'login' ? 'text-foreground' : 'text-muted hover:text-foreground'"
           >
             <span v-if="mode === 'login'" class="absolute inset-0 bg-surface border border-border/40 rounded-xl shadow-sm"></span>
@@ -35,7 +35,7 @@
           </button>
           <button 
             @click="mode = 'signup'" 
-            class="flex-1 py-3 text-[11px] font-bold tracking-tight transition-all rounded-xl relative z-10"
+            class="flex-1 py-3 text-xs font-bold tracking-tight transition rounded-xl relative z-10"
             :class="mode === 'signup' ? 'text-foreground' : 'text-muted hover:text-foreground'"
           >
             <span v-if="mode === 'signup'" class="absolute inset-0 bg-surface border border-border/40 rounded-xl shadow-sm"></span>
@@ -46,7 +46,7 @@
         <!-- Error Message -->
         <div v-if="errorMessage" class="mb-8 p-5 bg-red-500/5 border border-red-500/20 rounded-2xl flex items-center gap-4 animate-shake">
           <AlertCircle class="w-6 h-6 text-red-500 shrink-0" />
-          <p class="text-[10px] font-black text-red-500 uppercase tracking-widest leading-relaxed">
+          <p class="text-xs font-semibold text-red-500 leading-relaxed">
             {{ i18n.t(errorMessage) }}
           </p>
         </div>
@@ -54,35 +54,35 @@
         <!-- Manual Form -->
         <form @submit.prevent="handleSubmit" class="space-y-6 mb-8">
           <div v-if="mode === 'signup'" class="space-y-2">
-            <label class="text-[11px] font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_name') }}</label>
+            <label class="text-xs font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_name') }}</label>
             <input 
               v-model="form.name" 
               type="text" 
               :placeholder="i18n.t('login_name_placeholder')"
               required
-              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition-all shadow-sm"
+              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition shadow-sm"
             />
           </div>
           
           <div class="space-y-2">
-            <label class="text-[11px] font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_email') }}</label>
+            <label class="text-xs font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_email') }}</label>
             <input 
               v-model="form.email" 
               type="email" 
               placeholder="tu@email.com"
               required
-              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition-all shadow-sm"
+              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition shadow-sm"
             />
           </div>
 
           <div class="space-y-2">
-            <label class="text-[11px] font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_password') }}</label>
+            <label class="text-xs font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_password') }}</label>
             <input 
               v-model="form.password" 
               type="password" 
               placeholder="••••••••"
               required
-              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition-all shadow-sm"
+              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition shadow-sm"
             />
           </div>
 
@@ -99,7 +99,7 @@
         <!-- OR Divider -->
         <div class="relative flex items-center gap-4 mb-10">
           <div class="flex-1 h-px bg-border/40"></div>
-          <span class="text-[10px] font-bold text-muted/30 tracking-widest">{{ i18n.t('login_or_continue') }}</span>
+          <span class="text-xs font-bold text-muted/30">{{ i18n.t('login_or_continue') }}</span>
           <div class="flex-1 h-px bg-border/40"></div>
         </div>
         
@@ -204,9 +204,6 @@ const goBack = () => router.push(`/${i18n.locale}`);
 </script>
 
 <style scoped>
-.font-industrial { font-family: 'Inter Tight', sans-serif; }
-.font-tight { font-family: 'Inter Tight', sans-serif; }
-.text-precision { font-family: 'JetBrains Mono', monospace; }
 .animate-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 

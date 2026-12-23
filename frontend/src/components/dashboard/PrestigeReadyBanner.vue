@@ -1,11 +1,11 @@
 <template>
   <div v-if="visible" class="relative">
     <button type="button" @click="modal?.openModal()"
-      class="flex w-full items-center gap-3 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-900/40 to-orange-900/30 px-4 py-3 pr-10 text-left transition-all active:scale-[0.99] hover:border-amber-400/60">
+      class="flex w-full items-center gap-3 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-900/40 to-orange-900/30 px-4 py-3 pr-10 text-left transition active:scale-[0.99] hover:border-amber-400/60">
       <Flame class="h-6 w-6 shrink-0 text-orange-400" aria-hidden="true" />
       <span class="min-w-0">
-        <span class="block text-sm font-black uppercase tracking-wide text-amber-100">{{ i18n.t('prestige_ready') }}</span>
-        <span class="block text-[11px] text-amber-200/70">{{ i18n.t('prestige_banner_desc', { roman }) }}</span>
+        <span class="block text-sm font-semibold text-amber-100">{{ i18n.t('prestige_ready') }}</span>
+        <span class="block text-xs text-amber-200/70">{{ i18n.t('prestige_banner_desc', { roman }) }}</span>
       </span>
     </button>
     <button type="button" @click="dismiss" :aria-label="i18n.t('prestige_banner_dismiss')" :title="i18n.t('prestige_banner_dismiss')"

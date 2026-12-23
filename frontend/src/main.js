@@ -1,6 +1,7 @@
 import { ViteSSG } from 'vite-ssg'
 import { createPinia } from 'pinia'
 import GoogleSignInPlugin from 'vue3-google-signin'
+import './fonts.css'
 import './style.css'
 import './grafito.css'
 import App from './App.vue'

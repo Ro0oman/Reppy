@@ -2,7 +2,7 @@
   <div class="w-full max-w-5xl mx-auto px-4 pt-4 pb-24 space-y-6 animate-in relative z-10 overflow-x-clip">
     <div v-if="loading" class="flex flex-col items-center justify-center py-32">
       <div class="w-12 h-12 border-2 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em] mt-8">{{ i18nStore.t('profile_decrypting') }}</p>
+      <p class="text-xs font-semibold text-muted mt-8">{{ i18nStore.t('profile_decrypting') }}</p>
     </div>
     
     <div v-else-if="notFound" class="py-32 text-center">
@@ -28,12 +28,12 @@
       <div v-if="!isOwnProfile && authStore.isAuthenticated" class="flex flex-wrap gap-2">
         <template v-if="authStore.isAuthenticated">
           <button @click="challengingUser = user"
-            class="inline-flex items-center gap-2 rounded-xl bg-primary-500 hover:bg-primary-600 px-4 py-2.5 text-sm font-bold text-white active:scale-95 transition-all shadow-lg shadow-primary-500/20">
+            class="inline-flex items-center gap-2 rounded-xl bg-primary-500 hover:bg-primary-600 px-4 py-2.5 text-sm font-bold text-white active:scale-95 transition">
             <Swords class="w-4 h-4" />
             {{ i18nStore.t('pvp_challenge_btn') }}
           </button>
           <button @click="comparingUser = user"
-            class="tap-card inline-flex items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2.5 text-sm font-semibold text-muted hover:text-foreground transition-all">
+            class="tap-card inline-flex items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2.5 text-sm font-semibold text-muted hover:text-foreground transition">
             <BarChart3 class="w-4 h-4" />
             {{ i18nStore.t('ui_compare') }}
           </button>
@@ -54,10 +54,10 @@
                class="group flex items-center gap-3 cursor-pointer active:scale-[0.98] transition-transform"
                @click="codexTab = attr.key; showInfoModal = true">
             <!-- Icon + key -->
-            <div class="shrink-0 w-10 h-10 rounded-xl flex flex-col items-center justify-center border transition-all"
+            <div class="shrink-0 w-10 h-10 rounded-xl flex flex-col items-center justify-center border transition"
                  :class="attr.tileBg">
               <span class="text-base leading-none">{{ attr.icon }}</span>
-              <span class="text-xs font-black tracking-wider leading-none mt-0.5"
+              <span class="text-xs font-semibold leading-none mt-0.5"
                     :class="attr.labelColor">{{ attr.key }}</span>
             </div>
             <!-- Level + bar -->
@@ -66,12 +66,12 @@
                 <span class="text-sm font-bold text-foreground tabular-nums leading-none">
                   Lv <span class="text-base" :class="attr.labelColor">{{ attr.lvl }}</span>
                 </span>
-                <span class="text-[10px] text-muted/80 tabular-nums">
+                <span class="text-xs text-muted/80 tabular-nums">
                   {{ attr.xpIntoLevel }}<span class="opacity-50">/{{ attr.xpForNext }}</span>
                 </span>
               </div>
               <div class="h-2 rounded-full bg-foreground/8 overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-700 relative"
+                <div class="h-full rounded-full transition-[width] duration-700 relative"
                      :class="attr.barColor"
                      :style="{ width: `${Math.min(100, (attr.xpIntoLevel / attr.xpForNext) * 100)}%` }">
                   <!-- Shine -->
@@ -81,7 +81,7 @@
             </div>
             <!-- Gear bonus -->
             <span v-if="attr.bonus > 0"
-                  class="shrink-0 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg tabular-nums">
+                  class="shrink-0 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg tabular-nums">
               +{{ attr.bonus }}
             </span>
           </div>
@@ -126,25 +126,25 @@
         <template v-else>
           <div class="flex items-center gap-2">
             <span class="flex-1 font-mono text-sm font-bold text-foreground bg-surface border border-border/40 rounded-xl px-4 py-3 truncate select-all">{{ referralLink }}</span>
-            <button @click="copyReferralLink" class="shrink-0 px-4 py-3 rounded-xl bg-primary-500/10 border border-primary-500/30 text-primary-500 text-xs font-bold hover:bg-primary-500/20 transition-all">
+            <button @click="copyReferralLink" class="shrink-0 px-4 py-3 rounded-xl bg-primary-500/10 border border-primary-500/30 text-primary-500 text-xs font-bold hover:bg-primary-500/20 transition">
               {{ referral.copied ? i18nStore.t('x_copied') : i18nStore.t('x_copy') }}
             </button>
           </div>
           <div class="flex gap-4">
             <div class="text-center">
               <p class="text-xl font-bold text-foreground tabular-nums">{{ referral.total_referred }}</p>
-              <p class="text-[10px] text-muted uppercase tracking-wide">{{ i18nStore.t('x_ref_invited') }}</p>
+              <p class="text-xs text-muted">{{ i18nStore.t('x_ref_invited') }}</p>
             </div>
             <div class="text-center">
               <p class="text-xl font-bold text-emerald-400 tabular-nums">{{ referral.total_activated }}</p>
-              <p class="text-[10px] text-muted uppercase tracking-wide">{{ i18nStore.t('x_ref_active') }}</p>
+              <p class="text-xs text-muted">{{ i18nStore.t('x_ref_active') }}</p>
             </div>
             <div class="text-center">
               <p class="text-xl font-bold text-primary-500 tabular-nums">{{ referral.total_activated * 50 }}</p>
-              <p class="text-[10px] text-muted uppercase tracking-wide">{{ i18nStore.t('x_ref_gems') }}</p>
+              <p class="text-xs text-muted">{{ i18nStore.t('x_ref_gems') }}</p>
             </div>
           </div>
-          <p class="text-[10px] text-muted leading-relaxed">{{ i18nStore.t('x_ref_explain') }}</p>
+          <p class="text-xs text-muted leading-relaxed">{{ i18nStore.t('x_ref_explain') }}</p>
         </template>
       </div>
 
@@ -176,21 +176,21 @@
         <div class="card-stats max-w-2xl w-full p-6 md:p-12 border-border space-y-8 md:space-y-10 relative overflow-visible my-auto animate-in">
              <div class="flex items-center justify-between">
                 <div class="space-y-1">
-                    <h2 class="text-2xl font-bold text-industrial text-foreground   tracking-tighter">{{ i18nStore.t('ui_select_class') }}<span class="text-primary-500">.</span></h2>
-                    <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em]">{{ i18nStore.t('ui_choose_protocol') }}</p>
+                    <h2 class="text-2xl font-bold text-foreground">{{ i18nStore.t('ui_select_class') }}<span class="text-primary-500">.</span></h2>
+                    <p class="text-xs font-semibold text-muted">{{ i18nStore.t('ui_choose_protocol') }}</p>
                 </div>
-                <button @click="showAvatarSelector = false" class="p-2 bg-surface/10 rounded-xl hover:bg-surface/20 transition-all">
+                <button @click="showAvatarSelector = false" class="p-2 bg-surface/10 rounded-xl hover:bg-surface/20 transition">
                     <XIcon class="w-5 h-5 text-foreground" />
                 </button>
              </div>
 
-             <div class="flex flex-col items-center gap-6 p-8 border-2 border-dashed border-white/10 rounded-2xl bg-surface/5 hover:bg-surface/10 hover:border-primary-500/30 transition-all cursor-pointer group/upload" @click="$refs.fileInput.click()">
-                <div class="w-16 h-16 bg-primary-500/20 rounded-2xl flex items-center justify-center group-hover/upload:scale-110 transition-transform">
+             <div class="flex flex-col items-center gap-6 p-8 border-2 border-dashed border-white/10 rounded-2xl bg-surface/5 hover:bg-surface/10 hover:border-primary-500/30 transition cursor-pointer group/upload" @click="$refs.fileInput.click()">
+                <div class="w-16 h-16 bg-primary-500/20 rounded-2xl flex items-center justify-center transition-transform">
                    <Camera class="w-8 h-8 text-primary-500" />
                 </div>
                 <div class="text-center">
-                   <p class="text-xs font-black text-foreground uppercase tracking-widest">{{ i18nStore.t('ui_upload_custom') }}</p>
-                   <p class="text-xs font-bold text-muted uppercase tracking-widest mt-1 opacity-60">{{ i18nStore.t('ui_compressed_info') }}</p>
+                   <p class="text-xs font-semibold text-foreground">{{ i18nStore.t('ui_upload_custom') }}</p>
+                   <p class="text-xs font-bold text-muted mt-1 opacity-60">{{ i18nStore.t('ui_compressed_info') }}</p>
                 </div>
                 <input type="file" ref="fileInput" hidden accept="image/*" @change="handleCustomAvatar" />
              </div>
@@ -198,18 +198,18 @@
              <div class="grid grid-cols-3 md:grid-cols-6 gap-2 md:gap-3">
                 <div v-for="i in [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 16, 17, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]" :key="i" 
                      @click="selectAvatar(`/img/avatars/avatar_${i}.webp`)"
-                     class="group relative cursor-pointer aspect-square rounded-2xl overflow-hidden border-2 transition-all hover:scale-110 active:scale-95"
-                     :class="user.avatar_url === `/img/avatars/avatar_${i}.webp` ? 'border-primary-500 shadow-[0_0_15px_hsl(var(--primary) / 0.3)]' : 'border-white/5 hover:border-white/20'">
+                     class="group relative cursor-pointer aspect-square rounded-2xl overflow-hidden border-2 transition active:scale-95"
+                     :class="user.avatar_url === `/img/avatars/avatar_${i}.webp` ? 'border-primary-500 / 0.3)]' : 'border-white/5 hover:border-white/20'">
                   <img :src="`/img/avatars/avatar_${i}.webp`" class="w-full h-full object-cover" />
                   <div class="absolute inset-0 bg-primary-500/0 group-hover:bg-primary-500/10 transition-colors"></div>
                   <!-- Label for Class Type -->
                   <div class="absolute bottom-0 inset-x-0 bg-black/60 backdrop-blur-sm py-1">
-                     <p class="text-[6px] font-black text-white text-center uppercase tracking-tighter">{{ getClassLabel(i) }}</p>
+                     <p class="text-xs font-semibold text-white text-center">{{ getClassLabel(i) }}</p>
                   </div>
                 </div>
              </div>
 
-             <p class="text-xs font-bold text-muted text-center uppercase tracking-widest opacity-40">{{ i18nStore.t('ui_lock_selection') }}</p>
+             <p class="text-xs font-bold text-muted text-center opacity-40">{{ i18nStore.t('ui_lock_selection') }}</p>
         </div>
       </div>
     </Teleport>
@@ -222,17 +222,17 @@
              @click="showZoom = false">
           <div class="relative max-w-4xl w-full aspect-square md:aspect-auto md:h-[80vh] flex items-center justify-center animate-modal-in" @click.stop>
             <div class="absolute -top-12 right-0 md:-right-12">
-              <button @click="showZoom = false" class="p-3 bg-white/10 hover:bg-white/20 rounded-2xl transition-all group">
-                <XIcon class="w-6 h-6 text-white group-hover:rotate-90 transition-transform" />
+              <button @click="showZoom = false" class="p-3 bg-white/10 hover:bg-white/20 rounded-2xl transition group">
+                <XIcon class="w-6 h-6 text-white transition-transform" />
               </button>
             </div>
             
             <div class="relative group/zoom-image h-full w-full flex items-center justify-center">
               <!-- Frame Decoration -->
-              <div class="absolute inset-0 border-2 border-primary-500/30 rounded-2xl -m-4 md:-m-8 animate-pulse pointer-events-none"></div>
+              <div class="absolute inset-0 border-2 border-primary-500/30 rounded-2xl -m-4 md:-m-8 pointer-events-none"></div>
               
               <img :src="user.avatar_url" 
-                   class="w-full h-full max-w-[512px] max-h-[512px] object-cover rounded-3xl shadow-[0_0_80px_rgba(0,0,0,0.8)] border border-white/10"
+                   class="w-full h-full max-w-[512px] max-h-[512px] object-cover rounded-2xl border border-white/10"
                    :style="user.avatar_css" />
             </div>
           </div>
@@ -401,7 +401,7 @@ const attributes = computed(() => [
 ]);
 
 const getAttrColor = (lvl) => {
-  if (lvl >= 31) return 'border-orange-500/30 bg-orange-500/5 shadow-[0_0_20px_rgba(249,115,22,0.1)]';
+  if (lvl >= 31) return 'border-orange-500/30 bg-orange-500/5';
   if (lvl >= 16) return 'border-primary-500/20 bg-primary-500/5';
   return 'border-white/5';
 };
@@ -504,8 +504,6 @@ const copyReferralLink = async () => {
 </script>
 
 <style scoped>
-.text-industrial { font-family: 'Inter Tight', sans-serif; }
-.text-precision { font-family: 'JetBrains Mono', monospace; }
 .animate-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 

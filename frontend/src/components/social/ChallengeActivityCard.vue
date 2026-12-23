@@ -1,7 +1,7 @@
 <template>
-  <article class="relative overflow-hidden rounded-[2rem] border transition-all duration-300"
+  <article class="relative overflow-hidden rounded-2xl border transition duration-300"
     :class="isActive
-      ? 'border-primary-500/40 shadow-[0_0_40px_rgba(99,102,241,0.10)]'
+      ? 'border-primary-500/40'
       : 'border-white/10'">
 
     <!-- Fondo -->
@@ -16,15 +16,15 @@
 
       <!-- Header -->
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest backdrop-blur-sm"
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold backdrop-blur-sm"
           :class="isActive
-            ? 'bg-primary-500/20 border-primary-500/40 text-primary-400 animate-pulse'
+            ? 'bg-primary-500/20 border-primary-500/40 text-primary-400'
             : 'bg-white/10 border-white/20 text-white/60'">
           <Swords class="w-3 h-3" />
           {{ i18n.t(isActive ? 'ch24_card_active' : 'ch24_card_finished') }}
         </div>
-        <span v-if="isActive" class="text-[10px] font-black text-primary-400 font-mono tabular-nums bg-black/40 px-2 py-1 rounded-lg backdrop-blur-sm">{{ countdown }}</span>
-        <span v-else class="text-[10px] text-white/60">{{ goalLabel }}</span>
+        <span v-if="isActive" class="text-xs font-semibold text-primary-400 font-mono tabular-nums bg-black/40 px-2 py-1 rounded-lg backdrop-blur-sm">{{ countdown }}</span>
+        <span v-else class="text-xs text-white/60">{{ goalLabel }}</span>
       </div>
 
       <!-- VS section -->
@@ -33,12 +33,12 @@
           <!-- Center -->
           <div v-if="index === 1" class="flex flex-col items-center gap-1.5">
             <Swords class="w-6 h-6 text-white/30" />
-            <span class="text-xs font-black text-white/50 uppercase tracking-widest">{{ goalLabel }}</span>
+            <span class="text-xs font-semibold text-white/50">{{ goalLabel }}</span>
             <span class="text-xs text-white/40 font-semibold whitespace-nowrap">
-              {{ i18n.t('ch24_target') }}: <span class="text-white/70 font-black">{{ number(c.goal_value) }}</span>
+              {{ i18n.t('ch24_target') }}: <span class="text-white/70 font-semibold">{{ number(c.goal_value) }}</span>
             </span>
             <span v-if="!isActive && !c.winner_id"
-              class="text-[10px] font-black text-amber-400 uppercase tracking-widest">{{ i18n.t('pvp_draw') }}</span>
+              class="text-xs font-semibold text-amber-400">{{ i18n.t('pvp_draw') }}</span>
           </div>
 
           <div class="flex flex-col items-center gap-2 min-w-0 text-center"
@@ -47,13 +47,13 @@
               <div v-if="side.won" class="absolute -inset-2 bg-amber-500/30 blur-lg rounded-full"></div>
               <UserAvatar :src="side.avatar" :name="side.name"
                 class="relative w-14 h-14 rounded-full border-2 text-lg !text-white"
-                :class="side.won ? 'border-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.5)]' : 'border-white/20'" />
+                :class="side.won ? 'border-amber-400' : 'border-white/20'" />
               <div v-if="side.won" class="absolute -top-1.5 -right-1.5 w-5 h-5 bg-amber-400 rounded-full flex items-center justify-center border-2 border-black">
                 <Trophy class="w-2.5 h-2.5 text-black" />
               </div>
             </div>
-            <span class="text-xs font-black text-white uppercase italic truncate max-w-full" style="text-shadow:0 1px 8px rgba(0,0,0,0.9)">{{ side.name }}</span>
-            <span class="text-3xl font-black tabular-nums" style="text-shadow:0 2px 12px rgba(0,0,0,0.9)"
+            <span class="text-xs font-semibold text-white truncate max-w-full" style="text-shadow:0 1px 8px rgba(0,0,0,0.9)">{{ side.name }}</span>
+            <span class="text-3xl font-bold tabular-nums" style="text-shadow:0 2px 12px rgba(0,0,0,0.9)"
               :class="side.ahead ? side.textClass : 'text-white'">
               {{ number(side.score) }}
             </span>
@@ -64,19 +64,19 @@
       <!-- Progress bars toward goal -->
       <div class="space-y-2 bg-black/30 rounded-2xl px-4 py-3 backdrop-blur-sm">
         <div v-for="side in sides" :key="side.id" class="space-y-1">
-          <div class="flex justify-between gap-3 text-xs font-black uppercase tracking-widest">
+          <div class="flex justify-between gap-3 text-xs font-semibold">
             <span class="text-white/60 truncate">{{ side.name }}</span>
             <span class="shrink-0" :class="side.textClass">{{ number(side.score) }} / {{ number(c.goal_value) }}</span>
           </div>
           <div class="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-700" :class="side.barClass"
+            <div class="h-full rounded-full transition-[width] duration-700" :class="side.barClass"
               :style="{ width: Math.min(100, Math.round((side.score / c.goal_value) * 100)) + '%' }"></div>
           </div>
         </div>
       </div>
 
       <!-- Footer -->
-      <div class="flex items-center justify-between gap-3 text-[10px] text-white/40 pt-1 border-t border-white/10">
+      <div class="flex items-center justify-between gap-3 text-xs text-white/40 pt-1 border-t border-white/10">
         <span v-if="isActive">{{ i18n.t('ch24_prize', { prize }) }}</span>
         <span v-else-if="winner">{{ prize }} → {{ winner.name }}</span>
         <span v-else>{{ i18n.t('x_draw') }}</span>
@@ -86,7 +86,7 @@
       <!-- Share (finished challenges → viral image) -->
       <div v-if="!isActive" class="relative">
         <button @click="showShareMenu = !showShareMenu" :disabled="generating" :aria-expanded="showShareMenu"
-          class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-[11px] font-black uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50 backdrop-blur-sm">
+          class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold transition active:scale-95 disabled:opacity-50 backdrop-blur-sm">
           <Loader2 v-if="generating" class="w-4 h-4 animate-spin" />
           <Share2 v-else class="w-4 h-4" />
           {{ i18n.t(generating ? 'ch24_generating' : 'ch24_share') }}
@@ -97,12 +97,12 @@
           <div v-if="showShareMenu"
             class="absolute bottom-full mb-2 inset-x-0 bg-surface/95 backdrop-blur-xl border border-white/15 rounded-xl p-1.5 z-30 shadow-2xl space-y-1">
             <button @click="doShare('story')"
-              class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-foreground text-[11px] font-black uppercase tracking-widest hover:bg-foreground/10 transition-all">
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-foreground text-xs font-semibold hover:bg-foreground/10 transition">
               <span class="flex items-center gap-2"><Smartphone class="w-3.5 h-3.5 text-primary-400" /> Stories</span>
               <span class="text-muted font-mono normal-case">9:16</span>
             </button>
             <button @click="doShare('square')"
-              class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-foreground text-[11px] font-black uppercase tracking-widest hover:bg-foreground/10 transition-all">
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-foreground text-xs font-semibold hover:bg-foreground/10 transition">
               <span class="flex items-center gap-2"><Square class="w-3.5 h-3.5 text-primary-400" /> Post</span>
               <span class="text-muted font-mono normal-case">1:1</span>
             </button>

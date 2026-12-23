@@ -2,15 +2,15 @@
   <transition name="fade">
     <div v-if="open" class="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       @click.self="close">
-      <div class="w-full max-w-md overflow-hidden rounded-t-3xl border border-amber-500/25 bg-gradient-to-b from-[#1a120b] to-[#0b0705] shadow-2xl sm:rounded-3xl">
+      <div class="w-full max-w-md overflow-hidden rounded-t-2xl border border-amber-500/25 bg-gradient-to-b from-[#1a120b] to-[#0b0705] shadow-2xl sm:rounded-2xl">
         <!-- NPC header -->
         <div class="flex items-center gap-3 border-b border-white/5 px-4 py-3">
           <div class="flex h-11 w-11 items-center justify-center rounded-full bg-amber-500/15 text-2xl">
             {{ factionEmoji }}
           </div>
           <div class="min-w-0 flex-1">
-            <h3 class="truncate text-base font-black text-amber-100">{{ tName(npc?.name) }}</h3>
-            <p class="truncate text-[11px] uppercase tracking-widest text-white/35">{{ i18n.t('npc_faction_' + (npc?.faction || 'neutral')) }}</p>
+            <h3 class="truncate text-base font-semibold text-amber-100">{{ tName(npc?.name) }}</h3>
+            <p class="truncate text-xs text-white/35">{{ i18n.t('npc_faction_' + (npc?.faction || 'neutral')) }}</p>
           </div>
           <button type="button" @click="close" class="rounded-full p-1.5 text-white/40 hover:bg-white/5 hover:text-white/70">
             <X class="h-5 w-5" />
@@ -18,7 +18,7 @@
         </div>
 
         <!-- Dialogue -->
-        <p v-if="npc?.dialogue" class="border-b border-white/5 px-4 py-3 text-sm italic text-white/70">
+        <p v-if="npc?.dialogue" class="border-b border-white/5 px-4 py-3 text-sm text-white/70">
           “{{ tName(npc.dialogue) }}”
         </p>
 
@@ -34,7 +34,7 @@
                 <p class="text-sm font-bold text-white/90">{{ tName(q.name) }}</p>
                 <p class="mt-0.5 text-[12px] leading-snug text-white/50">{{ tName(q.description) }}</p>
               </div>
-              <span :class="['shrink-0 rounded-full px-2 py-0.5 text-xs font-black uppercase tracking-wider', stateClass(q.state)]">
+              <span :class="['shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', stateClass(q.state)]">
                 {{ i18n.t('quest_state_' + q.state) }}
               </span>
             </div>
@@ -45,21 +45,21 @@
                 <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400"
                   :style="{ width: Math.min(100, Math.round((q.current_value / q.target) * 100)) + '%' }"></div>
               </div>
-              <p class="mt-1 text-right text-[10px] tabular-nums text-white/40">{{ q.current_value }} / {{ q.target }}</p>
+              <p class="mt-1 text-right text-xs tabular-nums text-white/40">{{ q.current_value }} / {{ q.target }}</p>
             </div>
 
             <!-- Rewards + action -->
             <div class="mt-2 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-[11px] font-bold text-white/50">
+              <div class="flex items-center gap-2 text-xs font-bold text-white/50">
                 <span v-if="q.rewards?.coins">🪙 {{ q.rewards.coins }}</span>
                 <span v-if="q.rewards?.gems">💎 {{ q.rewards.gems }}</span>
               </div>
               <button v-if="q.state === 'available'" type="button" @click="onAccept(q)" :disabled="busy"
-                class="rounded-lg bg-amber-500/90 px-3 py-1.5 text-xs font-bold text-white transition-all active:scale-95 disabled:opacity-50">
+                class="rounded-lg bg-amber-500/90 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95 disabled:opacity-50">
                 {{ i18n.t('quest_accept') }}
               </button>
               <button v-else-if="q.state === 'completed'" type="button" @click="onClaim(q)" :disabled="busy"
-                class="rounded-lg bg-emerald-500/90 px-3 py-1.5 text-xs font-bold text-white transition-all active:scale-95 disabled:opacity-50">
+                class="rounded-lg bg-emerald-500/90 px-3 py-1.5 text-xs font-bold text-white transition active:scale-95 disabled:opacity-50">
                 {{ i18n.t('quest_claim') }}
               </button>
               <span v-else-if="q.state === 'claimed'" class="text-xs font-bold text-emerald-400">✓</span>

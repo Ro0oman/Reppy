@@ -16,7 +16,7 @@
 
           <div class="relative z-10 flex items-start justify-between gap-3">
             <div>
-              <p class="text-xs font-bold uppercase tracking-wide text-primary-500">{{ i18n.t('qs_kicker') }}</p>
+              <p class="text-xs font-bold text-primary-500">{{ i18n.t('qs_kicker') }}</p>
               <h3 class="mt-1.5 text-2xl font-bold tracking-tight text-foreground leading-tight">
                 {{ i18n.t('qs_title') }}
               </h3>
@@ -35,7 +35,7 @@
             <div
               v-for="n in 3"
               :key="n"
-              class="h-1.5 rounded-full transition-all duration-300"
+              class="h-1.5 rounded-full transition duration-300"
               :class="step >= n - 1 ? 'bg-primary-500 w-14' : 'bg-white/10 w-8'"
             />
           </div>
@@ -71,7 +71,7 @@
                     :key="level.id"
                     type="button"
                     @click="selectLevel(level)"
-                    class="min-h-[56px] rounded-lg border px-1 py-2 text-center transition-all"
+                    class="min-h-[56px] rounded-lg border px-1 py-2 text-center transition"
                     :class="selectedLevel === level.id ? 'bg-primary-500 text-white border-primary-400' : 'bg-white/[0.03] border-white/10 text-foreground'"
                   >
                     <span class="block text-sm font-bold">{{ i18n.t(level.key) }}</span>
@@ -88,7 +88,7 @@
                     :key="option.id"
                     type="button"
                     @click="selectedExercise = option.id"
-                    class="min-h-[44px] rounded-lg border text-sm font-semibold transition-all"
+                    class="min-h-[44px] rounded-lg border text-sm font-semibold transition"
                     :class="selectedExercise === option.id ? 'bg-primary-500 text-white border-primary-400' : 'bg-white/[0.03] border-white/10 text-foreground'"
                   >
                     {{ option.label }}
@@ -117,7 +117,7 @@
                     type="button"
                     @click="selectedReps = rep"
                     :disabled="submitting"
-                    class="min-h-[44px] rounded-lg border text-sm font-bold transition-all"
+                    class="min-h-[44px] rounded-lg border text-sm font-bold transition"
                     :class="selectedReps === rep ? 'bg-primary-500 text-white border-primary-400' : 'bg-white/[0.03] border-white/10 text-foreground'"
                   >
                     {{ rep }}

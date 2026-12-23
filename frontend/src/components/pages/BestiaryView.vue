@@ -6,15 +6,15 @@
       <RpgTopBar />
 
       <button type="button" @click="goToMap"
-        class="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-bold text-white/70 transition-all active:scale-95 hover:bg-white/5">
+        class="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-bold text-white/70 transition active:scale-95 hover:bg-white/5">
         <ArrowLeft class="h-3.5 w-3.5" /> {{ i18n.t('campaign_back_to_map') }}
       </button>
 
       <header class="text-center">
-        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-black uppercase tracking-tight text-transparent">
+        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
           {{ i18n.t('bestiary_title') }}
         </h1>
-        <p v-if="bestiary" class="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-white/40">
+        <p v-if="bestiary" class="mt-0.5 text-xs font-semibold text-white/40">
           {{ bestiary.discovered }} / {{ bestiary.total }} {{ i18n.t('bestiary_discovered') }}
         </p>
       </header>
@@ -25,7 +25,7 @@
 
       <div v-else class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <div v-for="e in enemies" :key="e.slug"
-          :class="['relative overflow-hidden rounded-2xl border p-3 text-center transition-all',
+          :class="['relative overflow-hidden rounded-2xl border p-3 text-center transition',
                    e.discovered ? 'border-orange-500/25 bg-black/40' : 'border-white/5 bg-black/20']">
           <div class="mb-1 text-4xl" :class="e.discovered ? '' : 'opacity-30 grayscale'">
             {{ familyEmoji(e.family) }}
@@ -33,16 +33,16 @@
           <p class="truncate text-sm font-bold" :class="e.discovered ? 'text-white/90' : 'text-white/30'">
             {{ e.discovered ? tName(e.name) : '???' }}
           </p>
-          <p class="text-[10px] uppercase tracking-widest text-white/35">
+          <p class="text-xs text-white/35">
             {{ i18n.t('campaign_tier') }} {{ e.tier }} · {{ e.family }}
           </p>
-          <div v-if="e.discovered" class="mt-1 flex items-center justify-center gap-2 text-[10px]">
+          <div v-if="e.discovered" class="mt-1 flex items-center justify-center gap-2 text-xs">
             <span v-if="e.weakness_stat" class="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-bold text-emerald-300">
               ▼ {{ e.weakness_stat.toUpperCase() }}
             </span>
             <span class="font-bold tabular-nums text-white/50">×{{ e.kills }}</span>
           </div>
-          <p v-else class="mt-1 text-[10px] text-white/25">{{ i18n.t('bestiary_undiscovered') }}</p>
+          <p v-else class="mt-1 text-xs text-white/25">{{ i18n.t('bestiary_undiscovered') }}</p>
         </div>
       </div>
     </div>

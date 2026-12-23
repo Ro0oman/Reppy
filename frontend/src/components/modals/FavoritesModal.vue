@@ -1,6 +1,6 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in-0 duration-200" @keydown.esc="close">
-    <div role="dialog" aria-modal="true" :aria-label="i18n.t('x_fav_title')" class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-deep-abyss/95 p-6 shadow-[0_0_50px_hsl(var(--primary)/0.2)] backdrop-blur-xl flex flex-col max-h-[85vh] z-10">
+    <div role="dialog" aria-modal="true" :aria-label="i18n.t('x_fav_title')" class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-deep-abyss/95 p-6 backdrop-blur-xl flex flex-col max-h-[85vh] z-10">
 
       <!-- Close Button -->
       <button @click="close" :aria-label="i18n.t('x_cancel')" class="absolute top-4 right-4 text-muted hover:text-foreground transition active:scale-95 z-30">
@@ -12,8 +12,8 @@
           <Star class="w-6 h-6 fill-amber-500" />
         </div>
         <div>
-          <h3 class="text-xl font-black text-foreground uppercase tracking-tight">{{ i18n.t('x_fav_title') }}</h3>
-          <p class="text-[10px] font-bold text-muted/80 tracking-wide mt-0.5">
+          <h3 class="text-xl font-bold text-foreground tracking-tight">{{ i18n.t('x_fav_title') }}</h3>
+          <p class="text-xs font-bold text-muted/80 mt-0.5">
             {{ i18n.t('fav_hint', { max: MAX_FAVORITES, n: favorites.length }) }}
           </p>
         </div>
@@ -22,12 +22,12 @@
       <!-- Loading/Error -->
       <div v-if="loading" class="flex flex-col items-center justify-center py-12 gap-3 min-h-[250px]">
         <Loader2 class="w-8 h-8 animate-spin text-primary-500" />
-        <p class="text-xs font-black uppercase tracking-wider text-muted/60">{{ i18n.t('x_fav_loading') }}</p>
+        <p class="text-xs font-semibold text-muted/60">{{ i18n.t('x_fav_loading') }}</p>
       </div>
 
       <div v-else-if="loadFailed" class="flex flex-col items-center justify-center py-12 gap-4 min-h-[250px]">
-        <p class="text-xs font-black uppercase tracking-wider text-muted">{{ i18n.t('fav_load_failed') }}</p>
-        <button @click="load" class="btn-reppy !py-2 text-[10px]">{{ i18n.t('pvp_retry') }}</button>
+        <p class="text-xs font-semibold text-muted">{{ i18n.t('fav_load_failed') }}</p>
+        <button @click="load" class="btn-reppy !py-2 text-xs">{{ i18n.t('pvp_retry') }}</button>
       </div>
 
       <!-- Catalogue Selection List -->
@@ -48,7 +48,7 @@
               : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/10'"
           >
             <span class="min-w-0">
-              <span class="block text-sm font-black text-foreground uppercase tracking-wide leading-tight">{{ ex.name }}</span>
+              <span class="block text-sm font-semibold text-foreground leading-tight">{{ ex.name }}</span>
               <span class="block text-xs font-bold text-muted mt-0.5">{{ exerciseText(i18n.t, ex.description_key) }}</span>
             </span>
             <span
@@ -64,19 +64,19 @@
 
           <!-- New Custom Exercise Form/Btn -->
           <div class="mt-4 p-3 border border-dashed border-white/20 bg-white/[0.01] rounded-xl flex flex-col gap-3">
-            <h5 class="text-xs font-black uppercase tracking-wide text-foreground flex items-center justify-between">
+            <h5 class="text-xs font-semibold text-foreground flex items-center justify-between">
               <span>{{ i18n.t('x_fav_create') }}</span>
               <button
                 v-if="!showForm"
                 @click="openForm"
-                class="text-[10px] bg-primary-500/20 text-primary-500 border border-primary-500/30 px-2 py-1 rounded-lg font-black uppercase tracking-widest transition active:scale-95"
+                class="text-xs bg-primary-500/20 text-primary-500 border border-primary-500/30 px-2 py-1 rounded-lg font-semibold transition active:scale-95"
               >
                 {{ i18n.t('fav_new') }}
               </button>
             </h5>
             <form v-if="showForm" class="space-y-3" @submit.prevent="createExercise">
               <div>
-                <label for="fav-name" class="text-xs font-black text-muted uppercase tracking-wider block mb-1">{{ i18n.t('fav_name') }}</label>
+                <label for="fav-name" class="text-xs font-semibold text-muted block mb-1">{{ i18n.t('fav_name') }}</label>
                 <input
                   id="fav-name"
                   v-model.trim="form.title"
@@ -90,7 +90,7 @@
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label for="fav-unit" class="text-xs font-black text-muted uppercase tracking-wider block mb-1">{{ i18n.t('fav_unit') }}</label>
+                  <label for="fav-unit" class="text-xs font-semibold text-muted block mb-1">{{ i18n.t('fav_unit') }}</label>
                   <select
                     id="fav-unit"
                     v-model="form.unit"
@@ -101,7 +101,7 @@
                   </select>
                 </div>
                 <div>
-                  <label for="fav-difficulty" class="text-xs font-black text-muted uppercase tracking-wider block mb-1">{{ i18n.t('fav_difficulty') }}</label>
+                  <label for="fav-difficulty" class="text-xs font-semibold text-muted block mb-1">{{ i18n.t('fav_difficulty') }}</label>
                   <select
                     id="fav-difficulty"
                     v-model.number="form.difficulty_multiplier"
@@ -117,11 +117,11 @@
                 <button
                   type="button"
                   @click="showForm = false"
-                  class="flex-1 rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-muted hover:bg-white/10 transition"
+                  class="flex-1 rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-xs font-semibold text-muted hover:bg-white/10 transition"
                 >
                   {{ i18n.t('x_cancel') }}
                 </button>
-                <button type="submit" class="flex-1 btn-reppy !py-2 text-[10px]" :disabled="creating">
+                <button type="submit" class="flex-1 btn-reppy !py-2 text-xs" :disabled="creating">
                   <Loader2 v-if="creating" class="w-3.5 h-3.5 animate-spin text-white" />
                   <span v-else>{{ i18n.t('fav_create') }}</span>
                 </button>
@@ -133,7 +133,7 @@
 
       <!-- Actions -->
       <div class="mt-5 shrink-0 flex items-center gap-3">
-        <button @click="close" class="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-5 py-3 text-xs font-black uppercase tracking-widest text-foreground transition active:scale-95">
+        <button @click="close" class="rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-5 py-3 text-xs font-semibold text-foreground transition active:scale-95">
           {{ i18n.t('x_cancel') }}
         </button>
         <button @click="save" :disabled="saving || loading || loadFailed" class="flex-1 btn-reppy !py-3 flex items-center justify-center gap-2 disabled:opacity-50">

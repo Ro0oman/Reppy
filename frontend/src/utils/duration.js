@@ -27,6 +27,17 @@ export const formatDuration = (total) => {
   return parts.length ? parts.map(([value, unit]) => `${value} ${unit}`).join(' ') : '0 s';
 };
 
+// Lo que falta para algo, en milisegundos y sin segundos: «4 h 13 min», «2 d 5 h», «< 1 min»
+export const formatHoursLeft = (ms) => {
+  const minutes = Math.ceil(Math.max(0, Number(ms) || 0) / 60000);
+  if (minutes < 1) return '< 1 min';
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  if (days > 0) return hours > 0 ? `${days} d ${hours} h` : `${days} d`;
+  if (hours > 0) return minutes % 60 > 0 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+  return `${minutes} min`;
+};
+
 // Reloj: 65 -> «1:05», 3725 -> «1:02:05»
 export const formatClock = (total) => {
   const s = Math.max(0, Math.floor(Number(total) || 0));

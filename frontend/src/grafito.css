@@ -30,6 +30,10 @@ html[data-ui-style='grafito'] {
   --os-blue: #006edb;
   --os-cyan: #55555c;
   --os-gold: #18181b;
+  --os-orange: #a35200;
+  --os-success: #17794a;
+  --os-on-success: #ffffff;
+  --os-danger: #d1261c;
   --os-text: #18181b;
   --os-muted: #67676e;
   --os-on-primary: #ffffff;
@@ -70,13 +74,16 @@ html[data-ui-style='grafito']:not(.dark) :is(.battle-view, .os-arena, .os-missio
   --os-blue: #0a84ff;
   --os-cyan: #a1a1a8;
   --os-gold: #ffffff;
+  --os-orange: #ff9f0a;
+  --os-success: #30c96b;
+  --os-on-success: #04140a;
+  --os-danger: #ff5247;
   --os-text: #ffffff;
   --os-muted: #8e8e93;
 }
 
 /* Sin la viñeta ni el marco doble de «ceniza y brasa» */
 html[data-ui-style='grafito'] .os-shell { background-image: none; font-family: var(--os-font-body); }
-html[data-ui-style='grafito'] .os-panel { box-shadow: none; border-color: var(--os-line); }
 html[data-ui-style='grafito'] .os-command { box-shadow: none; }
 html[data-ui-style='grafito'] .social-card { border-color: transparent; }
 
@@ -84,8 +91,8 @@ html[data-ui-style='grafito'] .social-card { border-color: transparent; }
 @media (min-width: 1024px) {
   html[data-ui-style='grafito'] .os-shell nav.os-rail { width: 240px; align-items: stretch; gap: 4px; padding: 20px 16px; }
   /* Solo con la barra lateral presente (con sesión); sin sesión no hay barra ni hueco. */
-  html[data-ui-style='grafito'] .os-shell:has(> nav.os-rail) > main,
-  html[data-ui-style='grafito'] .os-shell:has(> nav.os-rail) > footer { padding-left: 240px; }
+  html[data-ui-style='grafito'] .os-shell:has(> nav.os-rail) > main { padding-left: 240px; }
+  html[data-ui-style='grafito'] .os-shell:has(> nav.os-rail) > footer { padding-left: 264px; }
   html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__logo { margin: 0 12px 16px; font-size: 1.4rem; letter-spacing: 0.08em; color: var(--os-text); }
   html[data-ui-style='grafito'] .os-rail__logo .os-rail__word { display: inline; }
   html[data-ui-style='grafito'] .os-shell nav.os-rail :is(.os-rail__item, .wheels-rail) {
@@ -95,8 +102,7 @@ html[data-ui-style='grafito'] .social-card { border-color: transparent; }
   }
   html[data-ui-style='grafito'] .os-shell nav.os-rail :is(.os-rail__item, .wheels-rail):hover { background: var(--os-panel-raised); }
   html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__item--active { background: color-mix(in srgb, var(--os-blue) 16%, transparent); color: var(--os-blue); }
-  html[data-ui-style='grafito'] .os-rail__text { display: inline; }
   html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__wallet span { font-size: 0.875rem; }
-  html[data-ui-style='grafito'] .os-shell nav.os-rail .os-rail__count { position: static; margin-left: auto; }
+  html[data-ui-style='grafito'] .os-shell nav.os-rail :is(.os-rail__count, .os-rail__dot, .wheels-dot) { position: static; margin-left: auto; }
   html[data-ui-style='grafito'] .os-notif-pop { left: 248px; }
 }

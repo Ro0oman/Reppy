@@ -28,7 +28,7 @@
         <div class="space-y-2">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
             <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
               :class="theme.badge"
             >
               <Sparkles class="w-3 h-3" />
@@ -36,7 +36,7 @@
             </span>
             <span
               v-if="boss.weakness_stat"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border border-amber-500/30 bg-amber-500/10 text-amber-400"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border border-amber-500/30 bg-amber-500/10 text-amber-400"
             >
               <Shield class="w-3 h-3" />
               {{ weaknessLabel }} {{ weaknessDisplay }}
@@ -45,10 +45,10 @@
           <h3 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-none">
             {{ boss.name }}
           </h3>
-          <p v-if="boss.active_phrase && !isDefeated" class="text-xs sm:text-sm italic text-muted/90">
+          <p v-if="boss.active_phrase && !isDefeated" class="text-xs sm:text-sm text-muted/90">
             "{{ boss.active_phrase }}"
           </p>
-          <p v-if="isDefeated" class="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-400">
+          <p v-if="isDefeated" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
             <Check class="w-3.5 h-3.5" />
             {{ i18nStore.t('boss_protocol_complete') }}
           </p>
@@ -87,7 +87,7 @@
               v-if="boss.image_url"
               :src="boss.image_url"
               :alt="boss.name"
-              class="w-full h-full object-cover transition-all duration-500"
+              class="w-full h-full object-cover transition duration-500"
               :class="isDefeated ? 'grayscale opacity-40' : ''"
             />
             <div v-else class="w-full h-full flex items-center justify-center text-4xl font-bold text-white/20">?</div>
@@ -97,7 +97,7 @@
         <div class="rounded-2xl border border-border bg-black/20 p-3 sm:p-5 space-y-3 sm:space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/60">
+              <p class="text-xs font-semibold text-muted/60">
                 {{ i18nStore.t('boss_hp_label') }}
               </p>
               <p class="text-xl sm:text-3xl font-bold tracking-tight text-foreground">
@@ -106,7 +106,7 @@
               </p>
             </div>
             <div class="text-right">
-              <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/60">HP</p>
+              <p class="text-xs font-semibold text-muted/60">HP</p>
               <p class="text-xl sm:text-2xl font-bold text-foreground">{{ hpPercentageLabel }}</p>
             </div>
           </div>
@@ -125,16 +125,16 @@
 
           <div class="grid grid-cols-3 gap-2" v-if="authStore.isAuthenticated">
             <div class="rounded-xl border border-border bg-foreground/[0.02] p-2.5">
-              <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/50">{{ statLabelPersonal }}</p>
+              <p class="text-xs font-semibold text-muted/50">{{ statLabelPersonal }}</p>
               <p class="text-sm sm:text-lg font-bold tabular-nums text-foreground">{{ formatNumber(personalDamage) }}</p>
             </div>
             <div class="rounded-xl border border-border bg-foreground/[0.02] p-2.5">
-              <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/50">{{ statLabelToday }}</p>
+              <p class="text-xs font-semibold text-muted/50">{{ statLabelToday }}</p>
               <p class="text-sm sm:text-lg font-bold tabular-nums text-emerald-400">{{ formatNumber(dailyDamage) }}</p>
             </div>
             <div class="rounded-xl border border-border bg-foreground/[0.02] p-2.5">
-              <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/50">{{ statLabelTop }}</p>
-              <p class="text-[11px] sm:text-sm font-bold tabular-nums text-amber-400 truncate" :title="topDealerName">{{ topDealerName }}</p>
+              <p class="text-xs font-semibold text-muted/50">{{ statLabelTop }}</p>
+              <p class="text-xs sm:text-sm font-bold tabular-nums text-amber-400 truncate" :title="topDealerName">{{ topDealerName }}</p>
             </div>
           </div>
         </div>
@@ -143,7 +143,7 @@
       <div class="relative z-10 mt-3 sm:mt-4 rounded-2xl border border-border bg-black/20 p-3 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/60">
+            <p class="text-xs font-semibold text-muted/60">
               {{ isEs ? 'Botín' : 'Loot' }}
             </p>
             <p class="text-sm font-bold text-foreground leading-tight">
@@ -154,7 +154,7 @@
             <span
               v-for="rate in theme.rewardRates"
               :key="rate.name"
-              class="px-2.5 py-1 rounded-lg border border-border bg-foreground/[0.03] text-[10px] font-semibold uppercase tracking-tight text-foreground/90"
+              class="px-2.5 py-1 rounded-lg border border-border bg-foreground/[0.03] text-xs font-semibold tracking-tight text-foreground/90"
             >
               {{ rate.name }} {{ rate.value }}
             </span>
@@ -166,27 +166,27 @@
             v-if="canClaim"
             @click.stop="claim"
             :disabled="claiming"
-            class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold uppercase tracking-wide text-sm border transition-all"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm border transition"
             :class="theme.claimButton"
           >
             {{ claimCtaLabel }}
           </button>
           <div
             v-else-if="isDefeated && authStore.isAuthenticated"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-foreground/[0.03] text-[10px] font-semibold uppercase tracking-wide text-muted"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-foreground/[0.03] text-xs font-semibold text-muted"
           >
             <Check class="w-3.5 h-3.5 text-emerald-400" />
             {{ i18nStore.t('boss_reward_acquired') }}
           </div>
           <div
             v-else-if="!authStore.isAuthenticated"
-            class="text-[10px] font-semibold uppercase tracking-wide text-primary-400/90"
+            class="text-xs font-semibold text-primary-400/90"
           >
             {{ i18nStore.t('boss_login_to_damage') }}
           </div>
           <div
             v-else
-            class="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-muted/70"
+            class="inline-flex items-center gap-2 text-xs font-semibold text-muted/70"
           >
             <Timer class="w-3.5 h-3.5" />
             {{ isEs ? 'Falta' : 'Left' }} {{ formatNumber(boss.current_hp) }} HP
@@ -213,7 +213,7 @@
           <p class="text-xs text-muted/80">{{ i18nStore.t('boss_next_hint') }}</p>
         </div>
       </div>
-      <div class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted/70">
+      <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted/70">
         <LockIcon class="w-3.5 h-3.5" />
         {{ i18nStore.t('boss_locked') }}
       </div>
@@ -227,7 +227,7 @@
       <div class="w-full max-w-2xl rounded-xl border border-border bg-surface/30 p-6 sm:p-8">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-primary-500">{{ i18nStore.t('boss_op_manual') }}</p>
+            <p class="text-xs font-semibold text-primary-500">{{ i18nStore.t('boss_op_manual') }}</p>
             <h4 class="mt-2 text-2xl font-bold tracking-tight text-foreground">{{ i18nStore.t('boss_community_event') }}</h4>
           </div>
           <button
@@ -239,15 +239,15 @@
         </div>
         <div class="mt-5 space-y-3">
           <div class="rounded-xl border border-border bg-black/25 p-3">
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-foreground">{{ i18nStore.t('battle_help_title1') }}</p>
+            <p class="text-xs font-semibold text-foreground">{{ i18nStore.t('battle_help_title1') }}</p>
             <p class="mt-1 text-xs text-muted">{{ i18nStore.t('battle_help_desc1') }}</p>
           </div>
           <div class="rounded-xl border border-border bg-black/25 p-3">
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-foreground">{{ i18nStore.t('battle_help_title2') }}</p>
+            <p class="text-xs font-semibold text-foreground">{{ i18nStore.t('battle_help_title2') }}</p>
             <p class="mt-1 text-xs text-muted">{{ i18nStore.t('battle_help_desc2') }}</p>
           </div>
           <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-            <p class="text-[10px] font-semibold uppercase tracking-wide text-emerald-400">{{ i18nStore.t('boss_reward_chest') }}</p>
+            <p class="text-xs font-semibold text-emerald-400">{{ i18nStore.t('boss_reward_chest') }}</p>
             <p class="mt-1 text-xs text-muted">{{ i18nStore.t('boss_reward_desc') }}</p>
           </div>
         </div>

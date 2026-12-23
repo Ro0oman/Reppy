@@ -14,8 +14,9 @@ export const useNotificationStore = defineStore('notification', {
     confirmVisible: false,
     confirmTitle: '',
     confirmMessage: '',
+    confirmLabel: '',
+    confirmDanger: false,
     onConfirm: null,
-    onCancel: null
   }),
   actions: {
     // `showCopyLogs` por defecto se activa en CUALQUIER error: antes era opt-in
@@ -53,20 +54,23 @@ export const useNotificationStore = defineStore('notification', {
       if (next) this._show(next);
     },
     
-    // Confirm Actions
-    confirm(title, message, onConfirm, onCancel = null) {
+    /**
+     * Pide confirmación antes de hacer algo que no tiene vuelta atrás.
+     * `label` es el verbo del botón («Borrar», «Salir»); `danger` lo pinta en rojo.
+     */
+    confirm(title, message, onConfirm, { label = '', danger = false } = {}) {
       this.confirmTitle = title;
       this.confirmMessage = message;
+      this.confirmLabel = label;
+      this.confirmDanger = danger;
       this.onConfirm = onConfirm;
-      this.onCancel = onCancel;
       this.confirmVisible = true;
     },
     handleConfirm() {
-      if (this.onConfirm) this.onConfirm();
       this.confirmVisible = false;
+      this.onConfirm?.();
     },
     handleCancel() {
-      if (this.onCancel) this.onCancel();
       this.confirmVisible = false;
     }
   }

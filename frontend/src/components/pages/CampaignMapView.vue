@@ -6,34 +6,34 @@
       <RpgTopBar />
 
       <header class="relative text-center">
-        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-black uppercase tracking-tight text-transparent">
+        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
           {{ i18n.t('campaign_title') }}
         </h1>
-        <p v-if="run" class="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-white/40">
+        <p v-if="run" class="mt-0.5 text-xs font-semibold text-white/40">
           {{ run.path ? i18n.t('campaign_path_' + run.path) : i18n.t('campaign_no_path') }}
           <span v-if="run.prestige_level > 0"> · {{ i18n.t('campaign_prestige') }} {{ run.prestige_level }}</span>
         </p>
         <button type="button" @click="goToAchievements"
-          class="absolute left-0 top-0 flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-[11px] font-bold text-white/70 transition-all active:scale-95 hover:bg-white/5">
+          class="absolute left-0 top-0 flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-xs font-bold text-white/70 transition active:scale-95 hover:bg-white/5">
           <Trophy class="h-3.5 w-3.5" /> {{ i18n.t('ach_title') }}
         </button>
         <button type="button" @click="goToBestiary"
-          class="absolute right-0 top-0 flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-[11px] font-bold text-white/70 transition-all active:scale-95 hover:bg-white/5">
+          class="absolute right-0 top-0 flex items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2.5 py-1.5 text-xs font-bold text-white/70 transition active:scale-95 hover:bg-white/5">
           <BookOpen class="h-3.5 w-3.5" /> {{ i18n.t('bestiary_title') }}
         </button>
       </header>
 
       <!-- Prestigio: campaña completada O nivel suficiente → CTA; si no, requisito visible -->
       <button v-if="campaign.prestigeStatus?.eligible" type="button" @click="prestigeModal?.openModal()"
-        class="flex w-full items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-900/50 to-orange-900/40 px-4 py-3 text-left transition-all active:scale-[0.99] hover:border-amber-400/60">
+        class="flex w-full items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-900/50 to-orange-900/40 px-4 py-3 text-left transition active:scale-[0.99] hover:border-amber-400/60">
         <span class="flex items-center gap-2">
           <span class="text-xl">👑</span>
-          <span class="text-sm font-black uppercase tracking-wide text-amber-100">{{ i18n.t('prestige_ready') }}</span>
+          <span class="text-sm font-semibold text-amber-100">{{ i18n.t('prestige_ready') }}</span>
         </span>
         <span class="text-xs font-bold text-amber-300">{{ i18n.t('prestige_cta') }} →</span>
       </button>
 
-      <p v-else-if="campaign.prestigeStatus" class="rounded-2xl border border-white/10 bg-black/30 px-4 py-2.5 text-center text-[11px] font-semibold text-white/50">
+      <p v-else-if="campaign.prestigeStatus" class="rounded-2xl border border-white/10 bg-black/30 px-4 py-2.5 text-center text-xs font-semibold text-white/50">
         👑 {{ i18n.t('prestige_locked', { required: campaign.prestigeStatus.required_level, level: campaign.prestigeStatus.level }) }}
       </p>
 
@@ -44,7 +44,7 @@
       <!-- Act tabs (linear: an act unlocks when the previous act's finale is cleared) -->
       <div v-if="map" class="flex gap-1.5">
         <button v-for="a in acts" :key="a" type="button" @click="selectAct(a)"
-          :class="['flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-black uppercase tracking-wide transition-all',
+          :class="['flex flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-semibold transition',
                    a === selectedAct ? 'border-orange-400/60 bg-orange-500/15 text-amber-100'
                    : actUnlocked(a) ? 'border-white/10 bg-black/40 text-white/60 hover:bg-white/5'
                    : 'cursor-not-allowed border-white/5 bg-black/20 text-white/25']">
@@ -54,10 +54,10 @@
       </div>
 
       <div v-for="zone in visibleZones" :key="zone.id"
-        class="overflow-hidden rounded-3xl border border-orange-500/15 bg-black/40 shadow-xl">
+        class="overflow-hidden rounded-2xl border border-orange-500/15 bg-black/40 shadow-xl">
         <div class="flex items-center justify-between border-b border-white/5 px-4 py-2">
-          <h2 class="text-sm font-black uppercase tracking-wide text-amber-200">{{ tName(zone.name) }}</h2>
-          <span v-if="zone.theme" class="text-[10px] font-bold uppercase tracking-widest text-white/30">{{ zone.theme }}</span>
+          <h2 class="text-sm font-semibold text-amber-200">{{ tName(zone.name) }}</h2>
+          <span v-if="zone.theme" class="text-xs font-bold text-white/30">{{ zone.theme }}</span>
         </div>
 
         <!-- SVG node graph. map_x/map_y are 0–100 percentages. -->
@@ -83,11 +83,11 @@
               <span class="text-lg">{{ nodeIcon(n) }}</span>
               <div class="min-w-0">
                 <p class="truncate text-sm font-bold text-white/90">{{ nodeLabel(n) }}</p>
-                <p class="truncate text-[11px] text-white/40">{{ statusLabel(n) }}</p>
+                <p class="truncate text-xs text-white/40">{{ statusLabel(n) }}</p>
               </div>
             </div>
             <button type="button" @click="onNodeClick(n)" :disabled="n.status === 'locked'"
-              :class="['shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-all active:scale-95',
+              :class="['shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition active:scale-95',
                        n.status === 'locked' ? 'cursor-not-allowed bg-white/5 text-white/30'
                        : n.status === 'cleared' ? 'bg-emerald-500/20 text-emerald-300'
                        : 'bg-orange-500/90 text-white']">

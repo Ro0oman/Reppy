@@ -1,15 +1,19 @@
 /* ────────────────────────────────────────────────────────────
-   Reppy — clases del shell y componentes os (nov 2026)
-   Los colores viven en tokens.css; aquí solo se consumen.
-   Tema actual: «ceniza y brasa» (fantasía oscura). Historia: nació como «Operative OS» (obsidiana, radios rectos,
-   mayúsculas). Desde el tema único se quedan los nombres de clase
-   para no tocar las vistas, pero con caja de frase, radios
-   anidados y sin brillos.
+   Reppy — piezas compartidas de las pantallas.
+   Colores, tipografías y radios vienen de tokens.css / grafito.css;
+   aquí solo se consumen, así que todo sirve para los dos estilos y
+   para claro y oscuro.
+
+   El prefijo «os» es histórico (la piel «Operative OS»). Componentes
+   que las usan: components/os/ (PageHead, OsTabs, OsSheet, EmptyState).
+   Guía: docs/rediseno-unslop-2026-11.md
    ──────────────────────────────────────────────────────────── */
 
-/* ── Shell (raíz de App.vue) ─────────────────────────────── */
+/* ── Marco (raíz de App.vue) ─────────────────────────────── */
 
 .os-shell {
+  /* Alto del menú inferior del móvil, para que nada quede debajo. */
+  --os-dock: calc(64px + env(safe-area-inset-bottom));
   color: var(--os-text);
   background-color: var(--os-void);
   /* Niebla: los bordes de la pantalla se oscurecen, como al fondo de una cripta */
@@ -22,66 +26,116 @@ html:not(.dark) .os-shell {
   background-image: radial-gradient(ellipse 120% 80% at 50% 0%, transparent 45%, rgba(80, 55, 20, 0.12) 100%);
 }
 
-/* Con un fondo de perfil equipado el shell debe ser transparente: el efecto
+/* Con un fondo de perfil equipado el marco es transparente: el efecto
    (BackgroundEffect, z-index -2) se pinta DETRÁS de este contenedor. */
 html .os-shell.has-custom-bg { background-color: transparent; background-image: none; }
 
-/* Títulos en serif: el tono de crónica antigua sin tocar cada vista */
-.os-shell :is(h1, h2) {
+.os-shell :is(h1, h2),
+.os-sheet__title {
   font-family: var(--os-font-display);
   font-weight: 600;
   letter-spacing: 0.01em;
-  text-transform: none;
-  font-style: normal;
 }
 
-/* ── Superficies ─────────────────────────────────────────── */
+/* ── Página ──────────────────────────────────────────────── */
 
-.os-ground {
-  background: var(--os-void);
+.os-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: 8px 16px 40px;
+}
+.os-page--wide { max-width: 64rem; }
+
+/* Título de un bloque dentro de la página */
+.os-section {
+  font: 600 1.0625rem / 1.35 var(--os-font-body);
   color: var(--os-text);
-  font-family: var(--os-font-body);
-}
-
-.os-panel {
-  background: var(--os-panel);
-  border: 1px solid var(--os-line-strong);
-  border-radius: var(--os-radius-card);
-  /* Marco doble: una segunda línea por dentro, como el borde de un menú forjado */
-  box-shadow: inset 0 0 0 3px var(--os-panel), inset 0 0 0 4px var(--os-line);
-}
-
-.os-panel--raised {
-  background: var(--os-panel-raised);
-  border-color: var(--os-line-strong);
-}
-
-/* ── Tipografía ──────────────────────────────────────────── */
-
-.os-display {
-  font-family: var(--os-font-display);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.05;
-  color: var(--os-gold);
 }
 
 .os-label {
   color: var(--os-muted);
   font: 400 var(--os-type-meta) / 1.35 var(--os-font-body);
-  letter-spacing: 0;
 }
-
-.os-label--muted { color: var(--os-muted); }
 .os-label--orange { color: var(--os-orange); }
 
 .os-num {
   font-family: var(--os-font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
 }
 
-/* ── Botón de acción ─────────────────────────────────────── */
+/* ── Superficies ─────────────────────────────────────────── */
+
+.os-card {
+  background: var(--os-panel);
+  border: 1px solid var(--os-line);
+  border-radius: var(--os-radius-card);
+}
+/* Algo que reclamar o que acaba de ir bien */
+.os-card--success { border-color: color-mix(in srgb, var(--os-success) 55%, transparent); background: color-mix(in srgb, var(--os-success) 9%, var(--os-panel)); }
+.os-card--accent { border-color: color-mix(in srgb, var(--os-blue) 45%, transparent); background: color-mix(in srgb, var(--os-blue) 8%, var(--os-panel)); }
+.os-card--warn { border-color: color-mix(in srgb, var(--os-orange) 45%, transparent); background: color-mix(in srgb, var(--os-orange) 8%, var(--os-panel)); }
+
+/* Lista de filas dentro de una tarjeta */
+.os-rows > * + * { border-top: 1px solid var(--os-line); }
+
+/* Hueco cuadrado para un icono */
+.os-tile {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--os-radius);
+  background: var(--os-panel-raised);
+  color: var(--os-text);
+}
+
+/* ── Etiquetas ───────────────────────────────────────────── */
+
+.os-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--os-panel-raised);
+  color: var(--os-text);
+  font: 500 0.75rem / 1.35 var(--os-font-body);
+  white-space: nowrap;
+}
+.os-chip--accent { background: color-mix(in srgb, var(--os-blue) 16%, transparent); color: var(--os-blue); }
+.os-chip--success { background: color-mix(in srgb, var(--os-success) 16%, transparent); color: var(--os-success); }
+.os-chip--warn { background: color-mix(in srgb, var(--os-orange) 16%, transparent); color: var(--os-orange); }
+.os-chip--danger { background: color-mix(in srgb, var(--os-danger) 16%, transparent); color: var(--os-danger); }
+
+/* Contador sobre un icono o junto a un nombre */
+.os-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--os-blue);
+  color: var(--os-on-primary, #14120f);
+  font: 600 0.6875rem / 1 var(--os-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rareza: un punto de color junto al nombre, nunca un brillo */
+.os-rarity {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+/* ── Botones ─────────────────────────────────────────────── */
 
 .os-command {
   display: inline-flex;
@@ -95,14 +149,16 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
   background: var(--os-blue);
   color: #fff;
   cursor: pointer;
-  font: 600 0.9375rem / 1 var(--os-font-body);
+  font: 600 0.9375rem / 1.2 var(--os-font-body);
   letter-spacing: 0.01em;
   box-shadow: inset 0 1px 0 rgba(255, 230, 190, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
   transition: background-color var(--os-dur-fast) var(--os-ease), transform var(--os-dur-fast) var(--os-ease);
 }
-
 .os-command:hover:not(:disabled) { background: color-mix(in srgb, var(--os-blue) 88%, #000); }
 .os-command:active:not(:disabled) { transform: scale(0.98); }
+
+/* Para tarjetas y filas */
+.os-command--sm { min-height: 40px; padding: 0 14px; font-size: 0.875rem; }
 
 .os-command--secondary {
   background: var(--os-panel-raised);
@@ -111,21 +167,19 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
   box-shadow: none;
   min-height: 44px;
 }
-
-.os-command--secondary:hover:not(:disabled) { background: var(--os-panel); border-color: var(--os-line-strong); }
+.os-command--secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--os-text) 8%, var(--os-panel-raised)); border-color: var(--os-line-strong); }
 
 .os-command--quiet {
   background: none;
   box-shadow: none;
-  color: var(--os-text);
+  color: var(--os-blue);
   min-height: 44px;
   padding: 0 8px;
-  text-decoration: underline;
-  text-decoration-color: var(--os-line-strong);
-  text-underline-offset: 4px;
 }
+.os-command--quiet:hover:not(:disabled) { background: color-mix(in srgb, var(--os-blue) 10%, transparent); }
 
-.os-command--quiet:hover:not(:disabled) { background: none; text-decoration-color: currentColor; }
+.os-command--success { background: var(--os-success); color: var(--os-on-success); }
+.os-command--success:hover:not(:disabled) { background: color-mix(in srgb, var(--os-success) 88%, #000); }
 
 .os-command--danger {
   background: none;
@@ -134,8 +188,13 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
   box-shadow: none;
   min-height: 44px;
 }
-
 .os-command--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--os-danger) 10%, transparent); }
+
+/* Confirmar algo que no se puede deshacer */
+.os-command--destructive { background: var(--os-danger); color: #fff; }
+.os-command--destructive:hover:not(:disabled) { background: color-mix(in srgb, var(--os-danger) 88%, #000); }
+
+.os-command--sm:is(.os-command--secondary, .os-command--quiet, .os-command--danger) { min-height: 40px; }
 
 .os-command:disabled {
   background: var(--os-panel-raised);
@@ -144,52 +203,149 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
   cursor: not-allowed;
 }
 
-/* ── Barras ──────────────────────────────────────────────── */
-
-.os-track {
-  height: 8px;
-  background: var(--os-ink);
-  border: 1px solid var(--os-line-strong);
-  border-radius: 1px;
-  overflow: hidden;
-}
-
-.os-track__fill {
-  height: 100%;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--os-blue) 80%, #fff) 0%, var(--os-blue) 45%, color-mix(in srgb, var(--os-blue) 70%, #000) 100%);
-  border-radius: 0;
-  transition: width var(--os-dur-enter) var(--os-ease);
-}
-
-.os-track__fill--danger { background: var(--os-danger); }
-
-.os-minibar { height: 4px; background: var(--os-panel-raised); border-radius: 2px; }
-.os-minibar > i { display: block; height: 100%; background: var(--os-blue); border-radius: 2px; transition: width var(--os-dur-enter) var(--os-ease); }
-
-/* ── Sistema único para las vistas autenticadas ──────────────
-   Se aplica como remapeo sobre .os-shell para no reescribir cientos
-   de utilidades de Tailwind de golpe. Cada vista lo irá haciendo
-   innecesario en su PR de limpieza.
-   ──────────────────────────────────────────────────────────── */
-
-.os-shell .card-stats {
-  background: var(--os-panel);
-  border: 1px solid var(--os-line-strong);
-  border-radius: var(--os-radius-card);
-  padding: var(--os-pad-card);
-  box-shadow: inset 0 0 0 3px var(--os-panel), inset 0 0 0 4px var(--os-line);
-  backdrop-filter: none;
-}
-.os-shell .card-stats:hover { border-color: color-mix(in srgb, var(--os-gold) 45%, transparent); }
-.os-shell .tap-card:hover { border-color: var(--os-line-strong) !important; }
-
-.os-shell .btn-reppy {
+/* Botón de solo icono; lleva siempre aria-label */
+.os-iconbtn {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
   border-radius: var(--os-radius);
-  min-height: var(--os-touch);
-  box-shadow: none;
-  border-color: transparent;
+  background: none;
+  color: var(--os-text);
+  cursor: pointer;
+  transition: background-color var(--os-dur-fast) var(--os-ease);
 }
-.os-shell .input-tactical { border-radius: var(--os-radius); }
+.os-iconbtn:hover:not(:disabled) { background: var(--os-panel-raised); }
+.os-iconbtn:disabled { color: var(--os-muted); opacity: 0.5; cursor: not-allowed; }
+.os-iconbtn--filled { background: var(--os-panel-raised); }
+
+/* ── Campos ──────────────────────────────────────────────── */
+
+.os-field {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--os-line-strong);
+  border-radius: var(--os-radius);
+  background: var(--os-panel-raised);
+  color: var(--os-text);
+  font: 400 1rem / 1.4 var(--os-font-body); /* 16px: por debajo, el iPhone amplía la página al enfocar */
+  outline: none;
+  transition: border-color var(--os-dur-fast) var(--os-ease);
+}
+.os-field::placeholder { color: var(--os-muted); }
+.os-field:focus { border-color: var(--os-blue); }
+textarea.os-field { padding-block: 12px; resize: none; }
+
+/* ── Pestañas (components/os/OsTabs.vue) ─────────────────── */
+
+.os-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--os-line);
+  border-radius: var(--os-radius-card);
+  background: var(--os-panel);
+}
+.os-tabs__tab {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--os-radius);
+  background: none;
+  color: var(--os-muted);
+  cursor: pointer;
+  font: 500 0.875rem / 1.2 var(--os-font-body);
+  transition: background-color var(--os-dur-fast) var(--os-ease), color var(--os-dur-fast) var(--os-ease);
+}
+.os-tabs__tab:hover { color: var(--os-text); }
+.os-tabs__tab[aria-selected='true'] { background: var(--os-panel-raised); color: var(--os-text); font-weight: 600; }
+
+/* Fichas de filtro: se deslizan de lado si no caben */
+.os-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.os-filters::-webkit-scrollbar { display: none; }
+.os-filter {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--os-line-strong);
+  border-radius: 9999px;
+  background: none;
+  color: var(--os-text);
+  cursor: pointer;
+  font: 500 0.875rem / 1 var(--os-font-body);
+  transition: background-color var(--os-dur-fast) var(--os-ease), border-color var(--os-dur-fast) var(--os-ease);
+}
+.os-filter:hover { background: var(--os-panel-raised); }
+.os-filter[aria-pressed='true'] { border-color: transparent; background: var(--os-blue); color: #fff; }
+
+/* ── Barra de progreso ───────────────────────────────────── */
+
+.os-minibar { height: 6px; overflow: hidden; border-radius: 9999px; background: var(--os-panel-raised); }
+.os-minibar > i { display: block; height: 100%; border-radius: inherit; background: var(--os-blue); transition: width var(--os-dur-enter) var(--os-ease); }
+.os-minibar--success > i { background: var(--os-success); }
+.os-minibar--warn > i { background: var(--os-orange); }
+.os-minibar--danger > i { background: var(--os-danger); }
+
+/* ── Hojas y ventanas (components/os/OsSheet.vue) ────────── */
+
+.os-sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.62);
+  font-family: var(--os-font-body);
+  color: var(--os-text);
+}
+.os-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - 28px);
+  border: 1px solid var(--os-line-strong);
+  border-bottom: 0;
+  border-radius: var(--os-radius-sheet) var(--os-radius-sheet) 0 0;
+  background: var(--os-panel);
+  outline: none;
+}
+.os-sheet__head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 12px 12px 20px; }
+.os-sheet__title { font-size: 1.25rem; line-height: 1.3; color: var(--os-text); }
+.os-sheet__body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px calc(20px + env(safe-area-inset-bottom)); }
+.os-sheet__foot { display: flex; gap: 8px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--os-line); }
+.os-sheet__foot > * { flex: 1; }
+.os-sheet:has(.os-sheet__foot) .os-sheet__body { padding-bottom: 20px; }
+
+@media (min-width: 640px) {
+  .os-sheet-layer { align-items: center; padding: 24px; }
+  .os-sheet { max-width: 30rem; max-height: calc(100dvh - 48px); border-bottom: 1px solid var(--os-line-strong); border-radius: var(--os-radius-sheet); }
+  .os-sheet--sm { max-width: 24rem; }
+  .os-sheet--lg { max-width: 44rem; }
+  .os-sheet--xl { max-width: 60rem; }
+  .os-sheet__foot > * { flex: 0 1 auto; }
+  .os-sheet__foot { justify-content: flex-end; }
+}
+
+.os-sheet-enter-active, .os-sheet-leave-active { transition: opacity 200ms var(--os-ease); }
+.os-sheet-enter-active .os-sheet, .os-sheet-leave-active .os-sheet { transition: transform 260ms var(--os-ease); }
+.os-sheet-enter-from, .os-sheet-leave-to { opacity: 0; }
+.os-sheet-enter-from .os-sheet, .os-sheet-leave-to .os-sheet { transform: translateY(24px); }
+
+/* ── Remapeos para lo que aún usa utilidades sueltas ─────── */
 
 /* Un solo color de borde */
 .os-shell .border-white\/5,
@@ -200,27 +356,16 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
   border-color: var(--os-line);
 }
 
-/* Suelo tipográfico: el texto de 8–11 px sube a 12 px. */
-.os-shell .text-\[8px\],
-.os-shell .text-\[9px\],
-.os-shell .text-\[10px\],
-.os-shell .text-\[11px\] { font-size: var(--os-type-meta); line-height: 1.35; }
-.os-shell .os-station__label.os-station__label { font-size: var(--os-type-meta); }
+.os-shell .tap-card:hover { border-color: var(--os-line-strong) !important; }
 
 /* ── Animaciones ─────────────────────────────────────────── */
 
+/* Solo para lo que está pasando ahora mismo (en directo, ruleta lista) */
 @keyframes os-breathe {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
 
-@keyframes os-float-up {
-  0% { opacity: 0; transform: translateY(8px); }
-  18% { opacity: 1; }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-16px); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .os-command, .os-track__fill, .os-minibar > i { transition: none; }
+  .os-command, .os-minibar > i { transition: none; }
 }

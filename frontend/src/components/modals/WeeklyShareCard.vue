@@ -11,7 +11,7 @@
 
         <!-- Sheet -->
         <div
-          class="relative z-10 w-full sm:max-w-sm bg-[#0d1117] border border-white/10 rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl"
+          class="relative z-10 w-full sm:max-w-sm bg-[#0d1117] border border-white/10 rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl"
         >
           <!-- Header -->
           <div class="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/[0.07]">
@@ -19,7 +19,7 @@
               <h2 class="text-base font-bold tracking-tight text-foreground">
                 {{ i18n.locale === 'es' ? 'Mi semana' : 'My week' }}
               </h2>
-              <p v-if="weeklyData" class="text-[11px] text-muted mt-0.5">
+              <p v-if="weeklyData" class="text-xs text-muted mt-0.5">
                 {{ formatWeek(weeklyData.weekStart, weeklyData.weekEnd) }}
               </p>
             </div>
@@ -46,10 +46,10 @@
           <div v-else-if="weeklyData" class="px-5 py-5 space-y-3">
             <!-- Main stat -->
             <div class="rounded-2xl bg-primary-500/10 border border-primary-500/20 px-5 py-4 text-center">
-              <p class="text-[10px] font-bold tracking-widest text-primary-400/70 uppercase mb-1">
+              <p class="text-xs font-bold text-primary-400/70 mb-1">
                 {{ i18n.locale === 'es' ? 'Repeticiones totales' : 'Total reps' }}
               </p>
-              <p class="text-5xl font-black text-white tabular-nums">
+              <p class="text-5xl font-bold text-white tabular-nums">
                 {{ weeklyData.totalReps.toLocaleString() }}
               </p>
             </div>
@@ -63,8 +63,8 @@
                 :style="{ borderColor: stat.border }"
               >
                 <p class="text-xl mb-1">{{ stat.icon }}</p>
-                <p class="text-base font-black tabular-nums" :style="{ color: stat.color }">{{ stat.value }}</p>
-                <p class="text-[9px] font-semibold tracking-wider uppercase mt-0.5" style="color: rgba(255,255,255,0.40)">{{ stat.label }}</p>
+                <p class="text-base font-semibold tabular-nums" :style="{ color: stat.color }">{{ stat.value }}</p>
+                <p class="text-xs font-semibold mt-0.5" style="color: rgba(255,255,255,0.40)">{{ stat.label }}</p>
               </div>
             </div>
 
@@ -80,7 +80,7 @@
             >
               <div class="shrink-0 text-center w-14">
                 <p
-                  class="text-3xl font-black tabular-nums leading-none"
+                  class="text-3xl font-bold tabular-nums leading-none"
                   :class="weeklyData.ranking.globalRank === 1
                     ? 'text-amber-400'
                     : weeklyData.ranking.globalRank <= 3
@@ -91,12 +91,12 @@
                 >
                   #{{ weeklyData.ranking.globalRank }}
                 </p>
-                <p class="text-[9px] font-bold tracking-wider uppercase mt-0.5 text-white/40">
+                <p class="text-xs font-bold mt-0.5 text-white/40">
                   {{ i18n.locale === 'es' ? 'mundial' : 'global' }}
                 </p>
               </div>
               <div class="flex-1 min-w-0">
-                <p class="text-[10px] font-bold tracking-widest uppercase"
+                <p class="text-xs font-bold"
                   :class="weeklyData.ranking.globalRank <= 3 ? 'text-amber-400/80' : 'text-primary-400/80'">
                   {{ rankingLabel }}
                 </p>
@@ -119,10 +119,10 @@
               >
                 <span class="text-lg shrink-0">{{ item.icon }}</span>
                 <div class="min-w-0">
-                  <p class="text-[9px] font-bold tracking-wider uppercase" :style="{ color: rarityColor(item.rarity) }">
+                  <p class="text-xs font-bold" :style="{ color: rarityColor(item.rarity) }">
                     {{ item.slot }}
                   </p>
-                  <p class="text-[11px] font-semibold text-white/80 truncate">{{ item.name }}</p>
+                  <p class="text-xs font-semibold text-white/80 truncate">{{ item.name }}</p>
                 </div>
               </div>
             </div>
@@ -134,7 +134,7 @@
             >
               <span class="text-xl">⚗️</span>
               <div>
-                <p class="text-[9px] font-bold tracking-widest text-blue-400/70 uppercase">
+                <p class="text-xs font-bold text-blue-400/70">
                   {{ i18n.locale === 'es' ? 'Buff activo' : 'Active buff' }}
                 </p>
                 <p class="text-sm font-bold text-blue-300">
@@ -153,7 +153,7 @@
             >
               <span class="text-xl">📦</span>
               <div>
-                <p class="text-[9px] font-bold tracking-widest text-amber-400/70 uppercase">
+                <p class="text-xs font-bold text-amber-400/70">
                   {{ i18n.locale === 'es' ? 'Cofres sin abrir' : 'Unclaimed chests' }}
                 </p>
                 <p class="text-sm font-bold text-amber-300">{{ weeklyData.unclaimedChests }}</p>
@@ -167,7 +167,7 @@
             >
               <span class="text-xl">🏅</span>
               <div class="min-w-0">
-                <p class="text-[9px] font-bold tracking-widest text-amber-400/70 uppercase">
+                <p class="text-xs font-bold text-amber-400/70">
                   {{ i18n.locale === 'es' ? 'Ejercicio estrella' : 'Star exercise' }}
                 </p>
                 <p class="text-sm font-bold text-amber-300 truncate">

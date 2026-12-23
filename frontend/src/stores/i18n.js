@@ -61,6 +61,13 @@ export const useI18nStore = defineStore('i18n', {
       });
       
       return text;
+    },
+
+    /** Con cantidad: `clave_one` si es 1 y `clave` en otro caso. `{n}` sale con separador de miles. */
+    tn(key, n, params = {}) {
+      const count = Number(n) || 0;
+      const shown = count.toLocaleString(this.locale === 'es' ? 'es-ES' : 'en-GB');
+      return this.t(count === 1 ? `${key}_one` : key, { n: shown, ...params });
     }
   }
 });

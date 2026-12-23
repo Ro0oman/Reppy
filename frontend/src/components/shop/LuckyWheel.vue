@@ -2,7 +2,7 @@
   <div v-if="show" class="fixed inset-0 z-[100] flex justify-center items-start overflow-y-auto p-4 md:p-8">
     <div class="cursor-pointer fixed inset-0 bg-zinc-950/80 backdrop-blur-md" @click="!spinning && $emit('close')"></div>
     
-    <div class="relative bg-white dark:bg-zinc-900 w-full max-w-sm rounded-2xl shadow-2xl border border-white/10 overflow-hidden transform transition-all animate-in fade-in duration-300 my-auto">
+    <div class="relative bg-white dark:bg-zinc-900 w-full max-w-sm rounded-2xl shadow-2xl border border-white/10 overflow-hidden transform transition animate-in fade-in duration-300 my-auto">
       <!-- Daily wheel gets a distinctive gold→magenta gradient strip at the top -->
       <div v-if="isDaily" class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-cyan-500"></div>
       <div class="px-8 pt-8 text-center">
@@ -10,9 +10,9 @@
           <component :is="headerIcon" class="w-6 h-6" :class="theme.icon" />
         </div>
         <div v-if="isDaily" class="inline-flex items-center gap-1.5 px-2.5 py-1 mb-2 rounded-full bg-gradient-to-r from-amber-500/15 to-cyan-500/15 border border-cyan-500/30">
-          <span class="text-xs font-black uppercase tracking-[0.2em] bg-gradient-to-r from-amber-400 to-cyan-500 bg-clip-text text-transparent">{{ i18n.t('wheel_daily_badge') }}</span>
+          <span class="text-xs font-semibold bg-gradient-to-r from-amber-400 to-cyan-500 bg-clip-text text-transparent">{{ i18n.t('wheel_daily_badge') }}</span>
         </div>
-        <h2 class="text-3xl font-bold text-zinc-900 dark:text-white  tracking-tighter  leading-none">
+        <h2 class="text-3xl font-bold text-zinc-900 dark:text-white leading-none">
           {{ isDaily ? i18n.t('wheel_daily_title_start') : i18n.t('wheel_title_start') }}
           <span :class="theme.accent">{{ isDaily ? i18n.t('wheel_daily_title_end') : i18n.t('wheel_title_end') }}</span>
         </h2>
@@ -48,7 +48,7 @@
                 font-size="4" 
                 font-weight="900" 
                 text-anchor="middle"
-                class="pointer-events-none uppercase tracking-tighter"
+                class="pointer-events-none"
               >
                 {{ p.name }}
               </text>
@@ -60,42 +60,42 @@
           <button
             @click="spinWheel"
             :disabled="spinning || !canSpin"
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-white dark:bg-zinc-800 shadow-2xl border-4 flex items-center justify-center z-30 transition-all disabled:opacity-50 disabled:grayscale overflow-hidden"
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-white dark:bg-zinc-800 shadow-2xl border-4 flex items-center justify-center z-30 transition disabled:opacity-50 disabled:grayscale overflow-hidden"
             :class="theme.centerBorder"
           >
             <div v-if="spinning" class="flex flex-col items-center">
-               <span class="text-[10px] font-black uppercase tracking-tighter" :class="theme.centerText">{{ i18n.t('wheel_btn_spinning') }}</span>
+               <span class="text-xs font-semibold" :class="theme.centerText">{{ i18n.t('wheel_btn_spinning') }}</span>
             </div>
             <div v-else-if="!isDaily && rouletteStore.hasTicket" class="flex flex-col items-center">
                <ItemIcon name="ticket" type="consumable" class-name="w-6 h-6 mb-0.5" />
-               <span class="text-[10px] font-bold text-primary-500/60 leading-none">{{ rouletteStore.ticketCount }}</span>
+               <span class="text-xs font-bold text-primary-500/60 leading-none">{{ rouletteStore.ticketCount }}</span>
             </div>
-            <span v-else class="text-[10px] font-black uppercase tracking-tighter" :class="theme.centerText">{{ i18n.t('wheel_btn_spin') }}</span>
+            <span v-else class="text-xs font-semibold" :class="theme.centerText">{{ i18n.t('wheel_btn_spin') }}</span>
           </button>
         </div>
 
         <!-- Gem Balance Display -->
         <div class="mt-4 flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-white/5 rounded-full border border-zinc-200 dark:border-white/10">
            <div class="w-4 h-4 bg-emerald-500/20 rounded-full flex items-center justify-center">
-             <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full shadow-[0_0_8px_rgba(16,185,129,0.6)]"></div>
+             <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
            </div>
-           <span class="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+           <span class="text-xs font-bold text-zinc-500 dark:text-zinc-400">
              {{ authStore.user.reppy_gems }} {{ i18n.t('ui_gems') }}
            </span>
         </div>
 
         <!-- Result Feedback -->
         <div class="mt-8 min-h-[60px] flex items-center justify-center">
-          <div v-if="prizeResult" class="text-center animate-bounce">
-            <p class="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">{{ prizeResult.msg }}</p>
+          <div v-if="prizeResult" class="text-center">
+            <p class="text-xs font-bold text-zinc-500 mb-1">{{ prizeResult.msg }}</p>
             <div class="px-6 py-2 rounded-xl border" :class="[theme.resultBg, theme.resultBorder]">
-               <span class="text-xl font-black" :class="theme.resultText">
+               <span class="text-xl font-bold" :class="theme.resultText">
                  {{ getPrizeText(prizeResult) }}
                </span>
             </div>
           </div>
           <div v-else-if="!canSpin && !spinning" class="text-center">
-            <p class="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1 italic">{{ isDaily ? i18n.t('wheel_daily_return_tomorrow') : i18n.t('wheel_return_tomorrow') }}</p>
+            <p class="text-xs font-bold text-zinc-500 mb-1">{{ isDaily ? i18n.t('wheel_daily_return_tomorrow') : i18n.t('wheel_return_tomorrow') }}</p>
             <div class="bg-zinc-100 dark:bg-white/5 px-6 py-2 rounded-xl border border-zinc-200 dark:border-white/10">
                <span v-if="cooldownText" class="text-sm font-bold text-zinc-400">{{ i18n.t('wheel_cooldown', { time: cooldownText }) }}</span>
                <span v-else class="text-sm font-bold text-zinc-400">{{ i18n.t('wheel_already_spun') }}</span>
@@ -114,21 +114,21 @@
 
         <div class="relative w-full max-w-sm bg-zinc-900 border rounded-2xl p-6 md:p-8 text-center animate-scale-in my-auto" :class="theme.victoryCard">
           <div class="absolute -top-12 left-1/2 -translate-x-1/2">
-            <div class="w-24 h-24 rounded-3xl rotate-12 flex items-center justify-center shadow-2xl border-4 border-zinc-900" :class="theme.victoryIcon">
-               <component :is="headerIcon" class="w-12 h-12 text-white animate-pulse" />
+            <div class="w-24 h-24 rounded-2xl rotate-12 flex items-center justify-center shadow-2xl border-4 border-zinc-900" :class="theme.victoryIcon">
+               <component :is="headerIcon" class="w-12 h-12 text-white" />
             </div>
           </div>
 
           <div class="mt-12 space-y-2">
-            <h3 class="text-[10px] font-black uppercase tracking-[0.5em]" :class="theme.congrats">{{ i18n.t('wheel_congrats') }}</h3>
-            <h2 class="text-3xl md:text-4xl font-bold text-white   tracking-tighter">{{ i18n.t('ui_reward_unlocked') }}</h2>
+            <h3 class="text-xs font-semibold" :class="theme.congrats">{{ i18n.t('wheel_congrats') }}</h3>
+            <h2 class="text-3xl md:text-4xl font-bold text-white">{{ i18n.t('ui_reward_unlocked') }}</h2>
           </div>
 
           <div class="my-6 md:my-10 p-6 md:p-8 bg-white/5 rounded-xl border border-white/5 relative group">
             <div class="absolute inset-0 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" :class="theme.victoryGlow"></div>
             
             <!-- Prize Icon/Visual -->
-            <div class="text-6xl mb-4 drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]">
+            <div class="text-6xl mb-4">
               <span v-if="prizeResult.type === 'coins'">🪙</span>
               <span v-else-if="prizeResult.type === 'gems'">💎</span>
               <span v-else-if="prizeResult.type === 'consumable'">🧪</span>
@@ -139,7 +139,7 @@
             <div class="text-2xl font-bold text-white tracking-tight leading-none">
               {{ getPrizeText(prizeResult) }}
             </div>
-            <p v-if="prizeResult.item" class="text-[10px] font-bold text-muted uppercase tracking-widest mt-2">
+            <p v-if="prizeResult.item" class="text-xs font-bold text-muted mt-2">
               {{ prizeResult.item.description || 'Rare Consumable' }}
             </p>
           </div>
@@ -147,7 +147,7 @@
           <div class="space-y-3">
             <button
               @click="closeResult"
-              class="w-full py-4 md:py-5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-2xl text-xs font-black uppercase tracking-[0.4em] transition-all active:scale-95 border border-white/5"
+              class="w-full py-4 md:py-5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-2xl text-xs font-semibold transition active:scale-95 border border-white/5"
             >
               {{ i18n.t('pvp_return') }}
             </button>
@@ -156,17 +156,17 @@
               v-if="!spinning && !isDaily"
               @click="spinAgainWithGems"
               :disabled="authStore.user.reppy_gems < rouletteStore.extraSpinCost"
-              class="w-full py-4 md:py-5 bg-primary-600 hover:bg-primary-700 text-white rounded-2xl text-xs font-black uppercase tracking-[0.2em] transition-all active:scale-95 shadow-xl shadow-primary-600/20 disabled:opacity-50 disabled:grayscale flex items-center justify-center gap-2 group"
+              class="w-full py-4 md:py-5 bg-primary-600 hover:bg-primary-700 text-white rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50 disabled:grayscale flex items-center justify-center gap-2 group"
             >
               <span>{{ i18n.t('wheel_spin_again') || 'GIRAR DE NUEVO' }}</span>
               <div class="flex items-center gap-1.5 px-3 py-1 bg-white/10 rounded-full group-hover:bg-white/20 transition-colors">
-                <span class="text-[10px]">{{ rouletteStore.extraSpinCost }}</span>
+                <span class="text-xs">{{ rouletteStore.extraSpinCost }}</span>
                 <span>💎</span>
               </div>
             </button>
           </div>
           
-          <p class="mt-6 text-[10px] font-bold text-white/20 uppercase tracking-[0.3em]">
+          <p class="mt-6 text-xs font-bold text-white/20">
             REPPY VAULT SYSTEM v2.0
           </p>
         </div>
@@ -233,7 +233,7 @@ const canSpin = computed(() => isDaily.value ? rouletteStore.dailyCanSpin : roul
 // wheel. Class strings are full literals so Tailwind's purge keeps them.
 const headerIcon = computed(() => isDaily.value ? Gift : Sparkles);
 const theme = computed(() => isDaily.value ? {
-  iconWrap: 'bg-gradient-to-br from-amber-400 to-cyan-500 shadow-lg shadow-cyan-500/30',
+  iconWrap: 'bg-gradient-to-br from-amber-400 to-cyan-500',
   icon: 'text-white',
   accent: 'bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-500 bg-clip-text text-transparent',
   centerBorder: 'border-amber-400',
@@ -241,7 +241,7 @@ const theme = computed(() => isDaily.value ? {
   resultBg: 'bg-gradient-to-r from-amber-500/10 to-cyan-500/10',
   resultBorder: 'border-amber-400/30',
   resultText: 'text-amber-500',
-  victoryCard: 'shadow-[0_0_120px_rgba(217,70,239,0.35)] border-amber-400/40',
+  victoryCard: 'border-amber-400/40',
   victoryIcon: 'bg-gradient-to-br from-amber-400 via-orange-500 to-cyan-600',
   victoryGlow: 'bg-gradient-to-br from-amber-500/10 to-cyan-500/10',
   congrats: 'bg-gradient-to-r from-amber-400 to-cyan-500 bg-clip-text text-transparent'
@@ -254,7 +254,7 @@ const theme = computed(() => isDaily.value ? {
   resultBg: 'bg-primary-500/10',
   resultBorder: 'border-primary-500/20',
   resultText: 'text-primary-600',
-  victoryCard: 'shadow-[0_0_100px_rgba(79,70,229,0.3)] border-white/10',
+  victoryCard: 'border-white/10',
   victoryIcon: 'bg-primary-600',
   victoryGlow: 'bg-primary-500/5',
   congrats: 'text-primary-500'

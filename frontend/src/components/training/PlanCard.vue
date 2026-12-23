@@ -8,16 +8,16 @@
     @click="selectable ? $emit('select', plan) : null"
   >
     <div class="flex items-start justify-between gap-2">
-      <p class="text-sm font-black leading-tight text-foreground">{{ title }}</p>
+      <p class="text-sm font-semibold leading-tight text-foreground">{{ title }}</p>
       <span
         v-if="active"
-        class="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-black uppercase tracking-widest text-emerald-400"
+        class="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-400"
       >
         {{ i18n.locale === 'es' ? 'Activo' : 'Active' }}
       </span>
       <span
         v-else-if="plan.isCustom"
-        class="shrink-0 rounded-full border border-primary-500/30 bg-primary-500/10 px-2 py-0.5 text-xs font-black uppercase tracking-widest text-primary-500"
+        class="shrink-0 rounded-full border border-primary-500/30 bg-primary-500/10 px-2 py-0.5 text-xs font-semibold text-primary-500"
       >
         {{ i18n.locale === 'es' ? 'Propia' : 'Custom' }}
       </span>
@@ -27,7 +27,7 @@
       {{ description }}
     </p>
 
-    <div class="mt-3 flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary-500">
+    <div class="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-primary-500">
       <span class="inline-flex items-center gap-1">
         <Dumbbell v-if="plan.isCustom" class="h-3 w-3" />
         <CalendarDays v-else class="h-3 w-3" />

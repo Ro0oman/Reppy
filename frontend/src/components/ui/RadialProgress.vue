@@ -28,7 +28,7 @@
         stroke-linecap="round"
         :stroke-dasharray="circumference"
         :stroke-dashoffset="dashoffset"
-        class="transition-all duration-700 ease-out"
+        class="transition duration-700 ease-out"
         :style="glow ? { filter: `drop-shadow(0 0 6px ${glowColor})` } : null"
       />
     </svg>

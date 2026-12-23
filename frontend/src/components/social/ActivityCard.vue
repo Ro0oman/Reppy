@@ -2,7 +2,7 @@
   <div class="activity-card-container">
     <div 
       :id="'activity-' + activity.user_id + '-' + activity.date"
-      class="social-card group relative flex flex-col transition-all duration-300"
+      class="social-card group relative flex flex-col transition duration-300"
       :class="[
         activity.post_background_css ? 'has-custom-bg' : 'bg-surface',
         highlighted ? 'ring-2 ring-primary-500/60' : 'border border-border',
@@ -36,7 +36,7 @@
       <div class="absolute inset-x-0 top-1/4 pointer-events-none z-[60] flex justify-center">
          <TransitionGroup name="floating-data">
             <div v-for="fb in feedbacks" :key="fb.id" 
-                 class="absolute text-[10px] font-black italic uppercase px-3 py-1 rounded-full border shadow-xl"
+                 class="absolute text-xs font-semibold px-3 py-1 rounded-full border shadow-xl"
                  :class="fb.class">
                {{ fb.text }}
             </div>
@@ -54,7 +54,7 @@
               <span class="flex items-center gap-1.5">
                 <span class="truncate text-xl font-bold leading-tight text-foreground sm:text-2xl">{{ activity.user_name }}</span>
                 <Crown v-if="activity.global_rank === 1" class="h-3.5 w-3.5 shrink-0" style="color: var(--os-gold)" />
-                <span v-if="isDeveloper(activity.user_id)" class="rounded border border-border px-1 text-[10px] font-semibold text-muted">DEV</span>
+                <span v-if="isDeveloper(activity.user_id)" class="rounded border border-border px-1 text-xs font-semibold text-muted">DEV</span>
                 <PrestigeBadge v-if="activity.prestige_level > 0" :level="activity.prestige_level" />
               </span>
               <span v-if="activity.title_name" class="truncate text-sm font-semibold" style="color: var(--os-gold)">{{ activity.title_name }}</span>
@@ -206,7 +206,7 @@
           <div class="cursor-pointer absolute inset-0 bg-black/90" @click="showItemModal = false"></div>
           
           <!-- Modal Content -->
-          <div class="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 rounded-[32px] overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col max-h-[90vh]">
+          <div class="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
             <div class="p-6 md:p-8 pb-4 flex items-center justify-between shrink-0 relative z-10">
@@ -215,11 +215,11 @@
                   <Package class="w-5 h-5 text-primary-500" />
                 </div>
                 <div>
-                  <p class="text-xs font-black text-primary-500 uppercase tracking-[0.3em] leading-none mb-1.5">{{ i18n.t('inv_artifact_detail') }}</p>
-                  <h3 class="text-2xl sm:text-3xl font-bold text-white   tracking-tighter leading-none">{{ selectedItem.name }}</h3>
+                  <p class="text-xs font-semibold text-primary-500 leading-none mb-1.5">{{ i18n.t('inv_artifact_detail') }}</p>
+                  <h3 class="text-2xl sm:text-3xl font-bold text-white leading-none">{{ selectedItem.name }}</h3>
                 </div>
               </div>
-              <button @click="showItemModal = false" class="p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 transition-all">
+              <button @click="showItemModal = false" class="p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 transition">
                 <X class="w-5 h-5 text-muted" />
               </button>
             </div>
@@ -235,16 +235,16 @@
 
               <template v-else>
                 <!-- Visual Preview Area -->
-                <div class="aspect-video bg-black/40 rounded-[22px] border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-inner">
+                <div class="aspect-video bg-black/40 rounded-2xl border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-inner">
                    <!-- Background Glow -->
                    <div class="absolute inset-0 opacity-10 pointer-events-none" :class="getRarityClass(selectedItem.rarity).split(' ')[0].replace('text-', 'bg-')"></div>
                    
-                   <div class="transform group-hover:scale-110 transition-transform duration-1000">
+                   <div class="transform transition-transform duration-1000">
                       <ItemIcon v-if="['head', 'weapon', 'armor', 'boots'].includes(selectedItem.type)" :name="selectedItem.svg_key" :type="selectedItem.type" class-name="w-24 h-24 sm:w-32 sm:h-32 text-primary-500 drop-shadow-2xl" />
-                      <FlaskConical v-else-if="selectedItem.type === 'consumable'" class="w-24 h-24 sm:w-32 sm:h-32 text-primary-500 animate-pulse drop-shadow-2xl" />
-                      <div v-else-if="selectedItem.type === 'title'" class="text-xl sm:text-4xl font-bold   tracking-tighter text-center px-6 leading-tight" :class="selectedItem.css_value">{{ selectedItem.name }}</div>
+                      <FlaskConical v-else-if="selectedItem.type === 'consumable'" class="w-24 h-24 sm:w-32 sm:h-32 text-primary-500 drop-shadow-2xl" />
+                      <div v-else-if="selectedItem.type === 'title'" class="text-xl sm:text-4xl font-bold text-center px-6 leading-tight" :class="selectedItem.css_value">{{ selectedItem.name }}</div>
                       <AvatarFrame v-else-if="selectedItem.type === 'border'" :src="activity.avatar_url" :border-css="selectedItem.css_value" :size="windowWidth < 640 ? 120 : 180" />
-                      <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'" class="w-40 h-40 sm:w-56 sm:h-56 rounded-[22px] overflow-hidden border border-white/10 relative shadow-2xl">
+                      <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'" class="w-40 h-40 sm:w-56 sm:h-56 rounded-2xl overflow-hidden border border-white/10 relative shadow-2xl">
                          <BackgroundEffect v-if="selectedItem.type === 'background'" :background-css="selectedItem.css_value" is-preview class="!absolute !inset-0 !w-full !h-full" />
                          <div v-else :class="selectedItem.css_value" class="absolute inset-0"></div>
                       </div>
@@ -254,20 +254,20 @@
 
                 <!-- Info & Stats -->
                 <div class="space-y-6">
-                  <div v-if="selectedItem.description" class="p-6 bg-white/5 rounded-[22px] border border-white/5">
-                    <p class="text-xs font-black text-muted uppercase tracking-[0.2em] mb-2 opacity-60">{{ i18n.t('inv_artifact_description') }}</p>
+                  <div v-if="selectedItem.description" class="p-6 bg-white/5 rounded-2xl border border-white/5">
+                    <p class="text-xs font-semibold text-muted mb-2 opacity-60">{{ i18n.t('inv_artifact_description') }}</p>
                     <p class="text-sm font-bold text-zinc-300 leading-relaxed">{{ selectedItem.description }}</p>
                   </div>
 
                   <div v-if="selectedItem.stats && Object.keys(selectedItem.stats).length > 0" class="space-y-4">
-                     <h4 class="text-xs font-black text-muted uppercase tracking-[0.3em] flex items-center gap-3">
+                     <h4 class="text-xs font-semibold text-muted flex items-center gap-3">
                        {{ i18n.t('shop_combat_analysis') }}
                        <div class="h-px flex-1 bg-white/5"></div>
                      </h4>
                      <div class="grid grid-cols-2 gap-4">
                       <div v-for="(val, key) in selectedItem.stats" :key="key" class="p-4 bg-white/5 rounded-2xl border border-white/5 flex flex-col gap-1">
-                        <p class="text-[10px] font-black text-primary-500/60 uppercase tracking-widest">{{ statLabels[key] || key.replace('_', ' ') }}</p>
-                        <p class="text-xl font-black text-white italic tabular-nums">
+                        <p class="text-xs font-semibold text-primary-500/60">{{ statLabels[key] || key.replace('_', ' ') }}</p>
+                        <p class="text-xl font-bold text-white tabular-nums">
                           {{ key === 'multiplier' ? 'x' : '+' }}{{ val }}{{ key.includes('percent') || key.includes('chance') ? '%' : '' }}
                         </p>
                       </div>
@@ -275,12 +275,12 @@
                   </div>
 
                   <!-- Rarity Section -->
-                  <div class="flex items-center justify-between p-6 bg-white/5 rounded-[22px] border border-white/5">
+                  <div class="flex items-center justify-between p-6 bg-white/5 rounded-2xl border border-white/5">
                     <div class="flex items-center gap-3">
                       <Sparkles class="w-4 h-4 text-muted" />
-                      <span class="text-[10px] font-black text-muted uppercase tracking-widest">{{ i18n.t('inv_artifact_rarity') }}</span>
+                      <span class="text-xs font-semibold text-muted">{{ i18n.t('inv_artifact_rarity') }}</span>
                     </div>
-                    <span class="px-4 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-widest shadow-lg" :class="getRarityClass(selectedItem.rarity)">
+                    <span class="px-4 py-1.5 rounded-xl border text-xs font-semibold shadow-lg" :class="getRarityClass(selectedItem.rarity)">
                       {{ getRarityLabel(selectedItem.rarity) }}
                     </span>
                   </div>
@@ -290,7 +290,7 @@
 
             <!-- Modal Footer -->
             <div class="p-6 md:p-8 bg-black/60 border-t border-white/10 shrink-0 relative z-10">
-              <button @click="showItemModal = false" class="w-full py-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-[22px] text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all active:scale-95">
+              <button @click="showItemModal = false" class="w-full py-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-semibold text-zinc-400 transition active:scale-95">
                 {{ i18n.t('inv_close') }}
               </button>
             </div>

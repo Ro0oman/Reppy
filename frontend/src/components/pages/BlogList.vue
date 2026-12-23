@@ -3,8 +3,8 @@
     <!-- Navigation -->
     <nav class="w-full max-w-7xl px-6 py-8 flex items-center justify-between z-50 animate-in">
       <router-link :to="`/${i18n.locale}`" class="flex items-center gap-3 group">
-        <div class="w-8 h-8 bg-primary rounded-xl flex items-center justify-center font-bold text-white shadow-lg shadow-primary/20 transition-transform group-hover:scale-110">R</div>
-        <span class="text-xl font-black tracking-tight text-foreground  ">Reppy</span>
+        <div class="w-8 h-8 bg-primary rounded-xl flex items-center justify-center font-bold text-white shadow-lg shadow-primary/20 transition-transform">R</div>
+        <span class="text-xl font-bold tracking-tight text-foreground">Reppy</span>
       </router-link>
     </nav>
 
@@ -21,7 +21,7 @@
           <img
             :src="featuredPost.image"
             :alt="featuredPost.locales[i18n.locale]?.title || featuredPost.locales.en.title"
-            class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+            class="w-full h-full object-cover transition-transform duration-1000"
             loading="eager"
             fetchpriority="high"
             width="1200"
@@ -31,10 +31,10 @@
           <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
           <div class="absolute bottom-0 left-0 p-8 md:p-16 space-y-4 max-w-3xl">
             <div class="flex items-center gap-4">
-              <span class="px-3 py-1 bg-primary text-xs font-black uppercase tracking-widest rounded-full">{{ categoryLabel(featuredPost.category) }}</span>
-              <span class="text-[10px] font-bold text-white/60 uppercase tracking-widest">{{ i18n.locale === 'es' ? 'APRENDER' : 'LEARN' }}</span>
+              <span class="px-3 py-1 bg-primary text-xs font-semibold rounded-full">{{ categoryLabel(featuredPost.category) }}</span>
+              <span class="text-xs font-bold text-white/60">{{ i18n.locale === 'es' ? 'APRENDER' : 'LEARN' }}</span>
             </div>
-            <h2 class="text-3xl md:text-6xl font-bold text-white tracking-tighter   leading-none group-hover:text-primary transition-colors">
+            <h2 class="text-3xl md:text-6xl font-bold text-white leading-none group-hover:text-primary transition-colors">
               {{ featuredPost.locales[i18n.locale]?.title || featuredPost.locales.en.title }}
             </h2>
             <p class="text-lg text-white/70 font-medium line-clamp-2 max-w-xl">
@@ -53,7 +53,7 @@
               <div class="absolute inset-0 bg-primary/5 blur-[100px] -translate-x-1/2"></div>
               <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-12">
                 <div class="space-y-6 text-center md:text-left">
-                  <h3 class="text-4xl md:text-6xl font-bold  tracking-tighter  leading-none">
+                  <h3 class="text-4xl md:text-6xl font-bold leading-none">
                     {{ i18n.locale === 'es' ? '¿QUIERES MÁS FUERZA?' : 'WANT MORE STRENGTH?' }}
                   </h3>
                   <p class="text-xl text-muted font-medium max-w-md">
@@ -63,7 +63,7 @@
                     }}
                   </p>
                 </div>
-                <button @click="router.push(`/${i18n.locale}/login`)" class="btn-reppy !px-16 !py-5 !text-lg shadow-[0_20px_60px_hsl(var(--primary) / 0.3)] transform hover:scale-110 active:scale-95 transition-all">
+                <button @click="router.push(`/${i18n.locale}/login`)" class="btn-reppy !px-16 !py-5 !text-lg shadow-[0_20px_60px_hsl(var(--primary) / 0.3)] transform active:scale-95 transition">
                   {{ i18n.locale === 'es' ? 'JUGAR GRATIS' : 'PLAY FREE' }}
                 </button>
               </div>
@@ -78,7 +78,7 @@
               <img
                 :src="post.image"
                 :alt="post.locales[i18n.locale]?.title || post.locales.en.title"
-                class="w-full h-full object-cover transition-all duration-1000 group-hover:scale-105"
+                class="w-full h-full object-cover transition duration-1000"
                 :class="loadedImages[post.slug] ? 'opacity-100' : 'opacity-0'"
                 loading="lazy"
                 width="800"
@@ -89,18 +89,18 @@
             </div>
 
             <div class="space-y-4 px-2">
-              <div class="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.3em] text-primary">
+              <div class="flex items-center gap-4 text-xs font-semibold text-primary">
                 <span>{{ categoryLabel(post.category) }}</span>
                 <span class="opacity-20">•</span>
                 <span class="text-muted">{{ post.date }}</span>
               </div>
-              <h3 class="text-3xl font-bold text-foreground group-hover:text-primary transition-colors leading-tight tracking-tight  ">
+              <h3 class="text-3xl font-bold text-foreground group-hover:text-primary transition-colors leading-tight tracking-tight">
                 {{ post.locales[i18n.locale]?.title || post.locales.en.title }}
               </h3>
               <p class="text-lg text-muted/60 leading-relaxed font-medium line-clamp-2">
                 {{ post.locales[i18n.locale]?.excerpt || post.locales.en.excerpt }}
               </p>
-              <div class="pt-4 flex items-center gap-2 text-xs font-black text-primary uppercase tracking-widest group-hover:gap-4 transition-all">
+              <div class="pt-4 flex items-center gap-2 text-xs font-semibold text-primary group-hover:gap-4 transition">
                 {{ i18n.locale === 'es' ? 'APRENDER' : 'LEARN MORE' }}
                 <ArrowRight class="w-4 h-4" />
               </div>
@@ -113,14 +113,14 @@
       <div v-if="totalPages > 1" class="pt-24 flex items-center justify-center gap-8">
         <button 
           @click="prevPage" :disabled="currentPage === 1"
-          class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition-all"
+          class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition"
         >
           <ChevronLeft class="w-6 h-6" />
         </button>
-        <span class="text-[10px] font-black tracking-[0.5em] text-muted uppercase">{{ i18n.t('blog_page_of', { page: currentPage, total: totalPages }) }}</span>
+        <span class="text-xs font-semibold text-muted">{{ i18n.t('blog_page_of', { page: currentPage, total: totalPages }) }}</span>
         <button 
           @click="nextPage" :disabled="currentPage === totalPages"
-          class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition-all"
+          class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition"
         >
           <ChevronRight class="w-6 h-6" />
         </button>
@@ -132,7 +132,7 @@
     <section class="w-full py-32 border-t border-white/5 bg-surface-dark/5 text-center">
       <div class="max-w-4xl mx-auto px-6 space-y-6">
         <div class="space-y-6">
-          <h2 class="text-5xl md:text-7xl font-bold  tracking-tighter  leading-none">
+          <h2 class="text-5xl md:text-7xl font-bold leading-none">
             {{ i18n.locale === 'es' ? 'EL PRÓXIMO HIT ES EL TUYO' : 'THE NEXT HIT IS YOURS' }}
           </h2>
           <p class="text-xl text-muted font-medium max-w-xl mx-auto">
@@ -146,7 +146,7 @@
           <button @click="router.push(`/${i18n.locale}/login`)" class="w-full sm:w-auto btn-reppy !px-16 !py-5 !text-lg">
             {{ i18n.locale === 'es' ? 'EMPEZAR AHORA' : 'START NOW' }}
           </button>
-          <router-link :to="`/${i18n.locale}`" class="text-xs font-black uppercase tracking-widest text-muted hover:text-foreground transition-colors">
+          <router-link :to="`/${i18n.locale}`" class="text-xs font-semibold text-muted hover:text-foreground transition-colors">
             {{ i18n.locale === 'es' ? 'VER LANDING' : 'VIEW LANDING' }}
           </router-link>
         </div>
@@ -162,7 +162,7 @@
     </div>
 
     <footer class="py-12 w-full flex flex-col items-center gap-8 opacity-40">
-      <div class="text-[10px] font-black uppercase tracking-[0.5em] text-muted">REPPY ECOSYSTEM &copy; 2026</div>
+      <div class="text-xs font-semibold text-muted">REPPY ECOSYSTEM &copy; 2026</div>
     </footer>
   </div>
 </template>

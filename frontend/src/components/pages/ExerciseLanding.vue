@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-deep-abyss selection:bg-primary-500 overflow-hidden flex flex-col items-center text-industrial">
+  <div class="min-h-screen bg-deep-abyss selection:bg-primary-500 overflow-hidden flex flex-col items-center">
     
     <!-- Hero Section -->
     <section class="relative w-full py-24 md:py-40 px-6 flex flex-col items-center text-center space-y-10">
@@ -9,8 +9,8 @@
 
       <!-- Hero Content -->
       <div class="inline-flex items-center gap-3 px-6 py-2 bg-surface border border-border/40 rounded-full mb-8 shadow-sm">
-        <div class="w-2 h-2 rounded-full bg-primary-500 animate-ping"></div>
-        <span class="text-[11px] font-bold tracking-widest text-muted/60 uppercase">{{ content.eyebrow }}</span>
+        <div class="w-2 h-2 rounded-full bg-primary-500"></div>
+        <span class="text-xs font-bold text-muted/60">{{ content.eyebrow }}</span>
       </div>
 
       <h1 class="text-5xl md:text-8xl font-bold tracking-tight text-foreground leading-tight mb-8">
@@ -22,7 +22,7 @@
       </p>
 
       <div class="flex flex-col md:flex-row items-center gap-6 animate-in-delay-2">
-        <button @click="start" class="btn-reppy !text-lg !px-12 !py-5 shadow-xl uppercase">
+        <button @click="start" class="btn-reppy !text-lg !px-12 !py-5 shadow-xl">
           {{ authStore.isAuthenticated ? i18n.t('nav_go_dashboard') : i18n.t('btn_start') }}
         </button>
         <router-link :to="`/${i18n.locale}`" class="text-sm font-bold text-muted hover:text-foreground transition-colors">
@@ -32,32 +32,32 @@
     </section>
 
     <!-- Search Intent Blocks -->
-    <section class="max-w-5xl w-full px-6 py-20 bg-surface/20 rounded-[3rem] border border-white/5 backdrop-blur-3xl space-y-24 mb-32">
+    <section class="max-w-5xl w-full px-6 py-20 bg-surface/20 rounded-2xl border border-white/5 backdrop-blur-3xl space-y-24 mb-32">
       <!-- What is it? -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
         <div class="space-y-6 text-left">
-          <h2 class="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight">
+          <h2 class="text-3xl md:text-5xl font-bold text-foreground tracking-tight">
             {{ content.section1_h2 }}
           </h2>
           <div class="space-y-4 text-muted/80 leading-relaxed font-medium" v-html="content.section1_body"></div>
         </div>
         <div class="relative group">
-          <div class="absolute inset-0 bg-primary-500/20 blur-3xl group-hover:bg-primary-500/30 transition-all duration-500 rounded-full"></div>
-          <div class="relative bg-deep-abyss/80 border border-border/40 p-8 rounded-3xl overflow-hidden shadow-2xl">
+          <div class="absolute inset-0 bg-primary-500/20 blur-3xl group-hover:bg-primary-500/30 transition duration-500 rounded-full"></div>
+          <div class="relative bg-deep-abyss/80 border border-border/40 p-8 rounded-2xl overflow-hidden shadow-2xl">
             <div class="flex items-center gap-4 mb-8">
               <div class="w-12 h-12 bg-primary-500/10 rounded-xl flex items-center justify-center text-primary-500">
                 <component :is="['dominadas', 'muscleups', 'chinups'].includes(type) ? ArrowUp : ArrowDown" class="w-6 h-6" />
               </div>
               <div>
-                <p class="text-xs font-black text-muted uppercase tracking-widest">{{ content.card_label }}</p>
+                <p class="text-xs font-semibold text-muted">{{ content.card_label }}</p>
                 <p class="text-lg font-bold text-foreground">{{ content.card_title }}</p>
               </div>
             </div>
             <div class="space-y-4">
               <div class="h-2 w-full bg-surface-dark/20 rounded-full overflow-hidden">
-                <div class="h-full bg-primary-500 w-3/4 animate-pulse"></div>
+                <div class="h-full bg-primary-500 w-3/4"></div>
               </div>
-              <p class="text-[10px] font-bold text-muted tracking-wide uppercase">{{ i18n.t('stats_total') }}: 14,230</p>
+              <p class="text-xs font-bold text-muted">{{ i18n.t('stats_total') }}: 14,230</p>
             </div>
           </div>
         </div>
@@ -65,12 +65,12 @@
 
       <!-- How to improve? -->
       <div class="space-y-12 text-center">
-        <h2 class="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight">
+        <h2 class="text-3xl md:text-5xl font-bold text-foreground tracking-tight">
           {{ content.section2_h2 }}
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div v-for="(tip, i) in content.tips" :key="i" class="card-stats p-8 text-left space-y-4">
-            <div class="text-3xl font-black text-primary-500/20">0{{ i + 1 }}</div>
+            <div class="text-3xl font-bold text-primary-500/20">0{{ i + 1 }}</div>
             <h3 class="text-xl font-bold text-foreground">{{ tip.title }}</h3>
             <p class="text-sm text-muted/60 leading-relaxed font-medium">{{ tip.body }}</p>
           </div>
@@ -80,7 +80,7 @@
 
     <!-- Long-form content section (The SEO Powerhouse) -->
     <section class="max-w-4xl w-full px-6 py-20 prose prose-invert font-medium">
-      <h2 class="text-4xl md:text-6xl font-black text-foreground tracking-tight mb-12 text-center">
+      <h2 class="text-4xl md:text-6xl font-bold text-foreground tracking-tight mb-12 text-center">
         {{ content.guide_h2 }}
       </h2>
       <div class="space-y-10 text-muted/70 leading-loose text-lg" v-html="content.long_article"></div>
@@ -89,23 +89,23 @@
     <!-- CTA Section -->
     <section class="w-full py-32 bg-gradient-to-b from-transparent to-primary-500/5 text-center px-6">
       <div class="max-w-3xl mx-auto space-y-10">
-        <h2 class="text-4xl md:text-6xl font-black text-foreground tracking-tight leading-tight">
+        <h2 class="text-4xl md:text-6xl font-bold text-foreground tracking-tight leading-tight">
           {{ content.cta_h2 }}
         </h2>
-        <button @click="start" class="btn-reppy !text-xl !px-16 !py-6 shadow-2xl uppercase">
+        <button @click="start" class="btn-reppy !text-xl !px-16 !py-6 shadow-2xl">
           {{ i18n.t('el_cta_btn') }}
         </button>
-        <p class="text-[10px] font-black text-muted/40 uppercase tracking-[0.4em]">{{ i18n.t('el_cta_footer') }}</p>
+        <p class="text-xs font-semibold text-muted/40">{{ i18n.t('el_cta_footer') }}</p>
       </div>
     </section>
 
     <!-- Footer link back -->
     <footer class="py-20 border-t border-border/40 w-full text-center">
-      <router-link :to="`/${i18n.locale}`" class="text-xs font-black text-primary-500 hover:text-white transition-all uppercase tracking-widest">
+      <router-link :to="`/${i18n.locale}`" class="text-xs font-semibold text-primary-500 hover:text-white transition">
         &larr; {{ i18n.t('el_back_home') }}
       </router-link>
       <div class="mt-4">
-        <router-link :to="`/${i18n.locale}/blog`" class="text-[10px] font-black text-muted/40 hover:text-primary transition-all uppercase tracking-widest">{{ i18n.t('el_latest_blog') }}</router-link>
+        <router-link :to="`/${i18n.locale}/blog`" class="text-xs font-semibold text-muted/40 hover:text-primary transition">{{ i18n.t('el_latest_blog') }}</router-link>
       </div>
     </footer>
   </div>

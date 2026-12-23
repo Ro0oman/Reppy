@@ -32,7 +32,7 @@
       </div>
 
       <div class="lp-rise lp-rise-2 relative mx-auto w-full max-w-[520px] lg:pl-20">
-        <figure class="overflow-hidden rounded-[24px] border border-border bg-surface">
+        <figure class="overflow-hidden rounded-2xl border border-border bg-surface">
           <div class="relative flex aspect-[4/3] items-center justify-center bg-background p-6 lg:aspect-square">
             <img :src="stage.image" :alt="stage.name" width="512" height="512"
               class="max-h-full w-full object-contain" loading="eager" fetchpriority="high" @error="onStageImgError" />
@@ -75,7 +75,7 @@
           <p class="max-w-md text-lg leading-[1.6] text-muted">{{ i18n.t('lp_sim_sub') }}</p>
         </header>
 
-        <div class="space-y-8 rounded-[24px] border border-border bg-background p-6 md:p-8">
+        <div class="space-y-8 rounded-2xl border border-border bg-background p-6 md:p-8">
           <fieldset class="space-y-3">
             <legend class="mb-3 text-sm text-muted">{{ i18n.t('lp_sim_exercise') }}</legend>
             <div class="flex flex-wrap gap-2" role="radiogroup">
@@ -139,7 +139,7 @@
         <li v-for="b in bosses" :key="b.img" class="w-[170px] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-surface lg:w-auto">
           <div class="relative flex aspect-[4/5] items-center justify-center bg-background p-3">
             <img :src="`/images/bosses/${b.img}`" :alt="b.name" width="200" height="250" loading="lazy" decoding="async" class="max-h-full w-full object-contain" />
-            <span v-if="b.defeated" class="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-[11px] font-medium text-white/80">{{ i18n.t('lp_boss_defeated') }}</span>
+            <span v-if="b.defeated" class="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-xs font-medium text-white/80">{{ i18n.t('lp_boss_defeated') }}</span>
           </div>
           <div class="space-y-1 border-t border-border p-3">
             <p class="text-sm font-semibold leading-snug">{{ b.name }}</p>
@@ -172,7 +172,7 @@
             <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] md:text-[40px]">{{ i18n.t('lp_rpg_title') }}</h2>
             <p class="max-w-xl text-lg leading-[1.6] text-muted">{{ i18n.t('lp_rpg_desc') }}</p>
           </header>
-          <div class="rounded-[24px] border border-border bg-background p-5 md:p-6">
+          <div class="rounded-2xl border border-border bg-background p-5 md:p-6">
             <div class="flex items-center justify-between text-sm">
               <span class="text-muted">{{ i18n.t('lp_sheet_label') }}</span>
               <span class="font-mono tabular-nums text-muted">{{ i18n.t('lp_sheet_level') }} 12</span>
@@ -185,7 +185,7 @@
                   stroke="currentColor" class="text-foreground" stroke-opacity="0.08" />
                 <polygon :points="radarPoints(attributes.map(a => sample[a] / 50))" class="lp-radar" stroke-width="1.5" />
                 <text v-for="(a, i) in attributes" :key="'t' + a" :x="radarXY(i, 1.16)[0]" :y="radarXY(i, 1.16)[1] + 3"
-                  text-anchor="middle" class="fill-current font-mono text-[10px] text-muted">{{ a.toUpperCase() }}</text>
+                  text-anchor="middle" class="fill-current font-mono text-xs text-muted">{{ a.toUpperCase() }}</text>
               </svg>
               <dl class="divide-y divide-border">
                 <div v-for="a in attributes" :key="a" class="grid grid-cols-[40px_1fr_auto] items-baseline gap-x-3 py-2.5">
@@ -243,7 +243,7 @@
             </li>
           </ul>
         </div>
-        <div ref="leaderboardTrigger" class="min-h-[400px] overflow-hidden rounded-[24px] border border-border bg-background">
+        <div ref="leaderboardTrigger" class="min-h-[400px] overflow-hidden rounded-2xl border border-border bg-background">
           <Leaderboard v-if="shouldLoadLeaderboard" />
           <div v-else class="flex items-center justify-center py-24 text-sm text-muted">{{ i18n.t('landing_lb_preparing') }}</div>
         </div>
@@ -323,7 +323,7 @@
 
     <!-- Cierre: cómo empezar + botón -->
     <section class="mx-auto w-full max-w-6xl px-5 pb-20 md:px-8 md:pb-28" id="como-funciona">
-      <div class="grid grid-cols-1 gap-10 rounded-[24px] border border-border bg-surface p-6 md:p-10 lg:grid-cols-2 lg:gap-16 lg:p-14">
+      <div class="grid grid-cols-1 gap-10 rounded-2xl border border-border bg-surface p-6 md:p-10 lg:grid-cols-2 lg:gap-16 lg:p-14">
         <div class="space-y-4">
           <h2 class="text-3xl font-semibold leading-tight tracking-[-0.02em] md:text-[40px]">{{ i18n.t('landing_final_cta_title') }}</h2>
           <p class="max-w-md text-lg text-muted">{{ i18n.t('landing_final_cta_desc') }}</p>

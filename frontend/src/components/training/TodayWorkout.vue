@@ -2,7 +2,7 @@
   <section class="w-full rounded-2xl border border-primary-500/30 bg-primary-500/[0.07] p-4 sm:p-6">
     <div v-if="completedToday" class="space-y-4">
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-emerald-400">
+        <p class="text-xs font-semibold text-emerald-400">
           {{ i18n.locale === 'es' ? 'Día completado' : 'Day completed' }}
         </p>
         <h3 class="mt-2 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
@@ -14,22 +14,22 @@
       </div>
       <div class="grid grid-cols-2 gap-2 sm:max-w-sm">
         <div class="rounded-2xl border border-border bg-deep-abyss/75 p-4 text-center">
-          <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p class="text-xs font-semibold text-muted">
             {{ i18n.locale === 'es' ? 'Vuelves en' : 'Come back in' }}
           </p>
           <p class="mt-1 text-2xl font-bold text-primary-500">{{ unlockHours }}</p>
-          <p class="text-[10px] font-semibold uppercase tracking-wide text-muted">h</p>
+          <p class="text-xs font-semibold text-muted">h</p>
         </div>
         <div class="rounded-2xl border border-border bg-deep-abyss/75 p-4 text-center">
-          <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+          <p class="text-xs font-semibold text-muted">
             {{ i18n.locale === 'es' ? 'Minutos' : 'Minutes' }}
           </p>
           <p class="mt-1 text-2xl font-bold text-primary-500">{{ unlockMinutes }}</p>
-          <p class="text-[10px] font-semibold uppercase tracking-wide text-muted">min</p>
+          <p class="text-xs font-semibold text-muted">min</p>
         </div>
       </div>
       <div v-if="nextWorkoutPreview" class="rounded-2xl border border-border bg-foreground/[0.04] p-4">
-        <p class="text-xs font-semibold uppercase tracking-wide text-muted">
+        <p class="text-xs font-semibold text-muted">
           {{ i18n.locale === 'es' ? 'Próxima misión' : 'Next mission' }}
         </p>
         <p class="mt-1 text-lg font-bold text-foreground">
@@ -44,7 +44,7 @@
     <template v-else-if="workout">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-primary-500">
+        <p class="text-xs font-semibold text-primary-500">
           {{ i18n.t('today_workout_title') }}
         </p>
         <h3 class="mt-2 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
@@ -122,7 +122,7 @@
               </dl>
             </div>
             <div class="h-0.5 bg-foreground/10">
-              <div class="h-full bg-primary-500 transition-all duration-500" :style="{ width: setsProgress + '%' }"></div>
+              <div class="h-full bg-primary-500 transition-[width] duration-500" :style="{ width: setsProgress + '%' }"></div>
             </div>
           </header>
 
@@ -179,7 +179,7 @@
           <!-- Descanso: barra fija abajo, se ve desde cualquier punto de la hoja -->
           <div v-if="restingSet" class="rest-bar">
             <div class="h-1 bg-foreground/10">
-              <div class="h-full bg-primary-500 transition-all duration-1000 ease-linear" :style="{ width: `${100 - restProgress(restingSet)}%` }"></div>
+              <div class="h-full bg-primary-500 transition-[width] duration-1000 ease-linear" :style="{ width: `${100 - restProgress(restingSet)}%` }"></div>
             </div>
             <div class="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <button type="button" class="rest-btn" @click="adjustRest(restingSet, -15)">−15</button>

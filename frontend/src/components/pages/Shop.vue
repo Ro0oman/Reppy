@@ -27,10 +27,10 @@
           <button
             v-for="tab in [{ id: 'combat', label: 'inv_tab_combat' }, { id: 'customization', label: 'inv_tab_customization' }]"
             :key="tab.id" @click="activeTab = tab.id; selectedCategory = 'all'; currentPage = 1"
-            class="flex-1 sm:flex-none px-6 sm:px-8 py-3 text-[10px] font-black uppercase tracking-[0.2em] transition-all border whitespace-nowrap active:scale-95"
+            class="flex-1 sm:flex-none px-6 sm:px-8 py-3 text-xs font-semibold transition border whitespace-nowrap active:scale-95"
             style="border-radius: 2px; font-family: var(--os-font-mono);"
             :class="activeTab === tab.id
-              ? 'bg-primary-500 text-white border-primary-400 shadow-lg shadow-primary-500/20'
+              ? 'bg-primary-500 text-white border-primary-400'
               : 'bg-white/5 text-muted/60 border-white/5 hover:border-white/10 hover:text-foreground'">
             {{ i18n.t(tab.label) }}
           </button>
@@ -40,12 +40,12 @@
       <!-- LOADING STATE -->
       <div v-if="loading" class="space-y-6">
         <div class="flex flex-col items-center justify-center py-24 gap-4">
-          <Flame class="w-12 h-12 text-primary-500 animate-pulse" />
+          <Flame class="w-12 h-12 text-primary-500" />
           <div class="h-4 w-48 bg-foreground/10 rounded animate-skeleton"></div>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-3 gap-6">
           <div v-for="i in 6" :key="'skeleton-' + i"
-            class="h-80 bg-white/5 border border-white/5 rounded-[22px] animate-skeleton"></div>
+            class="h-80 bg-white/5 border border-white/5 rounded-2xl animate-skeleton"></div>
         </div>
       </div>
 
@@ -57,21 +57,21 @@
           class="animate-in">
           <div class="flex items-center justify-between mb-3">
             <div class="flex items-center gap-2 min-w-0">
-              <Flame class="w-4 h-4 text-primary-500 animate-pulse shrink-0" />
+              <Flame class="w-4 h-4 text-primary-500 shrink-0" />
               <h2 class="os-label truncate">
                 {{ i18n.t('shop_daily_merchant') }}
               </h2>
-              <span class="flex items-center gap-1 text-[10px] font-black text-muted/70 tabular-nums shrink-0">
+              <span class="flex items-center gap-1 text-xs font-semibold text-muted/70 tabular-nums shrink-0">
                 <Clock class="w-3 h-3 text-primary-500/60" />{{ countdownText }}
               </span>
             </div>
 
             <button @click="refreshDailyShop"
               :disabled="buying || (authStore.user?.reppy_gems || 0) < shopStore.refreshCostGems"
-              class="flex items-center gap-1.5 group px-2.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition-all active:scale-95 disabled:opacity-30 shrink-0">
-              <RefreshCcw class="w-3.5 h-3.5 text-primary-500 group-hover:rotate-180 transition-transform duration-700"
+              class="flex items-center gap-1.5 group px-2.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition active:scale-95 disabled:opacity-30 shrink-0">
+              <RefreshCcw class="w-3.5 h-3.5 text-primary-500 transition-transform duration-700"
                 :class="{ 'animate-spin': buying }" />
-              <span class="text-xs font-black tabular-nums">{{ shopStore.refreshCostGems || 1 }}</span>
+              <span class="text-xs font-semibold tabular-nums">{{ shopStore.refreshCostGems || 1 }}</span>
               <Gem class="w-3.5 h-3.5 text-emerald-500" />
             </button>
           </div>
@@ -79,10 +79,10 @@
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <div v-for="item in shopStore.dailyItems" :key="'daily-' + item.id"
               class="cursor-pointer premium-card group/item relative h-full flex flex-col"
-              :class="[getCardClass(item), item.reward_type ? 'border-emerald-500/50 bg-emerald-500/10 shadow-[0_0_30px_rgba(16,185,129,0.2)]' : '']"
+              :class="[getCardClass(item), item.reward_type ? 'border-emerald-500/50 bg-emerald-500/10' : '']"
               @click="item.reward_type ? claimReward(item) : openItemDetails(item)">
               <!-- Rarity Aura Overlay -->
-              <div class="absolute inset-0 opacity-10 pointer-events-none rounded-[22px]" :class="[
+              <div class="absolute inset-0 opacity-10 pointer-events-none rounded-2xl" :class="[
                 rarityGlowClass(item.rarity)
               ]"></div>
 
@@ -92,13 +92,13 @@
                   class="w-full aspect-[4/3] bg-black/40 rounded-xl border border-white/5 relative overflow-hidden flex items-center justify-center mb-1.5 shadow-inner group-hover/item:border-white/10 transition-colors">
                   <!-- Rarity / Reward chip -->
                   <div
-                    class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md border font-black text-xs tracking-widest uppercase"
+                    class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md border font-semibold text-xs"
                     :class="[item.reward_type ? 'text-emerald-400 border-emerald-500/50 bg-emerald-500/20' : getRarityBadge(item).classes]">
                     {{ item.reward_type ? i18n.t('shop_free_reward') : getRarityBadge(item).label }}
                   </div>
                   <!-- Global Upgrade Badge -->
                   <div v-if="isUpgrade(item)"
-                    class="absolute top-1.5 right-1.5 z-20 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-black uppercase tracking-widest rounded-md shadow-lg animate-bounce-subtle">
+                    class="absolute top-1.5 right-1.5 z-20 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-semibold rounded-md shadow-lg">
                     {{ i18n.t('shop_upgrade_badge') || 'MEJORA' }}
                   </div>
 
@@ -108,11 +108,11 @@ rarityGlowClass(item.rarity)
                   ]"></div>
 
                   <div v-if="item.reward_type"
-                    class="flex flex-col items-center transform group-hover/item:scale-110 transition-transform duration-700">
+                    class="flex flex-col items-center transform transition-transform duration-700">
                     <component :is="item.reward_type === 'coins' ? Coins : Diamond"
-                      class="w-10 h-10 sm:w-14 sm:h-14 drop-shadow-[0_0_20px_rgba(255,255,255,0.2)]"
+                      class="w-10 h-10 sm:w-14 sm:h-14"
                       :class="item.reward_type === 'coins' ? 'text-primary-500' : 'text-emerald-500'" />
-                    <span class="mt-1 text-sm font-black italic tracking-tighter" :class="item.reward_type === 'coins' ? 'text-primary-500' : 'text-emerald-500'">
+                    <span class="mt-1 text-sm font-semibold" :class="item.reward_type === 'coins' ? 'text-primary-500' : 'text-emerald-500'">
                       +{{ item.reward_amount }}
                     </span>
                   </div>
@@ -123,7 +123,7 @@ rarityGlowClass(item.rarity)
 
                 <!-- Info Area -->
                 <h3
-                  class="font-black text-[10px] sm:text-xs tracking-tight text-center line-clamp-1 w-full">
+                  class="font-semibold text-xs sm:text-xs tracking-tight text-center line-clamp-1 w-full">
                   {{ item.reward_type ? `${item.reward_amount} ${item.reward_type === 'coins' ? 'Reppy Coins' : 'Reppy Gems'}` : item.name }}
                 </h3>
               </div>
@@ -132,27 +132,27 @@ rarityGlowClass(item.rarity)
               <div class="mt-auto p-2 pt-0 relative z-10">
                 <div v-if="item.owned" class="flex items-center justify-center gap-1.5 text-neon-lime py-2 rounded-lg bg-neon-lime/10 border border-neon-lime/20">
                   <CheckCircle2 class="w-3.5 h-3.5" />
-                  <span class="text-xs font-black uppercase tracking-widest">{{ i18n.t('btn_acquired') }}</span>
+                  <span class="text-xs font-semibold">{{ i18n.t('btn_acquired') }}</span>
                 </div>
                 <button v-else-if="item.reward_type" @click.stop="claimReward(item)"
-                  class="w-full py-2 bg-emerald-500 text-white rounded-lg text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow-lg shadow-emerald-500/30">
+                  class="w-full py-2 bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
                   {{ i18n.t('boss_claim_loot') }}
                   <Gift class="w-3.5 h-3.5" />
                 </button>
                 <button v-else-if="(item.discounted_price || item.price || 0) > 0 || (item.discounted_gems || item.price_gems || 0) > 0"
                   @click.stop="tryOpenItemDetails(item)"
-                  class="w-full py-2 rounded-lg text-white flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg"
-                  :class="(item.discounted_gems || item.price_gems) > 0 && !((item.discounted_price || item.price) > 0) ? 'bg-emerald-500 hover:bg-emerald-400 shadow-emerald-500/30' : 'bg-primary-500 hover:bg-primary-400 shadow-primary-500/30'">
+                  class="w-full py-2 rounded-lg text-white flex items-center justify-center gap-2 active:scale-95 transition shadow-lg"
+                  :class="(item.discounted_gems || item.price_gems) > 0 && !((item.discounted_price || item.price) > 0) ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-primary-500 hover:bg-primary-400'">
                   <div v-if="(item.discounted_price || item.price) > 0" class="flex items-center gap-1">
                     <Coins class="w-4 h-4" />
-                    <span class="text-sm font-black tabular-nums">{{ item.discounted_price || item.price }}</span>
+                    <span class="text-sm font-semibold tabular-nums">{{ item.discounted_price || item.price }}</span>
                   </div>
                   <div v-if="(item.discounted_gems || item.price_gems) > 0" class="flex items-center gap-1">
                     <Gem class="w-4 h-4" />
-                    <span class="text-sm font-black tabular-nums">{{ item.discounted_gems || item.price_gems }}</span>
+                    <span class="text-sm font-semibold tabular-nums">{{ item.discounted_gems || item.price_gems }}</span>
                   </div>
                 </button>
-                <div v-else class="w-full py-2 rounded-lg bg-foreground/5 border border-border text-muted text-xs font-black uppercase tracking-widest text-center">
+                <div v-else class="w-full py-2 rounded-lg bg-foreground/5 border border-border text-muted text-xs font-semibold text-center">
                   {{ i18n.locale === 'es' ? 'NO DISPONIBLE' : 'NOT AVAILABLE' }}
                 </div>
               </div>
@@ -173,27 +173,27 @@ rarityGlowClass(item.rarity)
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <!-- Premium Chests -->
             <div v-for="chest in shopStore.chests" :key="chest.type"
-              class="premium-card w-full p-0 flex flex-col group/chest relative overflow-hidden transition-all duration-500 hover:scale-[1.05] shadow-2xl border-emerald-500/10 hover:border-emerald-500/40">
+              class="premium-card w-full p-0 flex flex-col group/chest relative overflow-hidden transition duration-500 shadow-2xl border-emerald-500/10 hover:border-emerald-500/40">
               <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent -z-10">
               </div>
 
               <div class="p-3 flex flex-col items-center">
                 <!-- Animated Chest Visual -->
                 <div
-                  class="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 group-hover/chest:scale-110 transition-transform duration-700 flex items-center justify-center">
+                  class="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 transition-transform duration-700 flex items-center justify-center">
                   <ChestIcon :variant="chest.id" class-name="w-full h-full relative z-10 object-contain" />
                   <div
                     class="absolute inset-0 bg-emerald-500/15 -z-10 opacity-0 group-hover/chest:opacity-100 transition-opacity rounded-full">
                   </div>
                 </div>
 
-                <h3 class="font-black text-xs sm:text-sm mb-2.5 text-center tracking-tight line-clamp-1">{{
+                <h3 class="font-semibold text-xs sm:text-sm mb-2.5 text-center tracking-tight line-clamp-1">{{
                   chest.name }}
                 </h3>
 
                 <button @click="purchaseChest(chest)"
                   :disabled="buying"
-                  class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-black hover:bg-emerald-400 shadow-lg shadow-emerald-500/30 transition-all active:scale-95 disabled:grayscale disabled:opacity-50 flex items-center justify-center gap-1.5">
+                  class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-400 transition active:scale-95 disabled:grayscale disabled:opacity-50 flex items-center justify-center gap-1.5">
                   <Coins v-if="chest.currency === 'coins'" class="w-4 h-4" />
                   <Gem v-else class="w-4 h-4" />
                   <span class="tabular-nums text-sm">{{ chest.price ?? chest.price_gems }}</span>
@@ -203,21 +203,21 @@ rarityGlowClass(item.rarity)
 
             <!-- Roulette Ticket Special Card in Chests Section -->
             <div v-if="rouletteTicketItem" 
-              class="premium-card w-full p-0 flex flex-col group/ticket relative overflow-hidden transition-all duration-500 hover:scale-[1.05] shadow-2xl border-emerald-500/10 hover:border-emerald-500/40">
+              class="premium-card w-full p-0 flex flex-col group/ticket relative overflow-hidden transition duration-500 shadow-2xl border-emerald-500/10 hover:border-emerald-500/40">
               <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent -z-10"></div>
               
               <div class="p-3 flex flex-col items-center">
-                <div class="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 group-hover/ticket:scale-110 transition-transform duration-700 flex items-center justify-center">
+                <div class="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 transition-transform duration-700 flex items-center justify-center">
                   <ItemIcon name="ticket" type="consumable" class-name="w-full h-full relative z-10 object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.3)] opacity-90 group-hover/ticket:opacity-100" />
                   <div class="absolute inset-0 bg-emerald-500/15 -z-10 opacity-0 group-hover/ticket:opacity-100 transition-opacity rounded-full"></div>
                 </div>
 
-                <h3 class="font-black text-xs sm:text-sm mb-2.5 text-center tracking-tight line-clamp-1">{{ rouletteTicketItem.name }}</h3>
+                <h3 class="font-semibold text-xs sm:text-sm mb-2.5 text-center tracking-tight line-clamp-1">{{ rouletteTicketItem.name }}</h3>
 
                 <div class="mt-auto w-full">
                   <button @click="buyItem(rouletteTicketItem)"
                     :disabled="buying"
-                    class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-black hover:bg-emerald-400 shadow-lg shadow-emerald-500/30 transition-all active:scale-95 disabled:grayscale disabled:opacity-50 flex items-center justify-center gap-1.5">
+                    class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-400 transition active:scale-95 disabled:grayscale disabled:opacity-50 flex items-center justify-center gap-1.5">
                     <Gem class="w-4 h-4" />
                     <span class="tabular-nums text-sm">{{ rouletteTicketItem.price_gems }}</span>
                   </button>
@@ -244,9 +244,9 @@ rarityGlowClass(item.rarity)
               <div
                 class="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 bg-black/40 rounded-2xl border border-white/10 overflow-hidden flex items-center justify-center shadow-inner group-hover/bundle:border-yellow-500/20 transition-colors">
                 <LayoutGrid
-                  class="w-10 h-10 sm:w-12 sm:h-12 text-yellow-500 group-hover/bundle:scale-110 transition-transform duration-1000 animate-pulse" />
+                  class="w-10 h-10 sm:w-12 sm:h-12 text-yellow-500 transition-transform duration-1000" />
                 <div
-                  class="absolute -bottom-2 -right-2 bg-yellow-500 text-black text-[12px] font-black px-4 py-2 rounded-tl-[22px] shadow-xl animate-bounce-subtle">
+                  class="absolute -bottom-2 -right-2 bg-yellow-500 text-black text-[12px] font-semibold px-4 py-2 rounded-tl-[22px] shadow-xl">
                   -30%</div>
                 <!-- Shimmer overlay -->
                 <div class="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent pointer-events-none"></div>
@@ -256,19 +256,19 @@ rarityGlowClass(item.rarity)
                 <h3 class="text-base sm:text-lg font-bold tracking-tight mb-0.5 leading-tight line-clamp-1">{{
                   item.name }}
                 </h3>
-                <p class="text-[10px] text-muted font-bold uppercase tracking-widest opacity-60 line-clamp-1 mb-3">{{
+                <p class="text-xs text-muted font-bold opacity-60 line-clamp-1 mb-3">{{
                   item.description }}</p>
 
                 <div class="mt-auto flex items-center justify-between gap-2">
                   <div class="flex items-center gap-3">
                     <span v-if="item.price > 0" class="text-lg font-bold tabular-nums">{{ item.price }} <span
-                        class="text-[10px] text-muted font-black">RC</span></span>
+                        class="text-xs text-muted font-semibold">RC</span></span>
                     <span v-if="item.price_gems > 0" class="flex items-center gap-1 text-lg font-bold tabular-nums text-emerald-400">{{
                       item.price_gems }}<Gem class="w-4 h-4" />
                     </span>
                   </div>
                   <div
-                    class="px-4 py-2 bg-yellow-500 text-black text-[10px] font-black rounded-xl uppercase tracking-[0.2em] group-hover/bundle:bg-yellow-400 transition-all shadow-lg shadow-yellow-500/20 active:scale-95 shrink-0">
+                    class="px-4 py-2 bg-yellow-500 text-black text-xs font-semibold rounded-xl group-hover/bundle:bg-yellow-400 transition active:scale-95 shrink-0">
                     {{ i18n.t('btn_get') }}
                   </div>
                 </div>
@@ -302,17 +302,17 @@ rarityGlowClass(item.rarity)
               </div>
 
               <h3
-                class="text-[10px] font-black uppercase tracking-tight text-center mb-1.5 line-clamp-1 w-full">
+                class="text-xs font-semibold tracking-tight text-center mb-1.5 line-clamp-1 w-full">
                 {{ item.name }}</h3>
 
               <div class="mt-auto flex items-center justify-center gap-2">
                 <div v-if="item.price > 0" class="flex items-center gap-1">
                   <Coins class="w-3.5 h-3.5 text-primary-500" />
-                  <span class="text-xs font-black tabular-nums">{{ item.price }}</span>
+                  <span class="text-xs font-semibold tabular-nums">{{ item.price }}</span>
                 </div>
                 <div v-if="item.price_gems > 0" class="flex items-center gap-1">
                   <Gem class="w-3.5 h-3.5 text-emerald-500" />
-                  <span class="text-xs font-black tabular-nums text-emerald-400">{{ item.price_gems }}</span>
+                  <span class="text-xs font-semibold tabular-nums text-emerald-400">{{ item.price_gems }}</span>
                 </div>
               </div>
             </div>
@@ -333,7 +333,7 @@ rarityGlowClass(item.rarity)
             <!-- Category Filters -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
               <button v-for="cat in categories" :key="cat.id" @click="selectedCategory = cat.id; currentPage = 1"
-                class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border shrink-0 flex items-center gap-2 active:scale-95"
+                class="px-4 py-2 rounded-xl text-xs font-semibold transition border shrink-0 flex items-center gap-2 active:scale-95"
                 :class="selectedCategory === cat.id ? 'bg-foreground text-background border-foreground shadow-lg' : 'bg-white/5 text-muted border-white/5 hover:border-white/10'">
                 <component :is="cat.icon" class="w-3.5 h-3.5" />
                 {{ i18n.t(cat.label) }}
@@ -353,7 +353,7 @@ rarityGlowClass(item.rarity)
               <!-- Rarity Badge -->
               <div class="absolute top-3 left-3 z-20">
                 <div
-                  class="px-2.5 py-1 rounded-lg border font-black text-[10px] sm:text-xs tracking-widest uppercase shadow-xl"
+                  class="px-2.5 py-1 rounded-lg border font-semibold text-xs sm:text-xs shadow-xl"
                   :class="getRarityBadge(item).classes">
                   {{ getRarityBadge(item).label }}
                 </div>
@@ -361,10 +361,10 @@ rarityGlowClass(item.rarity)
 
               <!-- Visual Preview -->
               <div
-                class="flex items-center justify-center m-2 sm:m-4 bg-black/40 rounded-[18px] border border-white/5 relative overflow-hidden group-hover/item:border-white/10 transition-colors shadow-inner h-32 sm:h-48">
+                class="flex items-center justify-center m-2 sm:m-4 bg-black/40 rounded-2xl border border-white/5 relative overflow-hidden group-hover/item:border-white/10 transition-colors shadow-inner h-32 sm:h-48">
                 <!-- Global Upgrade Badge -->
                 <div v-if="isUpgrade(item)"
-                  class="absolute top-2 right-2 z-20 px-1.5 py-0.5 bg-emerald-500 text-white text-[6px] font-black uppercase tracking-widest rounded shadow-lg animate-pulse">
+                  class="absolute top-2 right-2 z-20 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-semibold rounded shadow-lg">
                   {{ i18n.t('shop_upgrade_badge') || 'MEJORA' }}
                 </div>
 
@@ -372,7 +372,7 @@ rarityGlowClass(item.rarity)
                   :class="[getRarityBadge(item).classes.split(' ')[1].replace('/10', '/20')]"></div>
 
                 <div v-if="item.type === 'title'"
-                  class="text-xs sm:text-xl text-center px-4 leading-tight font-black   tracking-tighter"
+                  class="text-xs sm:text-xl text-center px-4 leading-tight font-bold"
                   :class="item.css_value">{{ item.name }}</div>
                 <div v-else-if="item.type === 'border'">
                   <AvatarFrame :src="authStore.user?.avatar_url"
@@ -399,25 +399,25 @@ rarityGlowClass(item.rarity)
 
               <!-- Content -->
               <div class="p-4 pt-0 text-center flex-1 flex flex-col justify-center">
-                <h3 class="font-black text-[10px] sm:text-sm uppercase italic tracking-tight line-clamp-1 mb-3">{{
+                <h3 class="font-semibold text-xs sm:text-sm tracking-tight line-clamp-1 mb-3">{{
                   item.name }}
                 </h3>
 
                 <div class="mt-auto">
                   <div v-if="item.owned" class="flex items-center justify-center gap-2 text-neon-lime py-2.5 rounded-xl bg-neon-lime/10 border border-neon-lime/20">
                     <CheckCircle2 class="w-4 h-4" />
-                    <span class="text-[10px] font-black uppercase tracking-widest">{{ i18n.t('btn_acquired') }}</span>
+                    <span class="text-xs font-semibold">{{ i18n.t('btn_acquired') }}</span>
                   </div>
                   <button v-else @click.stop="openItemDetails(item)"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-white font-black transition-all active:scale-95 shadow-lg"
-                    :class="item.price_gems > 0 && !(item.price > 0) ? 'bg-emerald-500 hover:bg-emerald-400 shadow-emerald-500/30' : 'bg-primary-500 hover:bg-primary-400 shadow-primary-500/30'">
+                    class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-white font-semibold transition active:scale-95 shadow-lg"
+                    :class="item.price_gems > 0 && !(item.price > 0) ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-primary-500 hover:bg-primary-400'">
                     <div v-if="item.price > 0" class="flex items-center gap-1">
                       <Coins class="w-4 h-4" />
-                      <span class="text-sm font-black tabular-nums">{{ item.price }}</span>
+                      <span class="text-sm font-semibold tabular-nums">{{ item.price }}</span>
                     </div>
                     <div v-if="item.price_gems > 0" class="flex items-center gap-1">
                       <Gem class="w-4 h-4" />
-                      <span class="text-sm font-black tabular-nums">{{ item.price_gems }}</span>
+                      <span class="text-sm font-semibold tabular-nums">{{ item.price_gems }}</span>
                     </div>
                   </button>
                 </div>
@@ -428,17 +428,17 @@ rarityGlowClass(item.rarity)
           <!-- Pagination -->
           <div v-if="totalPages > 1" class="flex items-center justify-center gap-3 mt-12 pb-24">
             <button @click="currentPage = Math.max(1, currentPage - 1)" :disabled="currentPage === 1"
-              class="p-4 rounded-[18px] bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-30 transition-all active:scale-90">
+              class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-30 transition active:scale-90">
               <ChevronLeft class="w-5 h-5" />
             </button>
             <div
-              class="px-6 py-3 rounded-[18px] bg-white/5 border border-white/10 font-black text-xs uppercase tracking-widest flex items-center gap-2">
+              class="px-6 py-3 rounded-2xl bg-white/5 border border-white/10 font-semibold text-xs flex items-center gap-2">
               <span class="text-primary-500">{{ currentPage }}</span>
               <span class="opacity-30">/</span>
               <span>{{ totalPages }}</span>
             </div>
             <button @click="currentPage = Math.min(totalPages, currentPage + 1)" :disabled="currentPage === totalPages"
-              class="p-4 rounded-[18px] bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-30 transition-all active:scale-90">
+              class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-30 transition active:scale-90">
               <ChevronRight class="w-5 h-5" />
             </button>
           </div>
@@ -454,11 +454,11 @@ rarityGlowClass(item.rarity)
       <div v-if="showBundleModal && selectedBundle" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
         <div class="cursor-pointer absolute inset-0 bg-black/85" @click="showBundleModal = false"></div>
         <div
-          class="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 rounded-[32px] overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.8)] animate-modal-in max-h-[90vh] flex flex-col">
+          class="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.8)] animate-modal-in max-h-[90vh] flex flex-col">
 
           <div class="absolute top-4 right-4 z-20">
             <button @click="showBundleModal = false"
-              class="p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-all">
+              class="p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition">
               <X class="w-5 h-5 text-white" />
             </button>
           </div>
@@ -466,31 +466,31 @@ rarityGlowClass(item.rarity)
           <div class="p-8 flex-1 overflow-y-auto no-scrollbar">
             <div class="flex items-center gap-6 mb-8">
               <div
-                class="w-24 h-24 sm:w-32 sm:h-32 bg-yellow-500/10 rounded-[22px] border border-yellow-500/30 flex items-center justify-center">
-                <LayoutGrid class="w-12 h-12 sm:w-16 sm:h-16 text-yellow-500 animate-pulse" />
+                class="w-24 h-24 sm:w-32 sm:h-32 bg-yellow-500/10 rounded-2xl border border-yellow-500/30 flex items-center justify-center">
+                <LayoutGrid class="w-12 h-12 sm:w-16 sm:h-16 text-yellow-500" />
               </div>
               <div>
                 <h2
-                  class="text-3xl sm:text-4xl font-bold text-industrial tracking-tighter   leading-none">
+                  class="text-3xl sm:text-4xl font-bold leading-none">
                   {{ selectedBundle.name }}</h2>
-                <p class="text-xs text-muted font-bold uppercase tracking-widest mt-2 opacity-60">{{
+                <p class="text-xs text-muted font-bold mt-2 opacity-60">{{
                   selectedBundle.description }}</p>
                 <div
-                  class="mt-4 px-3 py-1 bg-yellow-500 text-black text-[10px] font-black rounded-lg inline-flex items-center gap-2">
+                  class="mt-4 px-3 py-1 bg-yellow-500 text-black text-xs font-semibold rounded-lg inline-flex items-center gap-2">
                   <Timer class="w-3 h-3" /> OFERTA POR TIEMPO LIMITADO
                 </div>
               </div>
             </div>
 
             <div class="space-y-6">
-              <h3 class="text-xs font-black uppercase tracking-[0.3em] text-muted flex items-center gap-3">
+              <h3 class="text-xs font-semibold text-muted flex items-center gap-3">
                 {{ i18n.t('shop_bundle_contents') }}
                 <div class="h-px flex-1 bg-white/5"></div>
               </h3>
 
               <div class="grid grid-cols-2 gap-4">
                 <div v-for="item in selectedBundleItems" :key="item.id"
-                  class="p-4 bg-white/5 border border-white/5 rounded-[22px] flex items-center gap-4 group hover:border-white/10 transition-all cursor-pointer"
+                  class="p-4 bg-white/5 border border-white/5 rounded-2xl flex items-center gap-4 group hover:border-white/10 transition cursor-pointer"
                   @click="openItemDetails(item)">
                   <div
                     class="w-12 h-12 sm:w-16 sm:h-16 bg-black/40 rounded-xl border border-white/5 flex items-center justify-center overflow-hidden">
@@ -498,9 +498,9 @@ rarityGlowClass(item.rarity)
                       class-name="w-1/2 h-1/2 group-hover:scale-110 transition-transform duration-500" />
                   </div>
                   <div>
-                    <div class="text-[10px] sm:text-xs font-black uppercase italic tracking-tighter line-clamp-1">{{
+                    <div class="text-xs sm:text-xs font-semibold line-clamp-1">{{
                       item.name }}</div>
-                    <div class="text-[10px] font-black uppercase tracking-widest opacity-40 mt-1">{{ item.type }}</div>
+                    <div class="text-xs font-semibold opacity-40 mt-1">{{ item.type }}</div>
                   </div>
                 </div>
               </div>
@@ -510,12 +510,12 @@ rarityGlowClass(item.rarity)
           <div class="p-8 bg-black/40 border-t border-white/5">
             <div class="flex items-center justify-between gap-6">
               <div class="flex flex-col">
-                <span class="text-[10px] font-black text-muted uppercase tracking-widest mb-1">{{
+                <span class="text-xs font-semibold text-muted mb-1">{{
                   i18n.t('shop_bundle_value') }}</span>
                 <div class="flex items-center gap-4">
                   <div v-if="selectedBundle.price > 0" class="flex items-center gap-2">
                     <span class="text-3xl font-bold tabular-nums">{{ selectedBundle.price }}</span>
-                    <span class="text-[10px] font-black text-muted uppercase">RC</span>
+                    <span class="text-xs font-semibold text-muted">RC</span>
                   </div>
                   <div v-if="selectedBundle.price_gems > 0" class="flex items-center gap-2">
                     <span class="text-3xl font-bold tabular-nums text-emerald-400">{{ selectedBundle.price_gems
@@ -527,7 +527,7 @@ rarityGlowClass(item.rarity)
 
               <button v-if="!selectedBundle.owned" @click="buyItem(selectedBundle); showBundleModal = false"
                 :disabled="buying"
-                class="flex-1 sm:flex-initial px-10 py-5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-[22px] font-black text-sm uppercase tracking-[0.2em] transition-all shadow-xl shadow-yellow-500/20 active:scale-95 disabled:grayscale">
+                class="flex-1 sm:flex-initial px-10 py-5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-2xl font-semibold text-sm transition active:scale-95 disabled:grayscale">
                 {{ i18n.t('shop_initiate_acquisition') }}
               </button>
             </div>
@@ -541,10 +541,10 @@ rarityGlowClass(item.rarity)
       <div v-if="showItemModal && selectedItem" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
         <div class="cursor-pointer absolute inset-0 bg-black/90" @click="showItemModal = false"></div>
         <div
-          class="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 rounded-[32px] overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col max-h-[90vh]">
+          class="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col max-h-[90vh]">
 
           <button @click="showItemModal = false"
-            class="absolute top-4 right-4 z-20 p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition-all">
+            class="absolute top-4 right-4 z-20 p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition">
             <X class="w-5 h-5 text-white" />
           </button>
 
@@ -556,15 +556,15 @@ rarityGlowClass(selectedItem.rarity)
               ]"></div>
 
             <div class="flex flex-col items-center mb-10 relative z-10">
-              <div class="px-4 py-1.5 rounded-xl border font-black text-[10px] tracking-[0.3em] uppercase mb-8"
+              <div class="px-4 py-1.5 rounded-xl border font-semibold text-xs mb-8"
                 :class="getRarityBadge(selectedItem).classes">
                 {{ getRarityBadge(selectedItem).label }}
               </div>
 
               <div
-                class="w-48 h-48 sm:w-64 sm:h-64 bg-black/40 rounded-[32px] border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-2xl mb-8">
+                class="w-48 h-48 sm:w-64 sm:h-64 bg-black/40 rounded-2xl border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-2xl mb-8">
                 <div v-if="selectedItem.type === 'title'"
-                  class="text-xl sm:text-3xl text-center px-6 leading-tight font-bold   tracking-tighter"
+                  class="text-xl sm:text-3xl text-center px-6 leading-tight font-bold"
                   :class="selectedItem.css_value">{{ selectedItem.name }}</div>
                 <div v-else-if="selectedItem.type === 'border'">
                   <AvatarFrame :src="authStore.user?.avatar_url"
@@ -586,17 +586,17 @@ rarityGlowClass(selectedItem.rarity)
               </div>
 
               <h2
-                class="text-3xl sm:text-5xl font-bold text-industrial tracking-tighter   text-center mb-2">
+                class="text-3xl sm:text-5xl font-bold text-center mb-2">
                 {{ selectedItem.name }}</h2>
               <p
-                class="text-[10px] sm:text-xs text-muted font-bold uppercase tracking-[0.3em] opacity-40 text-center px-12 leading-relaxed">
+                class="text-xs sm:text-xs text-muted font-bold opacity-40 text-center px-12 leading-relaxed">
                 {{ selectedItem.description }}</p>
             </div>
 
             <!-- Stats & Benefits -->
             <div v-if="selectedItem.stats && Object.keys(selectedItem.stats).length > 0"
               class="space-y-6 relative z-10">
-              <h3 class="text-xs font-black uppercase tracking-[0.3em] text-muted flex items-center gap-3">
+              <h3 class="text-xs font-semibold text-muted flex items-center gap-3">
                 {{ i18n.t('shop_combat_analysis') }}
                 <div class="h-px flex-1 bg-white/5"></div>
               </h3>
@@ -609,11 +609,11 @@ rarityGlowClass(selectedItem.rarity)
                       <component :is="stat === 'damage_multiplier' || stat === 'multiplier' ? Zap : Activity"
                         class="w-4 h-4 text-muted" />
                     </div>
-                    <span class="text-[10px] font-black uppercase tracking-widest text-muted">{{ statLabels[stat] || stat }}</span>
+                    <span class="text-xs font-semibold text-muted">{{ statLabels[stat] || stat }}</span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span v-if="isUpgrade(selectedItem, stat)" class="text-xs font-black text-neon-lime">↑</span>
-                    <span class="text-xl font-black tabular-nums"
+                    <span v-if="isUpgrade(selectedItem, stat)" class="text-xs font-semibold text-neon-lime">↑</span>
+                    <span class="text-xl font-bold tabular-nums"
                       :class="val >= 0 ? 'text-neon-lime' : 'text-red-500'">{{ formatStatValue(stat, val) }}</span>
                   </div>
                 </div>
@@ -625,9 +625,9 @@ rarityGlowClass(selectedItem.rarity)
                     <div class="p-2 bg-white/5 rounded-lg border border-white/10">
                       <Clock class="w-4 h-4 text-muted" />
                     </div>
-                    <span class="text-[10px] font-black uppercase tracking-widest text-muted">Duración</span>
+                    <span class="text-xs font-semibold text-muted">Duración</span>
                   </div>
-                  <span class="text-xl font-black tabular-nums text-neon-lime">
+                  <span class="text-xl font-bold tabular-nums text-neon-lime">
                     {{ formatStatValue('duration', selectedItem.stats?.duration ?? 3600) }}
                   </span>
                 </div>
@@ -638,14 +638,14 @@ rarityGlowClass(selectedItem.rarity)
           <div class="p-8 bg-black/60 border-t border-white/10 relative z-10">
             <div v-if="selectedItem.owned" class="flex flex-col gap-4">
               <div
-                class="flex items-center justify-center gap-3 py-4 bg-neon-lime/10 border border-neon-lime/20 rounded-[22px] text-neon-lime">
+                class="flex items-center justify-center gap-3 py-4 bg-neon-lime/10 border border-neon-lime/20 rounded-2xl text-neon-lime">
                 <CheckCircle2 class="w-5 h-5" />
-                <span class="text-sm font-black uppercase tracking-widest">{{ i18n.t('btn_acquired') }}</span>
+                <span class="text-sm font-semibold">{{ i18n.t('btn_acquired') }}</span>
               </div>
               <button v-if="selectedItem.type !== 'bundle' && selectedItem.type !== 'consumable' && selectedItem.type !== 'custom'"
                 @click="equipItem(selectedItem); showItemModal = false" :disabled="isEquipped(selectedItem)"
-                class="w-full py-5 rounded-[22px] font-black text-sm uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-3 active:scale-95"
-                :class="isEquipped(selectedItem) ? 'bg-white/5 text-muted border border-white/10 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-400 shadow-xl shadow-blue-600/20'">
+                class="w-full py-5 rounded-2xl font-semibold text-sm transition flex items-center justify-center gap-3 active:scale-95"
+                :class="isEquipped(selectedItem) ? 'bg-white/5 text-muted border border-white/10 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-400'">
                 {{ isEquipped(selectedItem) ? i18n.t('inv_unlink_artifact') : i18n.t('btn_equip') }}
                 <component :is="isEquipped(selectedItem) ? Check : Zap" class="w-4 h-4" />
               </button>
@@ -653,7 +653,7 @@ rarityGlowClass(selectedItem.rarity)
 
             <div v-else class="flex flex-col sm:flex-row items-center gap-6">
               <div class="flex-1 flex flex-col items-center sm:items-start">
-                <span class="text-[10px] font-black text-muted uppercase tracking-widest mb-1">{{
+                <span class="text-xs font-semibold text-muted mb-1">{{
                   i18n.t('shop_initiate_acquisition') }}</span>
                 <div class="flex items-center gap-4">
                   <div v-if="(selectedItem.discounted_price || selectedItem.price) > 0" class="flex items-center gap-2">
@@ -669,7 +669,7 @@ rarityGlowClass(selectedItem.rarity)
 
               <button @click="buyItem(selectedItem); showItemModal = false"
                 :disabled="buying"
-                class="w-full sm:w-auto px-12 py-5 rounded-[22px] bg-primary-500 hover:bg-primary-400 text-white font-black text-sm uppercase tracking-[0.2em] transition-all shadow-2xl shadow-primary-500/30 active:scale-95 disabled:grayscale">
+                class="w-full sm:w-auto px-12 py-5 rounded-2xl bg-primary-500 hover:bg-primary-400 text-white font-semibold text-sm transition active:scale-95 disabled:grayscale">
                 {{ i18n.t('btn_get') }}
               </button>
             </div>

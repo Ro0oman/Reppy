@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Falla (exit 1) si es.js y en.js no tienen las mismas claves, o si el código usa una que no
 // existe: `t()` devuelve la propia clave y es lo que se vería en pantalla.
-// Mira los literales de `i18n.t(…)` / `i18nStore.t(…)`, incluidas las dos ramas de un ternario.
+// Mira los literales de `i18n.t(…)` / `i18nStore.t(…)`, incluidas las dos ramas de un ternario, y los
+// de `i18n.tn(…)`, que además necesita la clave en singular (`…_one`).
 // Las claves que se construyen ('npc_faction_' + id) o llegan en una variable no se comprueban.
 import { readdirSync, readFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -44,9 +45,11 @@ const walk = (dir) => {
     if (e.isDirectory()) { if (e.name !== 'locales') walk(p); continue; }
     if (!/\.(vue|js)$/.test(e.name)) continue;
     const text = readFileSync(p, 'utf8');
-    for (const call of text.matchAll(/\bi18n\w*\.t\(/g)) {
+    for (const call of text.matchAll(/\bi18n\w*\.(tn?)\(/g)) {
       for (const key of literals(firstArgument(text, call.index + call[0].length))) {
-        if (!used.has(key)) used.set(key, p);
+        for (const form of call[1] === 'tn' ? [key, `${key}_one`] : [key]) {
+          if (!used.has(form)) used.set(form, p);
+        }
       }
     }
   }

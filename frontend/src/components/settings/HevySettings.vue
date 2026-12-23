@@ -12,13 +12,13 @@
           </p>
         </div>
       </div>
-      <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+      <div class="w-2 h-2 rounded-full bg-emerald-400"></div>
     </div>
     <div class="flex gap-3">
-      <button type="button" @click="sync" :disabled="busy" class="flex-1 px-4 py-3 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/20 rounded-xl text-xs font-bold text-primary-400 transition-all disabled:opacity-50">
+      <button type="button" @click="sync" :disabled="busy" class="flex-1 px-4 py-3 bg-primary-500/10 hover:bg-primary-500/20 border border-primary-500/20 rounded-xl text-xs font-bold text-primary-400 transition disabled:opacity-50">
         {{ busy ? '...' : i18n.t('x_hevy_sync') }}
       </button>
-      <button type="button" @click="disconnect" :disabled="busy" class="flex-1 px-4 py-3 bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-xl text-xs font-bold text-red-500 transition-all disabled:opacity-50">
+      <button type="button" @click="disconnect" :disabled="busy" class="flex-1 px-4 py-3 bg-red-500/5 hover:bg-red-500/10 border border-red-500/20 rounded-xl text-xs font-bold text-red-500 transition disabled:opacity-50">
         {{ i18n.t('hevy_disconnect') }}
       </button>
     </div>

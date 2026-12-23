@@ -1,10 +1,10 @@
-@import "tailwindcss/base";
-@import "tailwindcss/components";
-@import "tailwindcss/utilities";
+/* ────────────────────────────────────────────────────────────
+   Reppy — base y utilidades generales.
+   Los colores y las tipografías viven en tokens.css (y grafito.css);
+   las piezas compartidas de las pantallas, en operative-os.css.
+   ──────────────────────────────────────────────────────────── */
 
 @layer base {
-  /* Los colores viven en tokens.css (tema único, nov 2026). */
-
   *, *::before, *::after {
     margin: 0;
     padding: 0;
@@ -21,14 +21,12 @@
     max-width: 100dvw;
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
-
   }
 
   #app {
     @apply min-h-screen flex flex-col relative;
   }
 
-  /* Custom scrollbar (Athletic style) */
   ::-webkit-scrollbar {
     width: 6px;
   }
@@ -40,43 +38,29 @@
     border-radius: 10px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsla(var(--primary) / 0.5);
+    background: hsla(var(--muted) / 0.6);
   }
 }
 
 @layer components {
-
-  /* ─── Neon glow (redesign) ──────────────────────────────────────────────
-     Soft outer glow for cards/icons in the refreshed dashboard. */
-  /* Tema único: los brillos se quedan en un hairline. */
-  .glow-neon,
-  .glow-violet {
-    box-shadow: 0 0 0 1px var(--os-line);
-  }
-  .text-neon { color: hsl(var(--neon)); }
-  .text-neon-violet { color: hsl(var(--neon-violet)); }
-
-  /* ─── Affordance system ─────────────────────────────────────────────────
-     Every interactive element must pass this checklist:
-       1. cursor-pointer (desktop hint)
-       2. :active feedback (mobile press feedback — the most important one)
-       3. :hover background/border shift (desktop hover)
+  /* ─── Lo que se puede tocar ─────────────────────────────────────────────
+     Todo elemento interactivo cumple tres cosas:
+       1. cursor de mano (escritorio)
+       2. respuesta al pulsar (móvil: es la que más importa)
+       3. cambio de fondo o borde al pasar por encima (escritorio)
      ─────────────────────────────────────────────────────────────────────── */
-
-  /* ─── Base interactive rules ──────────────────────────────────────────── */
   button, a, [role="button"] {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Every button gets a subtle active press — the universal "I'm tappable" signal on mobile */
   button:not(:disabled):active,
   a:active,
   [role="button"]:active {
     opacity: 0.82;
   }
 
-  /* Tappable card (div/section that acts as a button) */
+  /* Tarjeta entera que funciona como botón */
   .tap-card {
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease, opacity 0.1s ease;
@@ -88,11 +72,11 @@
     background-color: hsla(var(--foreground) / 0.05);
   }
   .tap-card:active {
-    transform: scale(0.975);
+    transform: scale(0.985);
     opacity: 0.85;
   }
 
-  /* Pressable row (list items, search results, leaderboard rows) */
+  /* Fila de lista */
   .tap-row {
     cursor: pointer;
     transition: background-color 0.12s ease, opacity 0.1s ease;
@@ -102,7 +86,7 @@
   .tap-row:hover  { background-color: hsla(var(--foreground) / 0.04); }
   .tap-row:active { opacity: 0.8; background-color: hsla(var(--foreground) / 0.08); }
 
-  /* Pressable pill (badge, tag, chip that is tappable) */
+  /* Etiqueta o ficha */
   .tap-pill {
     cursor: pointer;
     transition: opacity 0.1s ease, transform 0.1s ease;
@@ -110,75 +94,53 @@
     user-select: none;
   }
   .tap-pill:hover  { opacity: 0.85; }
-  .tap-pill:active { transform: scale(0.92); opacity: 0.7; }
+  .tap-pill:active { transform: scale(0.96); opacity: 0.7; }
 
   .btn-reppy {
-    background: hsl(var(--primary));
-    border-radius: 14px;
-    padding: 0.8rem 1.6rem;
-    color: white;
-    font-weight: 500;
-    letter-spacing: 0;
-    font-family: Inter, sans-serif;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.65rem;
-    border: 1px solid hsla(0, 0%, 100%, 0.08);
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--os-radius);
+    background: hsl(var(--primary));
+    color: #fff;
+    font-family: inherit;
+    font-weight: 600;
+    transition: background-color var(--os-dur-fast) var(--os-ease), transform var(--os-dur-fast) var(--os-ease);
   }
-
-  .btn-reppy:hover {
-    background: hsl(var(--primary) / 0.9);
-  }
-
-  .btn-reppy:active {
-    transform: scale(0.98);
-  }
+  .btn-reppy:hover { background: hsl(var(--primary) / 0.9); }
+  .btn-reppy:active { transform: scale(0.98); }
 
   .card-stats {
-    background: hsla(var(--card), var(--card-alpha));
-    backdrop-filter: blur(8px);
-    border: 1px solid hsla(var(--foreground) / 0.06);
-    border-radius: 20px;
-    padding: 24px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-    overflow: hidden;
     position: relative;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+    padding: 24px;
+    background: hsl(var(--card));
+    border: 1px solid var(--os-line);
+    border-radius: var(--os-radius-card);
+    transition: border-color var(--os-dur-fast) var(--os-ease);
   }
-
-  .dark .card-stats {
-    border: 1px solid hsla(var(--border), var(--border-alpha, 1));
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  }
-
   @media (max-width: 640px) {
-    .card-stats {
-      padding: 16px;
-      border-radius: 16px;
-    }
+    .card-stats { padding: 16px; }
   }
+  .card-stats:hover { border-color: var(--os-line-strong); }
 
-  .card-stats:hover {
-    border-color: hsla(var(--primary) / 0.25);
-    box-shadow: 0 8px 24px -16px rgba(0, 0, 0, 0.4);
-  }
-
-  /* Tactical Elements */
+  /* Campos de formulario */
   .input-tactical {
-    @apply w-full bg-foreground/5 border border-foreground/5 rounded-xl px-5 py-4 
-           text-foreground font-medium outline-none transition-all duration-300
-           placeholder:text-muted/30 focus:border-primary/50 focus:ring-4 focus:ring-primary/10 
-           shadow-[inset_0_2px_4px_rgba(0,0,0,0.05)];
-    font-family: 'JetBrains Mono', monospace;
+    @apply w-full border border-foreground/10 bg-foreground/5 px-4 py-3 text-base font-medium text-foreground outline-none
+           placeholder:text-muted focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20;
+    border-radius: var(--os-radius);
+    transition: border-color var(--os-dur-fast) var(--os-ease), box-shadow var(--os-dur-fast) var(--os-ease);
   }
 
   .select-tactical {
-    @apply w-full bg-foreground/5 border border-foreground/10 rounded-xl px-4 py-3 
-           text-foreground font-medium outline-none transition-all duration-300
-           focus:border-primary/50 focus:ring-4 focus:ring-primary/10;
+    @apply w-full border border-foreground/10 bg-foreground/5 px-4 py-3 text-base font-medium text-foreground outline-none
+           focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20;
+    border-radius: var(--os-radius);
+    transition: border-color var(--os-dur-fast) var(--os-ease), box-shadow var(--os-dur-fast) var(--os-ease);
   }
 
   .bg-tactical {
@@ -188,21 +150,7 @@
 }
 
 @layer utilities {
-  .text-industrial {
-    font-family: 'Inter Tight', sans-serif;
-    @apply font-bold tracking-tight;
-  }
-
-  .text-precision {
-    font-family: 'JetBrains Mono', monospace;
-    @apply tracking-tighter;
-  }
-
-  .text-contrast {
-    color: hsl(var(--white-to-gray));
-  }
-
-  /* 17. Hyperspace (NEW FUN) */
+  /* Fondo de perfil «Hyperspace» (BackgroundEffect.vue) */
   .bg-hyperspace {
     background: #000;
   }
@@ -226,194 +174,24 @@
     80% { opacity: 1; }
     100% { transform: translateZ(500px) scale(2); opacity: 0; }
   }
-
-  .bento-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: minmax(180px, auto);
-    gap: 24px;
-  }
-
-  @media (max-width: 1024px) {
-    .bento-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (max-width: 640px) {
-    .bento-grid {
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-  }
-
-  /* NEW: Social Hub Premium Utilities */
-  .bg-mesh {
-    background-color: hsl(var(--background));
-  }
-
-  .bg-grid-white {
-    background-size: 40px 40px;
-    background-image: 
-      linear-gradient(to right, hsla(var(--white-to-gray) / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, hsla(var(--white-to-gray) / 0.05) 1px, transparent 1px);
-  }
-
-  .animate-scanline {
-    animation: scanline 8s linear infinite;
-  }
-
-  @keyframes scanline {
-    0% { transform: translateY(-100%); }
-    100% { transform: translateY(100%); }
-  }
-
-  .text-neon { text-shadow: none; }
-
-  .animate-ticker {
-    animation: ticker 30s linear infinite;
-  }
-
-  @keyframes ticker {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-50%); }
-  }
-
-  /* Precision UI Classes */
-  .ranking-1-gold {
-    position: relative;
-    background: hsla(var(--card), 1) !important;
-    overflow: visible !important;
-  }
-
-  .ranking-1-gold::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    padding: 1px;
-    background: linear-gradient(to right, #F59E0B, #FEF3C7, #F59E0B);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 1;
-  }
-
-  .ranking-1-gold::after {
-    content: '';
-    position: absolute;
-    top: 0; right: 0;
-    width: 60px; height: 60px;
-    background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.2), transparent);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .tab-indicator-neon { box-shadow: none; }
-
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
 }
 
-/* Animated background blobs (Refined) */
-.bg-glow {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
+/* ── Artículos del blog ──────────────────────────────────── */
 
-.blob {
-  position: absolute;
-  width: 600px;
-  height: 600px;
-  display: none; /* tema único: sin manchas de color de fondo */
-}
-
-@keyframes float {
-  0% { transform: translate(-20%, -20%); }
-  100% { transform: translate(30%, 30%); }
-}
-
-.animate-shimmer {
-  animation: shimmer 2s infinite;
-}
-
-@keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-.animate-pulse-subtle {
-  animation: pulse-subtle 3s ease-in-out infinite;
-}
-
-@keyframes pulse-subtle {
-  0%, 100% { opacity: 1; transform: scale(1); filter: brightness(1); }
-  50% { opacity: 0.85; transform: scale(1.02); filter: brightness(1.2); }
-}
-
-/* --- Premium Blog & Authority Content --- */
 .prose table {
-  @apply w-full border-collapse rounded-2xl overflow-hidden my-12 border border-border/40;
-  background: hsla(var(--surface) / 0.5);
-  backdrop-filter: blur(8px);
+  @apply w-full border-collapse overflow-hidden my-12 border border-border;
+  border-radius: var(--os-radius-card);
+  background: hsl(var(--surface));
 }
-.prose thead { @apply bg-primary/10 border-b border-border/40; }
-.prose th { @apply px-6 py-4 text-xs font-black uppercase tracking-widest text-foreground text-left; }
-.prose td { @apply px-6 py-4 text-sm text-muted/80 border-b border-border/10; }
+.prose thead { @apply border-b border-border; background: hsla(var(--foreground) / 0.04); }
+.prose th { @apply px-4 py-3 text-sm font-semibold text-foreground text-left; }
+.prose td { @apply px-4 py-3 text-sm text-muted border-b border-border; }
 .prose tr:last-child td { @apply border-b-0; }
-.prose tr:nth-child(even) { background: hsla(var(--foreground) / 0.02); }
 
 .prose blockquote {
   @apply italic font-medium;
 }
 
 .prose code {
-  @apply bg-foreground/5 px-1.5 py-0.5 rounded text-primary font-bold;
-}
-
-/* Smooth reveal for TOC */
-.blog-toc-active {
-  @apply text-primary border-primary;
-}
-
-/* Stagger List Animations */
-.stagger-move,
-.stagger-enter-active,
-.stagger-leave-active {
-  transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.stagger-enter-from {
-  opacity: 0;
-  transform: translateY(20px) scale(0.95);
-}
-
-.stagger-leave-to {
-  opacity: 0;
-  transform: translateX(30px);
-}
-
-.stagger-leave-active {
-  position: absolute;
-}
-
-/* Floating Data Animations */
-@keyframes float-up-fade {
-  0% { transform: translateY(0); opacity: 0; }
-  20% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { transform: translateY(-80px); opacity: 0; }
-}
-
-.floating-data-enter-active {
-  animation: float-up-fade 1.5s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
+  @apply bg-foreground/5 px-1.5 py-0.5 rounded text-primary font-semibold;
 }

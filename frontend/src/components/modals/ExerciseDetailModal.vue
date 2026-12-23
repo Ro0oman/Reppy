@@ -1,6 +1,6 @@
 <template>
   <div v-if="isOpen" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-md">
-    <div class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-deep-abyss/95 p-6 shadow-[0_0_50px_hsl(var(--primary) / 0.15)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
+    <div class="relative w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-deep-abyss/95 p-6 / 0.15)] backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
       
       <!-- Close Button -->
       <button @click="close" class="absolute top-4 right-4 text-muted hover:text-foreground transition active:scale-95">
@@ -10,7 +10,7 @@
       <!-- Loading State -->
       <div v-if="loading" class="flex flex-col items-center justify-center py-12 gap-3 min-h-[300px]">
         <Loader2 class="w-8 h-8 animate-spin text-primary-500" />
-        <p class="text-xs font-black uppercase tracking-wider text-muted/60">
+        <p class="text-xs font-semibold text-muted/60">
           {{ i18n.locale === 'es' ? 'Cargando detalles...' : 'Loading details...' }}
         </p>
       </div>
@@ -24,10 +24,10 @@
             <Activity class="w-7 h-7" />
           </div>
           <div>
-            <h3 class="text-2xl font-black text-foreground uppercase tracking-tight leading-none">
+            <h3 class="text-2xl font-bold text-foreground tracking-tight leading-none">
               {{ exerciseName(i18n.t, exercise.title_key, exercise.slug) }}
             </h3>
-            <p class="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500 mt-1">
+            <p class="text-xs font-semibold text-primary-500 mt-1">
               {{ i18n.locale === 'es' ? 'Unidad' : 'Unit' }}: {{ unitText }}
             </p>
           </div>
@@ -36,7 +36,7 @@
         <!-- Description & Multipliers -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="p-3 rounded-xl border border-white/5 bg-white/[0.02]">
-            <p class="text-xs font-black uppercase tracking-wider text-muted mb-1">
+            <p class="text-xs font-semibold text-muted mb-1">
               {{ i18n.locale === 'es' ? 'Descripcion' : 'Description' }}
             </p>
             <p class="text-xs font-semibold leading-relaxed text-foreground/80">
@@ -45,7 +45,7 @@
           </div>
 
           <div class="p-3 rounded-xl border border-white/5 bg-white/[0.02]">
-            <p class="text-xs font-black uppercase tracking-wider text-muted mb-1">
+            <p class="text-xs font-semibold text-muted mb-1">
               {{ i18n.locale === 'es' ? 'Tecnica correcta' : 'Correct technique' }}
             </p>
             <p class="text-xs font-semibold leading-relaxed text-foreground/80">
@@ -56,22 +56,22 @@
 
         <div class="grid grid-cols-2 gap-3 p-3 rounded-xl border border-white/5 bg-white/[0.02] text-center">
           <div>
-            <p class="text-xs font-black uppercase tracking-wider text-muted">
+            <p class="text-xs font-semibold text-muted">
               {{ i18n.locale === 'es' ? 'Dificultad' : 'Difficulty' }}
             </p>
-            <p class="text-lg font-black tracking-tight text-amber-500">x{{ exercise.difficulty_multiplier || 1 }}</p>
+            <p class="text-lg font-semibold tracking-tight text-amber-500">x{{ exercise.difficulty_multiplier || 1 }}</p>
           </div>
           <div>
-            <p class="text-xs font-black uppercase tracking-wider text-muted">
+            <p class="text-xs font-semibold text-muted">
               {{ i18n.locale === 'es' ? 'Multiplicador monedas' : 'Coin multiplier' }}
             </p>
-            <p class="text-lg font-black tracking-tight text-emerald-500">x{{ exercise.coin_multiplier || 1 }}</p>
+            <p class="text-lg font-semibold tracking-tight text-emerald-500">x{{ exercise.coin_multiplier || 1 }}</p>
           </div>
         </div>
 
         <!-- Progress List for this month -->
         <div class="flex flex-col flex-1 gap-2 mt-2">
-          <h4 class="text-xs font-black uppercase tracking-wider text-muted/80 flex items-center gap-2">
+          <h4 class="text-xs font-semibold text-muted/80 flex items-center gap-2">
             <TrendingUp class="w-3.5 h-3.5 text-primary-500" />
             {{ i18n.locale === 'es' ? 'Progreso este mes' : 'Progress this month' }}
           </h4>
@@ -85,12 +85,12 @@
           <div v-else class="space-y-1.5 overflow-y-auto max-h-[160px] pr-1">
             <div v-for="log in exercise.progress" :key="log.date" class="flex items-center justify-between p-2.5 rounded-xl border border-white/[0.03] bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10 transition">
               <div>
-                <p class="text-xs font-black uppercase tracking-wider text-foreground">{{ formatLocalDate(log.date) }}</p>
+                <p class="text-xs font-semibold text-foreground">{{ formatLocalDate(log.date) }}</p>
                 <p class="text-xs font-bold text-muted mt-0.5">{{ i18n.t('x_daily_volume') }}</p>
               </div>
-              <span class="text-base font-black italic tracking-tight text-primary-500">
+              <span class="text-base font-semibold tracking-tight text-primary-500">
                 +{{ log.total }}
-                <span class="text-xs not-italic uppercase font-black text-muted ml-0.5">
+                <span class="text-xs not-italic font-semibold text-muted ml-0.5">
                   {{ exercise.unit === 'seconds' ? 's' : 'reps' }}
                 </span>
               </span>

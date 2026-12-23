@@ -1,6 +1,6 @@
 <template>
   <img v-if="src && !failed" :src="src" :alt="name" class="object-cover" decoding="async" @error="failed = true" />
-  <div v-else role="img" :aria-label="name" class="bg-foreground/10 text-muted flex items-center justify-center font-black uppercase select-none">
+  <div v-else role="img" :aria-label="name" class="bg-foreground/10 text-muted flex items-center justify-center font-semibold select-none">
     {{ initial }}
   </div>
 </template>

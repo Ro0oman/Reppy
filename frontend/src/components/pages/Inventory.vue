@@ -4,7 +4,7 @@
     <div class="relative">
       <div class="flex items-center justify-between gap-3">
         <div class="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-          <h1 class="text-2xl md:text-4xl font-bold text-foreground tracking-tighter leading-none">
+          <h1 class="text-2xl md:text-4xl font-bold text-foreground leading-none">
             {{ i18n.t('inv_title') }}
           </h1>
           <p class="text-xs font-semibold text-muted">
@@ -15,14 +15,14 @@
           </p>
         </div>
         <div class="flex shrink-0 items-center gap-2">
-          <router-link :to="{ name: 'codex' }" class="flex items-center gap-2 bg-surface/10 hover:bg-surface/20 border border-white/5 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all text-muted hover:text-foreground">
+          <router-link :to="{ name: 'codex' }" class="flex items-center gap-2 bg-surface/10 hover:bg-surface/20 border border-white/5 px-3 py-2 rounded-xl text-xs font-semibold transition text-muted hover:text-foreground">
             <BookOpen class="w-4 h-4 text-primary-500" />
             <span class="hidden sm:inline">{{ i18n.t('nav_codex') }}</span>
           </router-link>
           <button
             v-if="hasAnyChest"
             @click="openBestChest"
-            class="shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-500/15 border border-primary-500/30 text-xs font-black uppercase tracking-widest text-primary-400">
+            class="shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-primary-500/15 border border-primary-500/30 text-xs font-semibold text-primary-400">
             <Sparkles class="w-3.5 h-3.5" />
             x{{ totalChestCount }}
           </button>
@@ -44,9 +44,9 @@
     <div v-if="activeTab !== 'combat'" class="bg-surface/10 rounded-2xl border border-white/5 backdrop-blur-xl p-3 md:p-4"
          :class="{ 'ring-1 ring-primary-500/30': dragState.active }">
       <div class="flex items-center justify-between mb-2.5">
-        <p class="text-[10px] font-black text-muted uppercase tracking-[0.25em]">{{ equippedSummaryTitle }}</p>
-        <p class="text-[10px] font-black uppercase tracking-widest transition-colors"
-           :class="dragState.active ? 'text-primary-400 animate-pulse' : 'text-primary-500'">
+        <p class="text-xs font-semibold text-muted">{{ equippedSummaryTitle }}</p>
+        <p class="text-xs font-semibold transition-colors"
+           :class="dragState.active ? 'text-primary-400' : 'text-primary-500'">
           {{ dragState.active ? i18n.t('inv_drag_hint') : (equippedSummaryCount + '/' + equippedSummaryItems.length) }}
         </p>
       </div>
@@ -56,17 +56,17 @@
           :key="slot.type"
           :data-slot-type="slot.type"
           @click="!justDragged && slot.item && openItemDetails(slot.item)"
-          class="relative flex-1 min-w-0 max-w-[120px] aspect-[4/5] rounded-xl sm:rounded-2xl border-2 flex flex-col items-center justify-center gap-1 pt-4 pb-2 px-0.5 sm:px-1.5 transition-all duration-200 select-none cursor-pointer shadow-lg"
+          class="relative flex-1 min-w-0 max-w-[120px] aspect-[4/5] rounded-xl sm:rounded-2xl border-2 flex flex-col items-center justify-center gap-1 pt-4 pb-2 px-0.5 sm:px-1.5 transition duration-200 select-none cursor-pointer shadow-lg"
           :class="[
             dragState.active && dragState.item?.type === slot.type
-              ? 'border-primary-500 bg-primary-500/20 scale-105 shadow-primary-500/30 ' + (dragState.hoverType === slot.type ? 'ring-2 ring-primary-400' : 'animate-pulse')
+              ? 'border-primary-500 bg-primary-500/20 scale-105 ' + (dragState.hoverType === slot.type ? 'ring-2 ring-primary-400' : '')
               : slot.item ? ('bg-gradient-to-b from-white/[0.07] to-white/[0.02] hover:brightness-125 ' + rarityBorder(slot.item.rarity)) : 'border-dashed border-white/15 bg-white/[0.02] hover:border-primary-500/30'
           ]">
-          <span class="absolute top-1 inset-x-0 text-center text-[7px] font-black uppercase tracking-widest text-muted/60 truncate px-1">{{ slot.label }}</span>
+          <span class="absolute top-1 inset-x-0 text-center text-xs font-semibold text-muted/60 truncate px-1">{{ slot.label }}</span>
           <template v-if="slot.item">
             <ItemIcon v-if="COMBAT_SLOT_TYPES.includes(slot.item.type)" :name="slot.item.svg_key" :type="slot.item.type" class-name="w-10 h-10 sm:w-12 sm:h-12 text-primary-400" />
             <component v-else :is="slot.icon" class="w-9 h-9 text-purple-400" />
-            <span class="text-[10px] sm:text-xs font-black uppercase leading-tight line-clamp-2 w-full break-words text-center text-foreground/90">{{ slot.item.name }}</span>
+            <span class="text-xs sm:text-xs font-semibold leading-tight line-clamp-2 w-full break-words text-center text-foreground/90">{{ slot.item.name }}</span>
             <Check class="absolute top-1 right-1 w-3 h-3 text-blue-400" />
           </template>
           <template v-else>
@@ -87,13 +87,13 @@
           <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-surface/10 border border-white/5">
             <div class="flex items-center gap-1.5 flex-1 min-w-0">
               <Sword class="w-3.5 h-3.5 text-primary-500 shrink-0" />
-              <span class="text-xs font-black text-muted uppercase tracking-widest truncate">{{ i18n.t('inv_total_power') }}</span>
+              <span class="text-xs font-semibold text-muted truncate">{{ i18n.t('inv_total_power') }}</span>
               <span class="text-sm font-bold text-foreground tabular-nums ml-auto" :class="{ 'animate-bump': recentlyEquipped }">{{ combatStats.minDamage }}-{{ combatStats.maxDamage }}</span>
             </div>
             <div class="w-px h-4 bg-white/10"></div>
             <div class="flex items-center gap-1.5 flex-1 min-w-0">
               <Activity class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-              <span class="text-xs font-black text-muted uppercase tracking-widest truncate">{{ i18n.t('inv_crit_prob') }}</span>
+              <span class="text-xs font-semibold text-muted truncate">{{ i18n.t('inv_crit_prob') }}</span>
               <span class="text-sm font-bold text-emerald-400 tabular-nums ml-auto" :class="{ 'animate-bump': recentlyEquipped }">{{ combatStats.critChance }}%</span>
             </div>
           </div>
@@ -103,7 +103,7 @@
           <!-- Character Diagram (Sidebar Compact) -->
           <div class="hidden lg:flex relative w-full aspect-[4/5] max-w-[320px] mx-auto items-center justify-center bg-surface/5 rounded-2xl border border-white/5 backdrop-blur-lg overflow-hidden">
              <!-- Background FX -->
-             <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--primary) / 0.05)_0%,transparent_70%)] animate-pulse"></div>
+             <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,hsl(var(--primary) / 0.05)_0%,transparent_70%)]"></div>
              
              <!-- Center Silhouette -->
              <div class="relative z-10 opacity-20 transform scale-125">
@@ -111,13 +111,13 @@
              </div>
 
              <!-- Helmet (Top) -->
-             <div class="absolute top-8 left-1/2 -translate-x-1/2" :class="{ 'animate-pulse-fast scale-110': equippingSlot === 'head' }">
+             <div class="absolute top-8 left-1/2 -translate-x-1/2" :class="{ 'scale-110': equippingSlot === 'head' }">
                 <div @click="getEquippedItem('head') && openItemDetails(getEquippedItem('head'))"
-                     class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition-all hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
-                  <div class="absolute top-1 left-1.5 text-[5px] font-black text-muted/40 uppercase tracking-widest z-10">{{ i18n.t('inv_slot_helmet') }}</div>
+                     class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
+                  <div class="absolute top-1 left-1.5 text-[5px] font-semibold text-muted/40 z-10">{{ i18n.t('inv_slot_helmet') }}</div>
                   <div v-if="getEquippedItem('head')" class="flex flex-col items-center gap-1 relative z-20">
                      <ItemIcon :name="getEquippedItem('head').svg_key" type="head" class-name="w-8 h-8 text-primary-500 group-hover:scale-110 transition-transform" />
-                     <span class="text-[6px] font-black text-foreground uppercase truncate w-16 text-center">{{ getEquippedItem('head').name }}</span>
+                     <span class="text-xs font-semibold text-foreground truncate w-16 text-center">{{ getEquippedItem('head').name }}</span>
                   </div>
                   <Construction v-else class="w-6 h-6 text-muted opacity-20" />
                   <div v-if="getEquippedItem('head')" class="absolute inset-0 rounded-2xl border border-primary-500/40 pointer-events-none"></div>
@@ -125,13 +125,13 @@
              </div>
              
              <!-- Weapon (Left) -->
-             <div class="absolute top-1/2 left-4 -translate-y-1/2" :class="{ 'animate-pulse-fast scale-110': equippingSlot === 'weapon' }">
+             <div class="absolute top-1/2 left-4 -translate-y-1/2" :class="{ 'scale-110': equippingSlot === 'weapon' }">
                <div @click="getEquippedItem('weapon') && openItemDetails(getEquippedItem('weapon'))"
-                    class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition-all hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
-                 <div class="absolute top-1 left-1.5 text-[5px] font-black text-muted/40 uppercase tracking-widest z-10">{{ i18n.t('inv_slot_weapon') }}</div>
+                    class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
+                 <div class="absolute top-1 left-1.5 text-[5px] font-semibold text-muted/40 z-10">{{ i18n.t('inv_slot_weapon') }}</div>
                  <div v-if="getEquippedItem('weapon')" class="flex flex-col items-center gap-1 relative z-20">
                     <ItemIcon :name="getEquippedItem('weapon').svg_key" type="weapon" class-name="w-8 h-8 text-primary-500 group-hover:scale-110 transition-transform" />
-                    <span class="text-[6px] font-black text-foreground uppercase truncate w-16 text-center">{{ getEquippedItem('weapon').name }}</span>
+                    <span class="text-xs font-semibold text-foreground truncate w-16 text-center">{{ getEquippedItem('weapon').name }}</span>
                  </div>
                  <Sword v-else class="w-6 h-6 text-muted opacity-20" />
                  <div v-if="getEquippedItem('weapon')" class="absolute inset-0 rounded-2xl border border-primary-500/40 pointer-events-none"></div>
@@ -139,13 +139,13 @@
              </div>
              
              <!-- Armor (Right) -->
-             <div class="absolute top-1/2 right-4 -translate-y-1/2" :class="{ 'animate-pulse-fast scale-110': equippingSlot === 'armor' }">
+             <div class="absolute top-1/2 right-4 -translate-y-1/2" :class="{ 'scale-110': equippingSlot === 'armor' }">
                <div @click="getEquippedItem('armor') && openItemDetails(getEquippedItem('armor'))"
-                    class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition-all hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
-                 <div class="absolute top-1 left-1.5 text-[5px] font-black text-muted/40 uppercase tracking-widest z-10">{{ i18n.t('inv_slot_armor') }}</div>
+                    class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
+                 <div class="absolute top-1 left-1.5 text-[5px] font-semibold text-muted/40 z-10">{{ i18n.t('inv_slot_armor') }}</div>
                  <div v-if="getEquippedItem('armor')" class="flex flex-col items-center gap-1 relative z-20">
                     <ItemIcon :name="getEquippedItem('armor').svg_key" type="armor" class-name="w-8 h-8 text-primary-500 group-hover:scale-110 transition-transform" />
-                    <span class="text-[6px] font-black text-foreground uppercase truncate w-16 text-center">{{ getEquippedItem('armor').name }}</span>
+                    <span class="text-xs font-semibold text-foreground truncate w-16 text-center">{{ getEquippedItem('armor').name }}</span>
                  </div>
                  <Shield v-else class="w-6 h-6 text-muted opacity-20" />
                  <div v-if="getEquippedItem('armor')" class="absolute inset-0 rounded-2xl border border-primary-500/40 pointer-events-none"></div>
@@ -153,13 +153,13 @@
              </div>
 
              <!-- Boots (Bottom) -->
-             <div class="absolute bottom-8 left-1/2 -translate-x-1/2" :class="{ 'animate-pulse-fast scale-110': equippingSlot === 'boots' }">
+             <div class="absolute bottom-8 left-1/2 -translate-x-1/2" :class="{ 'scale-110': equippingSlot === 'boots' }">
                <div @click="getEquippedItem('boots') && openItemDetails(getEquippedItem('boots'))"
-                    class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition-all hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
-                 <div class="absolute top-1 left-1.5 text-[5px] font-black text-muted/40 uppercase tracking-widest z-10">{{ i18n.t('inv_slot_boots') }}</div>
+                    class="w-20 h-20 relative group rounded-2xl bg-surface/40 border border-white/10 p-2 flex flex-col items-center justify-center gap-1 transition hover:bg-white/10 overflow-hidden cursor-pointer shadow-2xl backdrop-blur-xl">
+                 <div class="absolute top-1 left-1.5 text-[5px] font-semibold text-muted/40 z-10">{{ i18n.t('inv_slot_boots') }}</div>
                  <div v-if="getEquippedItem('boots')" class="flex flex-col items-center gap-1 relative z-20">
                     <ItemIcon :name="getEquippedItem('boots').svg_key" type="boots" class-name="w-8 h-8 text-primary-500 group-hover:scale-110 transition-transform" />
-                    <span class="text-[6px] font-black text-foreground uppercase truncate w-16 text-center">{{ getEquippedItem('boots').name }}</span>
+                    <span class="text-xs font-semibold text-foreground truncate w-16 text-center">{{ getEquippedItem('boots').name }}</span>
                  </div>
                  <Footprints v-else class="w-6 h-6 text-muted opacity-20" />
                  <div v-if="getEquippedItem('boots')" class="absolute inset-0 rounded-2xl border border-primary-500/40 pointer-events-none"></div>
@@ -169,15 +169,15 @@
 
           <!-- Base Stats Grid (Sidebar) -->
           <div class="hidden lg:block p-6 rounded-xl bg-surface/10 border border-white/5 backdrop-blur-xl">
-             <p class="text-xs font-black text-muted uppercase tracking-[0.3em] mb-4 flex items-center gap-2">
+             <p class="text-xs font-semibold text-muted mb-4 flex items-center gap-2">
                <span class="w-1.5 h-1.5 rounded-full bg-primary-500"></span>
                {{ i18n.t('ui_base_attrs') }}
              </p>
              <div class="grid grid-cols-2 gap-2">
                <div v-for="(val, stat) in equippedStats" :key="stat" v-show="val > 0 && stat !== 'multiplier' && stat !== 'crit_chance' && stat !== 'crit_damage'" 
-                    class="flex items-center justify-between p-2.5 bg-white/[0.02] rounded-xl border border-white/5 transition-all hover:bg-white/[0.05]">
-                 <span class="text-[10px] font-black text-muted/60 uppercase tracking-widest">{{ statLabels[stat] || stat }}</span>
-                 <span class="text-xs font-black text-primary-500 tabular-nums" :class="{ 'animate-bump': recentlyEquipped }">+{{ val }}</span>
+                    class="flex items-center justify-between p-2.5 bg-white/[0.02] rounded-xl border border-white/5 transition hover:bg-white/[0.05]">
+                 <span class="text-xs font-semibold text-muted/60">{{ statLabels[stat] || stat }}</span>
+                 <span class="text-xs font-semibold text-primary-500 tabular-nums" :class="{ 'animate-bump': recentlyEquipped }">+{{ val }}</span>
                </div>
              </div>
           </div>
@@ -185,36 +185,36 @@
           <!-- Modules (Compact Chests) -->
           <div v-if="hasAnyChest" class="hidden lg:block space-y-2">
             <div v-if="authStore.user?.legendary_chests > 0" @click="handleOpenChest('legendary')"
-                 class="flex items-center justify-between p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 group cursor-pointer hover:bg-amber-500/20 transition-all">
+                 class="flex items-center justify-between p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 group cursor-pointer hover:bg-amber-500/20 transition">
               <div class="flex items-center gap-3">
                 <Trophy class="w-5 h-5 text-amber-500" />
-                <span class="text-[10px] font-black text-amber-400 uppercase tracking-widest">{{ authStore.user.legendary_chests }} {{ i18n.t('inv_vault_legendary') }}</span>
+                <span class="text-xs font-semibold text-amber-400">{{ authStore.user.legendary_chests }} {{ i18n.t('inv_vault_legendary') }}</span>
               </div>
-              <Sparkles class="w-4 h-4 text-amber-500 animate-pulse" />
+              <Sparkles class="w-4 h-4 text-amber-500" />
             </div>
             <div v-if="authStore.user?.epic_chests > 0" @click="handleOpenChest('epic')"
-                 class="flex items-center justify-between p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 group cursor-pointer hover:bg-purple-500/20 transition-all">
+                 class="flex items-center justify-between p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 group cursor-pointer hover:bg-purple-500/20 transition">
               <div class="flex items-center gap-3">
                 <Archive class="w-5 h-5 text-purple-500" />
-                <span class="text-[10px] font-black text-purple-400 uppercase tracking-widest">{{ authStore.user.epic_chests }} {{ i18n.t('inv_vault_epic') }}</span>
+                <span class="text-xs font-semibold text-purple-400">{{ authStore.user.epic_chests }} {{ i18n.t('inv_vault_epic') }}</span>
               </div>
-              <Sparkles class="w-4 h-4 text-purple-500 animate-pulse" />
+              <Sparkles class="w-4 h-4 text-purple-500" />
             </div>
             <div v-if="authStore.user?.level_chests > 0" @click="handleOpenChest('level')"
-                 class="flex items-center justify-between p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 group cursor-pointer hover:bg-cyan-500/20 transition-all">
+                 class="flex items-center justify-between p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 group cursor-pointer hover:bg-cyan-500/20 transition">
               <div class="flex items-center gap-3">
                 <TrendingUp class="w-5 h-5 text-cyan-500" />
-                <span class="text-[10px] font-black text-cyan-400 uppercase tracking-widest">{{ authStore.user.level_chests }} {{ i18n.t('inv_vault_evolution') }}</span>
+                <span class="text-xs font-semibold text-cyan-400">{{ authStore.user.level_chests }} {{ i18n.t('inv_vault_evolution') }}</span>
               </div>
               <ChevronRight class="w-4 h-4 text-cyan-500" />
             </div>
             <div v-if="authStore.user?.boss_chests > 0" @click="handleOpenChest('normal')"
-                 class="flex items-center justify-between p-4 rounded-2xl bg-primary-500/10 border border-primary-500/20 group cursor-pointer hover:bg-primary-500/20 transition-all">
+                 class="flex items-center justify-between p-4 rounded-2xl bg-primary-500/10 border border-primary-500/20 group cursor-pointer hover:bg-primary-500/20 transition">
               <div class="flex items-center gap-3">
                 <Archive class="w-5 h-5 text-primary-500" />
-                <span class="text-[10px] font-black text-primary-400 uppercase tracking-widest">{{ authStore.user.boss_chests }} {{ i18n.t('inv_vault_decrypted') }}</span>
+                <span class="text-xs font-semibold text-primary-400">{{ authStore.user.boss_chests }} {{ i18n.t('inv_vault_decrypted') }}</span>
               </div>
-              <Sparkles class="w-4 h-4 text-primary-500 animate-pulse" />
+              <Sparkles class="w-4 h-4 text-primary-500" />
             </div>
           </div>
         </div>
@@ -224,24 +224,24 @@
            <div class="p-5 md:p-8 rounded-xl md:rounded-2xl bg-surface/10 border border-white/5 backdrop-blur-xl text-center space-y-5 md:space-y-6">
                <div class="relative inline-block isolate z-[1]">
                 <AvatarFrame :src="authStore.user?.avatar_url" :border-css="authStore.user?.border_css" :size="120" />
-                <div class="absolute -bottom-2 inset-x-0 rounded-full bg-cyan-100/95 ">
-                  <span v-if="authStore.user?.title_name" class=" mt-[10px] px-4 py-1.5 rounded-full   text-[10px] font-black uppercase italic tracking-tighter shadow-lg" :class="authStore.user?.title_css">
+                <div class="absolute -bottom-2 inset-x-0 rounded-full bg-cyan-100/95">
+                  <span v-if="authStore.user?.title_name" class="mt-[10px] px-4 py-1.5 rounded-full text-xs font-semibold shadow-lg" :class="authStore.user?.title_css">
                     {{ authStore.user?.title_name }}
                   </span>
                 </div>
               </div>
               <div class="space-y-1">
-                <h3 class="text-xl md:text-2xl font-bold text-white  tracking-tighter ">{{ authStore.user?.username }}</h3>
-                <p class="text-xs font-black text-muted uppercase tracking-[0.4em]">{{ i18n.t('inv_loadout_identity') }}</p>
+                <h3 class="text-xl md:text-2xl font-bold text-white">{{ authStore.user?.username }}</h3>
+                <p class="text-xs font-semibold text-muted">{{ i18n.t('inv_loadout_identity') }}</p>
               </div>
            </div>
 
            <div class="grid grid-cols-2 gap-3">
              <div v-for="slot in loadoutSlots" :key="slot.type" 
                   @click="getEquippedItem(slot.type) && openItemDetails(getEquippedItem(slot.type))"
-                  class="p-4 rounded-2xl bg-surface/10 border border-white/5 flex flex-col items-center justify-center gap-2 group cursor-pointer hover:bg-white/5 transition-all">
+                  class="p-4 rounded-2xl bg-surface/10 border border-white/5 flex flex-col items-center justify-center gap-2 group cursor-pointer hover:bg-white/5 transition">
                 <component :is="slot.icon" class="w-5 h-5 text-muted/40 group-hover:text-purple-400 transition-colors" />
-                <span class="text-[10px] font-black text-muted uppercase tracking-widest">{{ slot.label }}</span>
+                <span class="text-xs font-semibold text-muted">{{ slot.label }}</span>
                 <div v-if="getEquippedItem(slot.type)" class="w-full h-1 bg-purple-500/40 rounded-full mt-1"></div>
              </div>
            </div>
@@ -257,7 +257,7 @@
               <!-- Category Dropdown -->
               <div class="flex-1 min-w-0 relative z-50">
                 <button @click="showDropdown = !showDropdown; showRarityDropdown = false"
-                        class="flex items-center gap-2 px-3 md:px-4 py-3 bg-surface/40 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-primary-500/30 transition-all w-full justify-between shadow-lg">
+                        class="flex items-center gap-2 px-3 md:px-4 py-3 bg-surface/40 border border-white/10 rounded-xl text-xs font-semibold hover:border-primary-500/30 transition w-full justify-between shadow-lg">
                   <div class="flex items-center gap-2 min-w-0">
                     <component :is="categories.find(c => c.id === activeStashTab)?.icon || Archive" class="w-4 h-4 text-primary-500 shrink-0" />
                     <span class="text-foreground truncate">{{ i18n.t(categories.find(c => c.id === activeStashTab)?.label) || categories.find(c => c.id === activeStashTab)?.label }}</span>
@@ -267,7 +267,7 @@
                 <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="transform scale-95 opacity-0 -translate-y-2" enter-to-class="transform scale-100 opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in" leave-from-class="transform scale-100 opacity-100 translate-y-0" leave-to-class="transform scale-95 opacity-0 -translate-y-2">
                   <div v-if="showDropdown" class="absolute top-full left-0 mt-2 w-full bg-surface/95 backdrop-blur-lg border border-white/10 rounded-2xl shadow-2xl overflow-hidden py-2 z-[60] max-h-72 overflow-y-auto no-scrollbar">
                     <button v-for="cat in categories" :key="cat.id" @click="activeStashTab = cat.id; showDropdown = false"
-                            class="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-black uppercase tracking-widest transition-all text-left"
+                            class="w-full flex items-center gap-3 px-4 py-3 text-xs font-semibold transition text-left"
                             :class="activeStashTab === cat.id ? 'bg-primary-500 text-white' : 'text-muted hover:bg-white/5 hover:text-foreground'">
                       <component :is="cat.icon" class="w-3.5 h-3.5" />
                       {{ i18n.t(cat.label) }}
@@ -279,7 +279,7 @@
               <!-- Rarity Dropdown -->
               <div class="flex-1 min-w-0 relative z-40">
                 <button @click="showRarityDropdown = !showRarityDropdown; showDropdown = false"
-                        class="flex items-center gap-2 px-3 md:px-4 py-3 bg-surface/40 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest hover:border-primary-500/30 transition-all w-full justify-between shadow-lg">
+                        class="flex items-center gap-2 px-3 md:px-4 py-3 bg-surface/40 border border-white/10 rounded-xl text-xs font-semibold hover:border-primary-500/30 transition w-full justify-between shadow-lg">
                   <span class="truncate" :class="selectedRarity === 'all' ? 'text-foreground' : (rarities.find(r => r.id === selectedRarity)?.activeClass.split(' ').find(c => c.startsWith('text-')) || 'text-foreground')">
                     {{ i18n.t(rarities.find(r => r.id === selectedRarity)?.label) }}
                   </span>
@@ -288,7 +288,7 @@
                 <Transition enter-active-class="transition duration-200 ease-out" enter-from-class="transform scale-95 opacity-0 -translate-y-2" enter-to-class="transform scale-100 opacity-100 translate-y-0" leave-active-class="transition duration-150 ease-in" leave-from-class="transform scale-100 opacity-100 translate-y-0" leave-to-class="transform scale-95 opacity-0 -translate-y-2">
                   <div v-if="showRarityDropdown" class="absolute top-full right-0 mt-2 w-full bg-surface/95 backdrop-blur-lg border border-white/10 rounded-2xl shadow-2xl overflow-hidden py-2 z-[60]">
                     <button v-for="rarity in rarities" :key="rarity.id" @click="selectedRarity = rarity.id; showRarityDropdown = false"
-                            class="w-full flex items-center px-4 py-3 text-[10px] font-black uppercase tracking-widest transition-all text-left"
+                            class="w-full flex items-center px-4 py-3 text-xs font-semibold transition text-left"
                             :class="selectedRarity === rarity.id ? 'bg-primary-500 text-white' : 'text-muted hover:bg-white/5 hover:text-foreground'">
                       {{ i18n.t(rarity.label) }}
                     </button>
@@ -301,37 +301,37 @@
           <!-- Stash Inventory Grid -->
           <div v-if="loading" class="py-24 flex flex-col items-center justify-center gap-4">
              <div class="w-12 h-12 border-4 border-primary-500/20 border-t-primary-500 rounded-full animate-spin"></div>
-             <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em] animate-pulse">{{ i18n.t('inv_sync_stash') }}</p>
+             <p class="text-xs font-semibold text-muted">{{ i18n.t('inv_sync_stash') }}</p>
           </div>
 
           <!-- CHESTS category: chests rendered as item-like cards -->
           <div v-else-if="activeStashTab === 'chests'" class="space-y-6">
             <div class="flex items-center gap-4">
-              <span class="text-[10px] font-black text-primary-500 uppercase tracking-[0.4em] whitespace-nowrap">{{ i18n.t('shop_cat_chests') }}</span>
+              <span class="text-xs font-semibold text-primary-500 whitespace-nowrap">{{ i18n.t('shop_cat_chests') }}</span>
               <div class="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent"></div>
             </div>
 
             <div v-if="chestCards.length === 0" class="py-20 text-center space-y-4">
               <Gift class="w-14 h-14 mx-auto text-muted/20" />
-              <h3 class="text-base font-black text-muted/40 tracking-tight uppercase">{{ i18n.t('inv_no_chests') }}</h3>
+              <h3 class="text-base font-semibold text-muted/40 tracking-tight">{{ i18n.t('inv_no_chests') }}</h3>
             </div>
 
             <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
               <div v-for="chest in chestCards" :key="chest.id"
                 @click="chest.open()"
-                class="nexus-item group relative flex flex-col min-h-[154px] sm:min-h-[180px] rounded-[1.25rem] sm:rounded-[1.5rem] border transition-all duration-300 cursor-pointer hover:scale-[1.02]"
+                class="nexus-item group relative flex flex-col min-h-[154px] sm:min-h-[180px] rounded-2xl sm:rounded-2xl border transition duration-300 cursor-pointer"
                 :class="chest.cardClass">
                 <div class="relative h-20 sm:h-28 flex items-center justify-center p-3 sm:p-4 bg-black/40 rounded-t-2xl overflow-hidden">
-                  <component :is="chest.icon" class="w-10 h-10 sm:w-12 sm:h-12 transition-transform duration-500 group-hover:scale-110" :class="chest.iconClass" />
-                  <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-[10px] font-black tabular-nums" :class="chest.iconClass">×{{ chest.count }}</span>
-                  <Sparkles class="absolute bottom-2 left-2 w-3.5 h-3.5 animate-pulse" :class="chest.iconClass" />
+                  <component :is="chest.icon" class="w-10 h-10 sm:w-12 sm:h-12 transition-transform duration-500" :class="chest.iconClass" />
+                  <span class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/70 border border-white/15 text-xs font-semibold tabular-nums" :class="chest.iconClass">×{{ chest.count }}</span>
+                  <Sparkles class="absolute bottom-2 left-2 w-3.5 h-3.5" :class="chest.iconClass" />
                 </div>
                 <div class="p-2.5 sm:p-3 bg-surface/60 border-t border-white/5 flex-1 flex flex-col justify-between">
                   <div>
-                    <span class="text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border" :class="chest.rarityClass">{{ chest.rarity }}</span>
-                    <h4 class="mt-1.5 text-xs sm:text-[10px] font-black text-foreground truncate uppercase tracking-wide">{{ chest.label }}</h4>
+                    <span class="text-xs font-semibold px-1.5 py-0.5 rounded border" :class="chest.rarityClass">{{ chest.rarity }}</span>
+                    <h4 class="mt-1.5 text-xs sm:text-xs font-semibold text-foreground truncate">{{ chest.label }}</h4>
                   </div>
-                  <div class="mt-2 w-full rounded-lg bg-white/5 border border-white/10 py-1.5 text-center text-[10px] font-black uppercase tracking-widest text-foreground/80 group-hover:bg-white/10 transition">
+                  <div class="mt-2 w-full rounded-lg bg-white/5 border border-white/10 py-1.5 text-center text-xs font-semibold text-foreground/80 group-hover:bg-white/10 transition">
                     {{ i18n.t('inv_open_chest') }}
                   </div>
                 </div>
@@ -341,14 +341,14 @@
 
           <div v-else-if="inventory.length === 0" class="py-24 text-center space-y-6">
             <Package class="w-16 h-16 mx-auto text-muted/20" />
-            <h3 class="text-xl font-black   text-muted/40 tracking-tighter">{{ i18n.t('inv_empty_title') }}</h3>
+            <h3 class="text-xl font-bold text-muted/40">{{ i18n.t('inv_empty_title') }}</h3>
           </div>
 
           <div v-else class="space-y-6">
             <div v-for="(items, type) in groupedItems" :key="type" class="space-y-6">
               <!-- Category Separator -->
               <div class="flex items-center gap-4">
-                <span class="text-[10px] font-black text-primary-500 uppercase tracking-[0.4em] whitespace-nowrap">{{ i18n.t('ui_' + type) || type }}</span>
+                <span class="text-xs font-semibold text-primary-500 whitespace-nowrap">{{ i18n.t('ui_' + type) || type }}</span>
                 <div class="h-px flex-1 bg-gradient-to-r from-white/10 to-transparent"></div>
               </div>
 
@@ -356,7 +356,7 @@
               <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
                 <div v-for="item in items" :key="item.id"
                   @mouseenter="markSeen(item)"
-                  class="nexus-item group relative flex flex-col min-h-[154px] sm:min-h-[180px] rounded-[1.25rem] sm:rounded-[1.5rem] border transition-all duration-300"
+                  class="nexus-item group relative flex flex-col min-h-[154px] sm:min-h-[180px] rounded-2xl sm:rounded-2xl border transition duration-300"
                   :class="[
                     getCardClass(item),
                     item.rarity === 'cosmico' ? 'cosmic-card' : ''
@@ -368,19 +368,19 @@
                           @pointerdown="onItemPointerDown($event, item)"
                           @contextmenu.prevent
                           @click="!justDragged && openItemDetails(item)">
-                        <div class="absolute inset-x-0 h-px bg-primary-500/20 top-0 group-hover:top-full transition-all duration-[1.5s] ease-linear pointer-events-none z-10"></div>
+                        <div class="absolute inset-x-0 h-px bg-primary-500/20 top-0 group-hover:top-full transition duration-[1.5s] ease-linear pointer-events-none z-10"></div>
                         
-                        <div class="transform group-hover:scale-110 transition-transform duration-500">
+                        <div class="transform transition-transform duration-500">
                           <ItemIcon v-if="['head', 'weapon', 'armor', 'boots', 'consumable'].includes(item.type)" :name="item.svg_key" :type="item.type" class-name="w-10 h-10 sm:w-12 sm:h-12 text-primary-500" />
-                          <div v-else-if="item.type === 'title'" class="text-[10px] font-black italic uppercase" :class="item.css_value">{{ item.name }}</div>
+                          <div v-else-if="item.type === 'title'" class="text-xs font-semibold" :class="item.css_value">{{ item.name }}</div>
                           <AvatarFrame v-else-if="item.type === 'border'" :src="authStore.user?.avatar_url" :border-css="item.css_value" :size="50" />
                           <div v-else-if="item.type === 'background'" class="w-full h-full absolute inset-0"><BackgroundEffect :background-css="item.css_value" is-preview class="!absolute !inset-0" /></div>
                           <div v-else-if="item.type === 'post_background'" class="h-14 w-14 sm:h-16 sm:w-16"><PostBackgroundPreview :css-class="item.css_value" /></div>
                           <Package v-else class="w-8 h-8 sm:w-10 sm:h-10 text-muted/40" />
                         </div>
 
-                        <div v-if="item.is_new" class="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-primary-500 text-[6px] font-black text-white uppercase tracking-widest animate-pulse border border-white/20 z-10">NEW</div>
-                        <div v-if="isUpgrade(item)" class="absolute top-2 right-2 px-1.5 py-0.5 bg-emerald-500 text-white text-[6px] font-black uppercase tracking-widest rounded shadow-lg animate-pulse z-10">
+                        <div v-if="item.is_new" class="absolute top-2 left-2 px-1.5 py-0.5 rounded-full bg-primary-500 text-xs font-semibold text-white border border-white/20 z-10">NEW</div>
+                        <div v-if="isUpgrade(item)" class="absolute top-2 right-2 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-semibold rounded shadow-lg z-10">
                            {{ i18n.t('shop_upgrade_badge') || 'MEJORA' }}
                         </div>
                      </div>
@@ -389,12 +389,12 @@
                      <div class="p-2.5 sm:p-3 bg-surface/60 border-t border-white/5 flex-1 flex flex-col justify-between">
                         <div>
                           <div class="flex items-center justify-between mb-1.5">
-                             <span class="text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded border" :class="getRarityClass(item.rarity)">{{ getRarityLabel(item.rarity) }}</span>
+                             <span class="text-xs font-semibold px-1.5 py-0.5 rounded border" :class="getRarityClass(item.rarity)">{{ getRarityLabel(item.rarity) }}</span>
                              <Check v-if="isEquipped(item)" class="w-3 h-3 text-blue-500" />
                           </div>
-                          <h4 class="text-xs sm:text-[10px] font-black text-foreground truncate uppercase tracking-wide mb-1">{{ item.name }}</h4>
+                          <h4 class="text-xs sm:text-xs font-semibold text-foreground truncate mb-1">{{ item.name }}</h4>
                           <div v-if="item.stats" class="hidden sm:flex flex-wrap gap-1">
-                             <span v-for="(val, stat) in item.stats" :key="stat" v-show="val > 0 && stat !== 'duration' && stat !== 'multiplier' && stat !== 'damage_multiplier'" class="text-[10px] font-black text-primary-500/80 uppercase">+{{ val }} {{ statLabels[stat] || stat }}</span>
+                             <span v-for="(val, stat) in item.stats" :key="stat" v-show="val > 0 && stat !== 'duration' && stat !== 'multiplier' && stat !== 'damage_multiplier'" class="text-xs font-semibold text-primary-500/80">+{{ val }} {{ statLabels[stat] || stat }}</span>
                           </div>
                         </div>
 
@@ -421,7 +421,7 @@
           <div class="cursor-pointer absolute inset-0 bg-black/90 backdrop-blur-md" @click="showItemModal = false"></div>
           
           <!-- Modal Content -->
-          <div class="relative w-full max-w-none sm:max-w-xl h-[88vh] sm:h-auto bg-[#0a0a0a] border border-white/10 rounded-t-[28px] sm:rounded-[32px] overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col sm:max-h-[90vh]">
+          <div class="relative w-full max-w-none sm:max-w-xl h-[88vh] sm:h-auto bg-[#0a0a0a] border border-white/10 rounded-t-[28px] sm:rounded-2xl overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col sm:max-h-[90vh]">
             
             <!-- Modal Header -->
             <div class="p-6 md:p-8 pb-4 flex items-center justify-between shrink-0 relative z-10">
@@ -430,11 +430,11 @@
                   <Package class="w-5 h-5 text-primary-500" />
                 </div>
                 <div>
-                  <p class="text-xs font-black text-primary-500 uppercase tracking-[0.3em] leading-none mb-1.5">{{ i18n.t('inv_artifact_detail') }}</p>
-                  <h3 class="text-2xl sm:text-3xl font-bold text-white   tracking-tighter leading-none">{{ selectedItem.name }}</h3>
+                  <p class="text-xs font-semibold text-primary-500 leading-none mb-1.5">{{ i18n.t('inv_artifact_detail') }}</p>
+                  <h3 class="text-2xl sm:text-3xl font-bold text-white leading-none">{{ selectedItem.name }}</h3>
                 </div>
               </div>
-              <button @click="showItemModal = false" class="p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 transition-all">
+              <button @click="showItemModal = false" class="p-3 bg-white/5 hover:bg-white/10 rounded-2xl border border-white/10 transition">
                 <X class="w-5 h-5 text-muted" />
               </button>
             </div>
@@ -442,16 +442,16 @@
             <!-- Modal Body (Scrollable) -->
             <div class="p-6 md:p-8 pt-0 space-y-8 flex-1 overflow-y-auto no-scrollbar relative z-10">
               <!-- Visual Preview Area -->
-              <div class="aspect-video bg-black/40 rounded-[22px] border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-inner">
+              <div class="aspect-video bg-black/40 rounded-2xl border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-inner">
                  <!-- Background Glow -->
                  <div class="absolute inset-0 blur-3xl opacity-20 pointer-events-none" :class="getRarityClass(selectedItem.rarity).split(' ')[0].replace('text-', 'bg-')"></div>
                  
-                 <div class="transform group-hover:scale-110 transition-transform duration-1000">
+                 <div class="transform transition-transform duration-1000">
                     <ItemIcon v-if="['head', 'weapon', 'armor', 'boots'].includes(selectedItem.type)" :name="selectedItem.svg_key" :type="selectedItem.type" class-name="w-24 h-24 sm:w-32 sm:h-32 text-primary-500 drop-shadow-2xl" />
-                    <FlaskConical v-else-if="selectedItem.type === 'consumable'" class="w-24 h-24 sm:w-32 sm:h-32 text-primary-500 animate-pulse drop-shadow-2xl" />
-                    <div v-else-if="selectedItem.type === 'title'" class="text-xl sm:text-4xl font-bold   tracking-tighter text-center px-6 leading-tight" :class="selectedItem.css_value">{{ selectedItem.name }}</div>
+                    <FlaskConical v-else-if="selectedItem.type === 'consumable'" class="w-24 h-24 sm:w-32 sm:h-32 text-primary-500 drop-shadow-2xl" />
+                    <div v-else-if="selectedItem.type === 'title'" class="text-xl sm:text-4xl font-bold text-center px-6 leading-tight" :class="selectedItem.css_value">{{ selectedItem.name }}</div>
                     <AvatarFrame v-else-if="selectedItem.type === 'border'" :src="authStore.user?.avatar_url" :border-css="selectedItem.css_value" :size="windowWidth < 640 ? 120 : 180" />
-                    <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'" class="w-40 h-40 sm:w-56 sm:h-56 rounded-[22px] overflow-hidden border border-white/10 relative shadow-2xl">
+                    <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'" class="w-40 h-40 sm:w-56 sm:h-56 rounded-2xl overflow-hidden border border-white/10 relative shadow-2xl">
                        <BackgroundEffect v-if="selectedItem.type === 'background'" :background-css="selectedItem.css_value" is-preview class="!absolute !inset-0 !w-full !h-full" />
                        <PostBackgroundPreview v-else :css-class="selectedItem.css_value" />
                     </div>
@@ -461,20 +461,20 @@
 
               <!-- Info & Stats -->
               <div class="space-y-6">
-                <div v-if="selectedItem.description" class="p-6 bg-white/5 rounded-[22px] border border-white/5">
-                  <p class="text-xs font-black text-muted uppercase tracking-[0.2em] mb-2 opacity-60">{{ i18n.t('inv_artifact_description') }}</p>
+                <div v-if="selectedItem.description" class="p-6 bg-white/5 rounded-2xl border border-white/5">
+                  <p class="text-xs font-semibold text-muted mb-2 opacity-60">{{ i18n.t('inv_artifact_description') }}</p>
                   <p class="text-sm font-bold text-zinc-300 leading-relaxed">{{ selectedItem.description }}</p>
                 </div>
 
                 <div v-if="selectedItem.stats && Object.keys(selectedItem.stats).length > 0" class="space-y-4">
-                   <h4 class="text-xs font-black text-muted uppercase tracking-[0.3em] flex items-center gap-3">
+                   <h4 class="text-xs font-semibold text-muted flex items-center gap-3">
                      {{ i18n.t('shop_combat_analysis') }}
                      <div class="h-px flex-1 bg-white/5"></div>
                    </h4>
                    <div class="grid grid-cols-2 gap-4">
                     <div v-for="(val, key) in selectedItem.stats" v-show="key !== 'duration'" :key="key" class="p-4 bg-white/5 rounded-2xl border border-white/5 flex flex-col gap-1">
-                      <p class="text-[10px] font-black text-primary-500/60 uppercase tracking-widest">{{ statLabels[key] || key.replace('_', ' ') }}</p>
-                      <p class="text-xl font-black text-white italic tabular-nums">
+                      <p class="text-xs font-semibold text-primary-500/60">{{ statLabels[key] || key.replace('_', ' ') }}</p>
+                      <p class="text-xl font-bold text-white tabular-nums">
                         {{ (key === 'multiplier' || key === 'damage_multiplier') ? 'x' : '+' }}{{ val }}{{ key.includes('percent') || key.includes('chance') ? '%' : '' }}
                       </p>
                     </div>
@@ -482,23 +482,23 @@
                 </div>
 
                 <!-- Duration (consumables only) -->
-                <div v-if="selectedItem.type === 'consumable'" class="flex items-center justify-between p-6 bg-white/5 rounded-[22px] border border-white/5">
+                <div v-if="selectedItem.type === 'consumable'" class="flex items-center justify-between p-6 bg-white/5 rounded-2xl border border-white/5">
                   <div class="flex items-center gap-3">
                     <Timer class="w-4 h-4 text-muted" />
-                    <span class="text-[10px] font-black text-muted uppercase tracking-widest">{{ i18n.t('inv_duration') }}</span>
+                    <span class="text-xs font-semibold text-muted">{{ i18n.t('inv_duration') }}</span>
                   </div>
-                  <span class="px-4 py-1.5 rounded-xl border border-primary-500/30 bg-primary-500/10 text-primary-400 text-[10px] font-black uppercase tracking-widest shadow-lg">
+                  <span class="px-4 py-1.5 rounded-xl border border-primary-500/30 bg-primary-500/10 text-primary-400 text-xs font-semibold shadow-lg">
                     {{ formatDuration(selectedItem.stats?.duration || 3600) }}
                   </span>
                 </div>
 
                 <!-- Rarity Section -->
-                <div class="flex items-center justify-between p-6 bg-white/5 rounded-[22px] border border-white/5">
+                <div class="flex items-center justify-between p-6 bg-white/5 rounded-2xl border border-white/5">
                   <div class="flex items-center gap-3">
                     <Sparkles class="w-4 h-4 text-muted" />
-                    <span class="text-[10px] font-black text-muted uppercase tracking-widest">{{ i18n.t('inv_artifact_rarity') }}</span>
+                    <span class="text-xs font-semibold text-muted">{{ i18n.t('inv_artifact_rarity') }}</span>
                   </div>
-                  <span class="px-4 py-1.5 rounded-xl border text-[10px] font-black uppercase tracking-widest shadow-lg" :class="getRarityClass(selectedItem.rarity)">
+                  <span class="px-4 py-1.5 rounded-xl border text-xs font-semibold shadow-lg" :class="getRarityClass(selectedItem.rarity)">
                     {{ getRarityLabel(selectedItem.rarity) }}
                   </span>
                 </div>
@@ -512,15 +512,15 @@
                 <button v-if="selectedItem.type === 'consumable' || selectedItem.type === 'custom'"
                   @click="handleActivate(selectedItem); showItemModal = false"
                   :disabled="isPotionTypeActive(selectedItem)"
-                  class="flex-1 py-5 rounded-[22px] bg-primary-500 text-white font-black text-sm uppercase tracking-[0.2em] transition-all shadow-2xl shadow-primary-500/20 active:scale-95 disabled:opacity-40 disabled:grayscale">
+                  class="flex-1 py-5 rounded-2xl bg-primary-500 text-white font-semibold text-sm transition active:scale-95 disabled:opacity-40 disabled:grayscale">
                   {{ getPrimaryActionLabel(selectedItem) }} (x{{ selectedItem.quantity || 1 }})
                 </button>
 
                 <!-- For Combat Gear ONLY (not consumable, not bundle, not customization items) -->
                 <button v-else-if="selectedItem.type !== 'bundle' && !['title', 'border', 'background', 'post_background', 'avatar'].includes(selectedItem.type)" 
                   @click="toggleEquip(selectedItem); showItemModal = false"
-                  class="flex-1 py-5 rounded-[22px] font-black text-sm uppercase tracking-[0.2em] transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-3"
-                  :class="isEquipped(selectedItem) ? 'bg-white/5 text-muted border border-white/10' : 'bg-blue-600 text-white hover:bg-blue-500 shadow-blue-600/30'">
+                  class="flex-1 py-5 rounded-2xl font-semibold text-sm transition shadow-2xl active:scale-95 flex items-center justify-center gap-3"
+                  :class="isEquipped(selectedItem) ? 'bg-white/5 text-muted border border-white/10' : 'bg-blue-600 text-white hover:bg-blue-500'">
                   {{ isEquipped(selectedItem) ? i18n.t('inv_unlink_artifact') : i18n.t('inv_link_artifact') }}
                   <component :is="isEquipped(selectedItem) ? X : Check" class="w-4 h-4" />
                 </button>
@@ -528,13 +528,13 @@
                 <!-- Customization Items (title, border, background, avatar) -->
                 <button v-else-if="['title', 'border', 'background', 'post_background', 'avatar'].includes(selectedItem.type)"
                   @click="toggleEquip(selectedItem); showItemModal = false"
-                  class="flex-1 py-5 rounded-[22px] font-black text-sm uppercase tracking-[0.2em] transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-3"
-                  :class="isEquipped(selectedItem) ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'bg-purple-600 text-white hover:bg-purple-500 shadow-purple-600/30'">
+                  class="flex-1 py-5 rounded-2xl font-semibold text-sm transition shadow-2xl active:scale-95 flex items-center justify-center gap-3"
+                  :class="isEquipped(selectedItem) ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40' : 'bg-purple-600 text-white hover:bg-purple-500'">
                   {{ isEquipped(selectedItem) ? i18n.t('inv_unlink_artifact') : i18n.t('inv_link_artifact') }}
                   <component :is="isEquipped(selectedItem) ? X : Check" class="w-4 h-4" />
                 </button>
 
-                <button @click="showItemModal = false" class="px-10 py-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-[22px] text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all active:scale-95">
+                <button @click="showItemModal = false" class="px-10 py-5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl text-xs font-semibold text-zinc-400 transition active:scale-95">
                   {{ i18n.t('inv_close') }}
                 </button>
               </div>
@@ -549,17 +549,17 @@
       <Transition name="modal-fade">
         <div v-if="dragState.active"
              class="fixed top-0 inset-x-0 z-[1900] px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 bg-background/95 backdrop-blur-xl border-b border-primary-500/20 shadow-2xl shadow-black/50">
-          <p class="text-center text-xs font-black uppercase tracking-[0.35em] text-primary-400 mb-2 animate-pulse">{{ i18n.t('inv_drag_hint') }}</p>
+          <p class="text-center text-xs font-semibold text-primary-400 mb-2">{{ i18n.t('inv_drag_hint') }}</p>
           <div class="flex gap-2 justify-center max-w-md mx-auto">
             <div v-for="slot in equippedSummaryItems" :key="'drop-' + slot.type"
                  :data-slot-type="slot.type"
-                 class="flex-1 min-w-0 max-w-[88px] aspect-square rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 transition-all duration-150"
+                 class="flex-1 min-w-0 max-w-[88px] aspect-square rounded-xl border-2 flex flex-col items-center justify-center gap-0.5 transition duration-150"
                  :class="dragState.item?.type === slot.type
-                   ? (dragState.hoverType === slot.type ? 'border-primary-400 bg-primary-500/30 scale-110 ring-2 ring-primary-400 shadow-lg shadow-primary-500/40' : 'border-primary-500 bg-primary-500/15 animate-pulse')
+                   ? (dragState.hoverType === slot.type ? 'border-primary-400 bg-primary-500/30 scale-110 ring-2 ring-primary-400' : 'border-primary-500 bg-primary-500/15')
                    : 'border-white/10 bg-white/[0.03] opacity-40'">
               <ItemIcon v-if="slot.item && COMBAT_SLOT_TYPES.includes(slot.item.type)" :name="slot.item.svg_key" :type="slot.item.type" class-name="w-6 h-6 text-primary-400" />
               <component v-else :is="slot.icon" class="w-5 h-5" :class="dragState.item?.type === slot.type ? 'text-primary-400' : 'text-muted/40'" />
-              <span class="text-[7px] font-black uppercase tracking-widest truncate w-full text-center px-0.5" :class="dragState.item?.type === slot.type ? 'text-foreground' : 'text-muted/40'">{{ slot.label }}</span>
+              <span class="text-xs font-semibold truncate w-full text-center px-0.5" :class="dragState.item?.type === slot.type ? 'text-foreground' : 'text-muted/40'">{{ slot.label }}</span>
             </div>
           </div>
         </div>
@@ -569,7 +569,7 @@
     <!-- Drag Ghost (Clash-Royale style) -->
     <Teleport to="body">
       <div v-if="dragState.active && dragState.item"
-           class="fixed z-[2000] pointer-events-none -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-2xl border-2 border-primary-500 bg-surface/90 backdrop-blur-xl shadow-2xl shadow-primary-500/40 flex items-center justify-center rotate-3 scale-110"
+           class="fixed z-[2000] pointer-events-none -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-2xl border-2 border-primary-500 bg-surface/90 backdrop-blur-xl flex items-center justify-center rotate-3 scale-110"
            :style="{ left: dragState.x + 'px', top: dragState.y + 'px' }">
         <ItemIcon v-if="COMBAT_SLOT_TYPES.includes(dragState.item.type)" :name="dragState.item.svg_key" :type="dragState.item.type" class-name="w-12 h-12 text-primary-400" />
         <Package v-else class="w-10 h-10 text-purple-400" />
@@ -771,13 +771,13 @@ const chestCards = computed(() => {
 });
 
 const rarities = [
-  { id: 'all', label: 'rarity_all', activeClass: 'bg-primary-500 text-white border-primary-500 shadow-lg shadow-primary-500/20' },
+  { id: 'all', label: 'rarity_all', activeClass: 'bg-primary-500 text-white border-primary-500' },
   { id: 'common', label: 'rarity_common', activeClass: 'bg-zinc-800 text-white border-zinc-700' },
-  { id: 'rare', label: 'rarity_rare', activeClass: 'bg-blue-600 text-white border-blue-500 shadow-lg shadow-blue-500/20' },
-  { id: 'especial', label: 'rarity_special', activeClass: 'bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-500/20' },
-  { id: 'legendary', label: 'rarity_legendary', activeClass: 'bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-500/20' },
+  { id: 'rare', label: 'rarity_rare', activeClass: 'bg-blue-600 text-white border-blue-500' },
+  { id: 'especial', label: 'rarity_special', activeClass: 'bg-purple-600 text-white border-purple-500' },
+  { id: 'legendary', label: 'rarity_legendary', activeClass: 'bg-orange-600 text-white border-orange-500' },
   { id: 'calistenico', label: 'rarity_calisthenic', activeClass: 'bg-[#ccff00] text-black border-[#ccff00] shadow-lg shadow-[#ccff00]/20' },
-  { id: 'cosmico', label: 'rarity_cosmico', activeClass: 'bg-blue-500 text-white border-blue-400 shadow-lg shadow-blue-500/30' }
+  { id: 'cosmico', label: 'rarity_cosmico', activeClass: 'bg-blue-500 text-white border-blue-400' }
 ];
 
 const selectedStat = ref(null);
@@ -1354,7 +1354,6 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.font-tight { font-family: 'Inter Tight', sans-serif; }
 .animate-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
 
 @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }

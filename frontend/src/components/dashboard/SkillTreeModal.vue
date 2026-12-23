@@ -7,7 +7,7 @@
         @click.self="store.closeModal()"
       >
        <!-- Bounded dialog: full-screen on mobile, centered card on desktop -->
-       <div class="st-modal relative flex flex-col w-full h-full sm:h-[86vh] sm:max-h-[880px] sm:max-w-3xl bg-card sm:rounded-3xl sm:border sm:border-border/60 overflow-hidden shadow-2xl">
+       <div class="st-modal relative flex flex-col w-full h-full sm:h-[86vh] sm:max-h-[880px] sm:max-w-3xl bg-card sm:rounded-2xl sm:border sm:border-border/60 overflow-hidden shadow-2xl">
         <!-- Header -->
         <header class="shrink-0 flex items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+12px)] sm:pt-4 pb-3 border-b border-border/40">
           <div class="flex items-center gap-2 min-w-0">
@@ -83,9 +83,9 @@
                         <Check class="h-3 w-3" aria-hidden="true" />
                       </span>
                       <!-- upgradeable -->
-                      <span v-else-if="perk.unlocked && store.skillPoints > 0" class="absolute -top-1.5 -right-1.5 grid place-items-center h-5 w-5 rounded-full text-background animate-pulse" :style="{ background: b.color }">+</span>
+                      <span v-else-if="perk.unlocked && store.skillPoints > 0" class="absolute -top-1.5 -right-1.5 grid place-items-center h-5 w-5 rounded-full text-background" :style="{ background: b.color }">+</span>
                     </div>
-                    <span class="text-[11px] font-semibold leading-tight text-center" :class="perk.unlocked ? 'text-foreground' : 'text-muted/60'">{{ i18n.t(perk.nameKey) }}</span>
+                    <span class="text-xs font-semibold leading-tight text-center" :class="perk.unlocked ? 'text-foreground' : 'text-muted/60'">{{ i18n.t(perk.nameKey) }}</span>
                     <div class="flex items-center gap-0.5">
                       <span v-for="r in perk.maxRank" :key="r" class="h-1 w-2 rounded-full" :style="{ background: r <= perk.rank ? b.color : 'hsl(var(--foreground) / 0.15)' }"></span>
                     </div>
@@ -98,7 +98,7 @@
 
         <!-- Detail sheet -->
         <Transition name="st-slide">
-          <div v-if="selected" class="absolute inset-x-0 bottom-0 z-10 rounded-t-3xl border-t border-border/60 bg-card/95 backdrop-blur p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+          <div v-if="selected" class="absolute inset-x-0 bottom-0 z-10 rounded-t-2xl border-t border-border/60 bg-card/95 backdrop-blur p-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <h3 class="text-base font-bold text-foreground">{{ i18n.t(selected.nameKey) }}</h3>

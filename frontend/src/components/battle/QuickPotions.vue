@@ -4,10 +4,10 @@
     <div class="mb-1.5 flex items-center justify-between px-1">
       <div class="flex items-center gap-1.5">
         <Zap class="h-4 w-4 text-orange-400" />
-        <h3 class="text-[11px] font-black uppercase tracking-[0.2em] text-white/80">{{ i18n.t('battle_quick_access') }}</h3>
+        <h3 class="text-xs font-semibold text-white/80">{{ i18n.t('battle_quick_access') }}</h3>
       </div>
       <router-link :to="{ name: 'inventory', params: { lang: i18n.locale } }"
-        class="text-[11px] font-semibold text-primary-400 transition-colors hover:text-primary-300">
+        class="text-xs font-semibold text-primary-400 transition-colors hover:text-primary-300">
         {{ i18n.t('battle_view_inventory') }}
       </router-link>
     </div>
@@ -15,7 +15,7 @@
     <!-- Cards (potions + empty shop slots to fill the row of 4) -->
     <div class="grid grid-cols-4 gap-2">
       <button v-for="p in potions" :key="p.id || p.item_id" @click="open(p)"
-        class="relative flex flex-col items-center gap-0.5 rounded-2xl border border-white/10 bg-black/30 px-1.5 py-2 backdrop-blur-sm transition-all active:scale-95"
+        class="relative flex flex-col items-center gap-0.5 rounded-2xl border border-white/10 bg-black/30 px-1.5 py-2 backdrop-blur-sm transition active:scale-95"
         :class="isPotionTypeActive(p) ? 'opacity-60' : 'hover:border-orange-400/40'">
         <!-- NEW dot -->
         <span v-if="p.is_new" class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-black/40"></span>
@@ -24,15 +24,15 @@
           <FlaskConical class="h-4 w-4" :class="accentClasses(p).icon" />
         </span>
         <span class="w-full truncate text-center text-xs font-bold leading-tight text-white/80">{{ shortName(p.name) }}</span>
-        <span class="text-xs font-black text-orange-300">{{ effectLabel(p) }}<span v-if="durationLabel(p)" class="font-semibold text-white/40"> · {{ durationLabel(p) }}</span></span>
+        <span class="text-xs font-semibold text-orange-300">{{ effectLabel(p) }}<span v-if="durationLabel(p)" class="font-semibold text-white/40"> · {{ durationLabel(p) }}</span></span>
       </button>
 
       <!-- Empty slots → shop, so the row never looks lopsided -->
       <router-link v-for="n in emptySlots" :key="'empty-' + n"
         :to="{ name: 'shop', params: { lang: i18n.locale } }"
-        class="flex flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-1.5 py-2 text-white/25 transition-all hover:border-orange-400/30 hover:text-orange-300/60">
+        class="flex flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] px-1.5 py-2 text-white/25 transition hover:border-orange-400/30 hover:text-orange-300/60">
         <Plus class="h-4 w-4" />
-        <span class="text-xs font-bold uppercase tracking-wide">{{ i18n.t('battle_get_potion') }}</span>
+        <span class="text-xs font-bold">{{ i18n.t('battle_get_potion') }}</span>
       </router-link>
     </div>
 

@@ -8,7 +8,7 @@
         <template v-for="activity in feedItems" :key="getFeedItemKey(activity)">
           <article
             v-if="activity.post_type === 'personal_insight'"
-            class="personal-insight-card overflow-hidden rounded-2xl border p-4 shadow-2xl shadow-primary-500/5"
+            class="personal-insight-card overflow-hidden rounded-2xl border p-4"
             :class="personalInsightToneClass"
           >
             <div class="flex items-start gap-3">
@@ -17,15 +17,15 @@
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-primary-500">
+                  <div class="flex items-center gap-1.5 text-xs font-semibold text-primary-500">
                     <Lock class="h-3 w-3" />
                     <span>{{ i18n.locale === 'es' ? 'Solo para ti' : 'Only for you' }}</span>
                   </div>
-                  <div class="shrink-0 rounded-full border border-primary-500/25 bg-primary-500/10 px-2.5 py-1 text-[10px] font-black uppercase text-primary-500">
+                  <div class="shrink-0 rounded-full border border-primary-500/25 bg-primary-500/10 px-2.5 py-1 text-xs font-semibold text-primary-500">
                     {{ personalInsightStatusLabel }}
                   </div>
                 </div>
-                <h3 class="mt-1 text-base font-black leading-tight text-foreground">
+                <h3 class="mt-1 text-base font-semibold leading-tight text-foreground">
                   {{ personalInsightTitle }}
                 </h3>
                 <p class="mt-2 text-sm font-bold leading-relaxed text-foreground/85">
@@ -61,7 +61,7 @@
               </p>
 
               <div class="rounded-xl border border-white/10 bg-black/10 px-3 py-2.5">
-                <p class="text-xs font-black leading-relaxed text-foreground">
+                <p class="text-xs font-semibold leading-relaxed text-foreground">
                   {{ personalInsightCoachLine }}
                 </p>
               </div>
@@ -73,9 +73,9 @@
                   class="personal-metric rounded-xl border px-3 py-2"
                   :class="metric.class"
                 >
-                  <p class="text-[10px] font-black uppercase text-muted/60">{{ metric.label }}</p>
-                  <p class="mt-1 text-lg font-black tabular-nums text-foreground">{{ metric.value }}</p>
-                  <p class="mt-0.5 truncate text-[10px] font-bold text-muted/55">{{ metric.sub }}</p>
+                  <p class="text-xs font-semibold text-muted/60">{{ metric.label }}</p>
+                  <p class="mt-1 text-lg font-semibold tabular-nums text-foreground">{{ metric.value }}</p>
+                  <p class="mt-0.5 truncate text-xs font-bold text-muted/55">{{ metric.sub }}</p>
                 </div>
               </div>
 
@@ -134,7 +134,7 @@
       </div>
 
       <!-- Empty State -->
-      <div v-if="!loading && !failed && feedItems.length === 0" class="py-24 px-6 text-center bg-surface/5 rounded-3xl border border-dashed border-border/20">
+      <div v-if="!loading && !failed && feedItems.length === 0" class="py-24 px-6 text-center bg-surface/5 rounded-2xl border border-dashed border-border/20">
           <ZapOff class="w-12 h-12 text-muted/20 mx-auto mb-5" />
           <h3 class="text-xl font-semibold text-foreground tracking-tight mb-2">{{ i18n.t('x_feed_empty') }}</h3>
           <p class="text-sm text-muted max-w-xs mx-auto font-medium opacity-70">{{ i18n.t('x_feed_empty_hint') }}</p>

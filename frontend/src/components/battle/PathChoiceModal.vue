@@ -2,26 +2,26 @@
   <transition name="fade">
     <div v-if="open" class="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       @click.self="close">
-      <div class="w-full max-w-lg overflow-hidden rounded-t-3xl border border-white/10 bg-[#0b0705] shadow-2xl sm:rounded-3xl">
+      <div class="w-full max-w-lg overflow-hidden rounded-t-2xl border border-white/10 bg-[#0b0705] shadow-2xl sm:rounded-2xl">
         <div class="border-b border-white/5 px-4 py-3 text-center">
-          <h3 class="text-lg font-black uppercase tracking-wide text-white">{{ i18n.t('path_choice_title') }}</h3>
+          <h3 class="text-lg font-semibold text-white">{{ i18n.t('path_choice_title') }}</h3>
           <p class="mt-0.5 text-[12px] text-white/50">{{ i18n.t('path_choice_warning') }}</p>
         </div>
 
         <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
           <!-- Light -->
           <button type="button" :disabled="busy" @click="choose('light')"
-            class="group rounded-2xl border border-cyan-400/25 bg-gradient-to-b from-cyan-900/30 to-black/30 p-4 text-left transition-all active:scale-[0.98] hover:border-cyan-300/50 disabled:opacity-50">
+            class="group rounded-2xl border border-cyan-400/25 bg-gradient-to-b from-cyan-900/30 to-black/30 p-4 text-left transition active:scale-[0.98] hover:border-cyan-300/50 disabled:opacity-50">
             <div class="mb-1 text-3xl">🕊️</div>
-            <p class="text-base font-black text-cyan-200">{{ i18n.t('campaign_path_light') }}</p>
+            <p class="text-base font-semibold text-cyan-200">{{ i18n.t('campaign_path_light') }}</p>
             <p class="mt-1 text-[12px] leading-snug text-white/55">{{ i18n.t('path_light_desc') }}</p>
           </button>
 
           <!-- Dark -->
           <button type="button" :disabled="busy" @click="choose('dark')"
-            class="group rounded-2xl border border-rose-500/25 bg-gradient-to-b from-rose-950/40 to-black/30 p-4 text-left transition-all active:scale-[0.98] hover:border-rose-400/50 disabled:opacity-50">
+            class="group rounded-2xl border border-rose-500/25 bg-gradient-to-b from-rose-950/40 to-black/30 p-4 text-left transition active:scale-[0.98] hover:border-rose-400/50 disabled:opacity-50">
             <div class="mb-1 text-3xl">😈</div>
-            <p class="text-base font-black text-rose-300">{{ i18n.t('campaign_path_dark') }}</p>
+            <p class="text-base font-semibold text-rose-300">{{ i18n.t('campaign_path_dark') }}</p>
             <p class="mt-1 text-[12px] leading-snug text-white/55">{{ i18n.t('path_dark_desc') }}</p>
           </button>
         </div>

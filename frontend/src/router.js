@@ -82,31 +82,31 @@ export const routes = [
         path: 'batalla',
         component: BattleView,
         name: 'battle',
-        meta: { requiresAuth: true, titleKey: 'nav_train', immersive: true }
+        meta: { requiresAuth: true, titleKey: 'nav_train' }
       },
       {
         path: 'campana',
         component: CampaignMapView,
         name: 'campaign-map',
-        meta: { requiresAuth: true, titleKey: 'campaign_title', immersive: true }
+        meta: { requiresAuth: true, titleKey: 'campaign_title' }
       },
       {
         path: 'campana/batalla',
         component: NodeBattleView,
         name: 'campaign-battle',
-        meta: { requiresAuth: true, titleKey: 'campaign_title', immersive: true }
+        meta: { requiresAuth: true, titleKey: 'campaign_title' }
       },
       {
         path: 'campana/bestiario',
         component: BestiaryView,
         name: 'campaign-bestiary',
-        meta: { requiresAuth: true, titleKey: 'bestiary_title', immersive: true }
+        meta: { requiresAuth: true, titleKey: 'bestiary_title' }
       },
       {
         path: 'logros',
         component: AchievementsView,
         name: 'achievements',
-        meta: { requiresAuth: true, titleKey: 'ach_title', immersive: true }
+        meta: { requiresAuth: true, titleKey: 'ach_title' }
       },
       { 
         path: 'social', 

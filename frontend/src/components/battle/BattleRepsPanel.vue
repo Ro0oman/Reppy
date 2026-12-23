@@ -22,7 +22,7 @@
     </div>
     <div class="grid grid-cols-4 gap-1">
       <button v-for="ex in exercises" :key="ex.id" @click="exerciseType = ex.id"
-        class="os-ex-tab flex flex-col items-center gap-0.5 py-1.5 px-1 transition-all active:scale-95"
+        class="os-ex-tab flex flex-col items-center gap-0.5 py-1.5 px-1 transition active:scale-95"
         :class="exerciseType === ex.id ? 'os-ex-tab--active' : ''">
         <span v-if="typeof ex.icon === 'string'" class="text-base leading-none">{{ ex.icon }}</span>
         <component v-else :is="ex.icon" class="h-4 w-4" />
@@ -31,7 +31,7 @@
 
       <!-- Fill the last row so it never looks ragged; tapping edits favorites -->
       <button v-for="n in emptyExerciseSlots" :key="'ex-empty-' + n" @click="showFavorites = true"
-        class="os-ex-tab os-ex-tab--empty flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 transition-all active:scale-95">
+        class="os-ex-tab os-ex-tab--empty flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 transition active:scale-95">
         <Plus class="h-4 w-4" />
       </button>
     </div>
@@ -67,7 +67,7 @@
     <!-- Quick add -->
     <div class="mt-2 grid grid-cols-4 gap-2">
       <button v-for="q in quickAdd" :key="q" @click="add(q)"
-        class="os-quick os-num h-11 transition-all active:scale-95">
+        class="os-quick os-num h-11 transition active:scale-95">
         +{{ q }}
       </button>
     </div>

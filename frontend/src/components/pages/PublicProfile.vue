@@ -1,16 +1,16 @@
 <template>
-  <div class="min-h-screen bg-deep-abyss text-industrial">
+  <div class="min-h-screen bg-deep-abyss">
 
     <!-- Loading -->
     <div v-if="loading" class="flex flex-col items-center justify-center min-h-screen gap-4">
       <div class="w-10 h-10 rounded-full border-2 border-primary-500/30 border-t-primary-500 animate-spin" />
-      <p class="text-xs text-muted uppercase tracking-widest">{{ locale === 'es' ? 'Cargando atleta…' : 'Loading athlete…' }}</p>
+      <p class="text-xs text-muted">{{ locale === 'es' ? 'Cargando atleta…' : 'Loading athlete…' }}</p>
     </div>
 
     <!-- Not found -->
     <div v-else-if="notFound" class="flex flex-col items-center justify-center min-h-screen gap-6 px-6 text-center">
       <p class="text-6xl">⚔️</p>
-      <h1 class="text-2xl font-black text-foreground">{{ locale === 'es' ? 'Atleta no encontrado' : 'Athlete not found' }}</h1>
+      <h1 class="text-2xl font-bold text-foreground">{{ locale === 'es' ? 'Atleta no encontrado' : 'Athlete not found' }}</h1>
       <p class="text-sm text-muted max-w-sm">{{ locale === 'es' ? 'Este perfil es privado o no existe.' : 'This profile is private or does not exist.' }}</p>
       <router-link :to="`/${locale}`" class="btn-reppy text-sm px-6 py-3">
         {{ locale === 'es' ? 'Ir a Reppy' : 'Go to Reppy' }}
@@ -29,38 +29,38 @@
             :alt="profile.user.name"
             class="w-24 h-24 rounded-2xl object-cover border-2 border-primary-500/30"
           />
-          <div v-else class="w-24 h-24 rounded-2xl bg-primary-500/10 border border-primary-500/20 grid place-items-center text-4xl font-black text-primary-500">
+          <div v-else class="w-24 h-24 rounded-2xl bg-primary-500/10 border border-primary-500/20 grid place-items-center text-4xl font-bold text-primary-500">
             {{ (profile.user.name || '?')[0].toUpperCase() }}
           </div>
-          <div class="absolute -bottom-2 -right-2 bg-surface border border-border rounded-xl px-2 py-1 text-[10px] font-black text-primary-400">
+          <div class="absolute -bottom-2 -right-2 bg-surface border border-border rounded-xl px-2 py-1 text-xs font-semibold text-primary-400">
             {{ i18n.t('comp_level_short') }} {{ profile.user.current_level }}
           </div>
         </div>
 
         <div class="flex-1 min-w-0 text-center sm:text-left space-y-1">
-          <p v-if="profile.user.title_name || profile.user.title_dynamic" class="text-[10px] font-black tracking-widest uppercase text-primary-500/70">
+          <p v-if="profile.user.title_name || profile.user.title_dynamic" class="text-xs font-semibold text-primary-500/70">
             {{ profile.user.title_name || i18n.t('title_dynamic_' + profile.user.title_dynamic) }}
           </p>
-          <h1 class="text-3xl font-black text-foreground tracking-tight">{{ profile.user.name }}</h1>
+          <h1 class="text-3xl font-bold text-foreground tracking-tight">{{ profile.user.name }}</h1>
           <p class="text-xs text-muted/80">@{{ username }}</p>
 
           <!-- Quick stats -->
           <div class="flex flex-wrap justify-center sm:justify-start gap-4 pt-3">
             <div class="text-center">
-              <p class="text-2xl font-black tabular-nums text-foreground">{{ profile.stats.totalReps.toLocaleString() }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted/70">{{ locale === 'es' ? 'Reps' : 'Reps' }}</p>
+              <p class="text-2xl font-bold tabular-nums text-foreground">{{ profile.stats.totalReps.toLocaleString() }}</p>
+              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Reps' : 'Reps' }}</p>
             </div>
             <div class="text-center">
-              <p class="text-2xl font-black tabular-nums text-foreground">{{ profile.stats.streak }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted/70">{{ locale === 'es' ? 'Racha' : 'Streak' }}</p>
+              <p class="text-2xl font-bold tabular-nums text-foreground">{{ profile.stats.streak }}</p>
+              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Racha' : 'Streak' }}</p>
             </div>
             <div class="text-center">
-              <p class="text-2xl font-black tabular-nums text-foreground">{{ profile.user.current_level }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted/70">{{ locale === 'es' ? 'Nivel' : 'Level' }}</p>
+              <p class="text-2xl font-bold tabular-nums text-foreground">{{ profile.user.current_level }}</p>
+              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Nivel' : 'Level' }}</p>
             </div>
             <div v-if="globalRank" class="text-center">
-              <p class="text-2xl font-black tabular-nums text-amber-400">#{{ globalRank }}</p>
-              <p class="text-xs font-bold uppercase tracking-widest text-muted/70">{{ locale === 'es' ? 'Ranking' : 'Rank' }}</p>
+              <p class="text-2xl font-bold tabular-nums text-amber-400">#{{ globalRank }}</p>
+              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Ranking' : 'Rank' }}</p>
             </div>
           </div>
         </div>
@@ -68,14 +68,14 @@
 
       <!-- RPG Attributes -->
       <section class="rounded-2xl border border-border/40 bg-surface/10 p-5 space-y-3">
-        <h2 class="text-xs font-black tracking-widest uppercase text-muted/70">
+        <h2 class="text-xs font-semibold text-muted/70">
           {{ locale === 'es' ? 'Atributos RPG' : 'RPG Attributes' }}
         </h2>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div v-for="attr in attributes" :key="attr.key" class="rounded-xl border border-border/30 bg-black/20 px-3 py-2.5 text-center">
             <p class="text-base">{{ attr.icon }}</p>
-            <p class="text-[10px] font-black tracking-widest uppercase text-muted/70 mt-0.5">{{ attr.key }}</p>
-            <p class="text-lg font-black text-foreground tabular-nums">{{ attr.level }}</p>
+            <p class="text-xs font-semibold text-muted/70 mt-0.5">{{ attr.key }}</p>
+            <p class="text-lg font-semibold text-foreground tabular-nums">{{ attr.level }}</p>
           </div>
         </div>
       </section>
@@ -83,17 +83,17 @@
       <!-- Star exercise + gear -->
       <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="rounded-2xl border border-amber-500/20 bg-amber-500/[0.05] p-4 space-y-2">
-          <p class="text-xs font-black tracking-widest uppercase text-amber-400/60">
+          <p class="text-xs font-semibold text-amber-400/60">
             {{ locale === 'es' ? 'Ejercicio favorito' : 'Favourite exercise' }}
           </p>
-          <p class="text-xl font-black text-amber-300">{{ nameOf(profile.stats.favExercise) }}</p>
+          <p class="text-xl font-bold text-amber-300">{{ nameOf(profile.stats.favExercise) }}</p>
         </div>
         <div v-if="profile.user.weapon_name" class="rounded-2xl border border-border/30 bg-surface/10 p-4 space-y-2">
-          <p class="text-xs font-black tracking-widest uppercase text-muted/70">
+          <p class="text-xs font-semibold text-muted/70">
             {{ locale === 'es' ? 'Arma equipada' : 'Equipped weapon' }}
           </p>
           <p class="text-sm font-bold text-foreground">🗡️ {{ profile.user.weapon_name }}</p>
-          <p class="text-[10px]" :style="{ color: rarityColor(profile.user.weapon_rarity) }">
+          <p class="text-xs" :style="{ color: rarityColor(profile.user.weapon_rarity) }">
             {{ rarityLabel(profile.user.weapon_rarity) }}
           </p>
         </div>
@@ -101,7 +101,7 @@
 
       <!-- Heatmap -->
       <section class="space-y-3">
-        <h2 class="text-xs font-black tracking-widest uppercase text-muted/70">
+        <h2 class="text-xs font-semibold text-muted/70">
           {{ locale === 'es' ? 'Historial de entrenamiento' : 'Training history' }}
         </h2>
         <Heatmap :data="profile.heatmap" class="w-full" />
@@ -109,7 +109,7 @@
 
       <!-- Exercise breakdown -->
       <section v-if="profile.stats.breakdown?.length" class="rounded-2xl border border-border/40 bg-surface/10 p-5 space-y-3">
-        <h2 class="text-xs font-black tracking-widest uppercase text-muted/70">
+        <h2 class="text-xs font-semibold text-muted/70">
           {{ locale === 'es' ? 'Desglose por ejercicio' : 'Exercise breakdown' }}
         </h2>
         <div class="space-y-2">
@@ -125,7 +125,7 @@
                 :style="{ width: `${Math.min(100, (ex.count / maxBreakdownCount) * 100)}%` }"
               />
             </div>
-            <p class="text-xs font-black tabular-nums text-muted/80 w-16 text-right shrink-0">
+            <p class="text-xs font-semibold tabular-nums text-muted/80 w-16 text-right shrink-0">
               {{ ex.count.toLocaleString() }}
             </p>
           </div>
@@ -137,10 +137,10 @@
         v-if="!isAuthenticated"
         class="rounded-2xl border border-primary-500/30 bg-primary-500/[0.07] p-8 text-center space-y-4"
       >
-        <p class="text-xs font-black tracking-widest uppercase text-primary-400/70">
+        <p class="text-xs font-semibold text-primary-400/70">
           {{ locale === 'es' ? 'Únete a Reppy' : 'Join Reppy' }}
         </p>
-        <h2 class="text-2xl font-black text-foreground">
+        <h2 class="text-2xl font-bold text-foreground">
           {{ locale === 'es'
             ? `¿Puedes superar a ${profile.user.name}?`
             : `Can you beat ${profile.user.name}?` }}
@@ -157,7 +157,7 @@
 
       <!-- Footer -->
       <footer class="pt-4 border-t border-border/20 text-center">
-        <router-link :to="`/${locale}`" class="text-xs font-black text-primary-500 hover:text-white transition-colors uppercase tracking-widest">
+        <router-link :to="`/${locale}`" class="text-xs font-semibold text-primary-500 hover:text-white transition-colors">
           ← Reppy
         </router-link>
       </footer>

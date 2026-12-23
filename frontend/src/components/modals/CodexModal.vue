@@ -5,44 +5,44 @@
          @click.self="emit('close')">
       
       <!-- Main Container -->
-      <div class="w-full max-w-5xl bg-surface/30 border border-white/10 sm:rounded-[2.5rem] shadow-[0_0_100px_rgba(0,0,0,0.8)] relative overflow-hidden flex flex-col md:flex-row h-full md:h-[650px] animate-in zoom-in-95 duration-500 select-none">
+      <div class="w-full max-w-5xl bg-surface/30 border border-white/10 sm:rounded-2xl relative overflow-hidden flex flex-col md:flex-row h-full md:h-[650px] animate-in zoom-in-95 duration-500 select-none">
         
         <!-- Ambient Background Glow -->
         <div class="absolute inset-0 pointer-events-none transition-colors duration-1000 opacity-20" :class="activeDesc.bgAccent"></div>
 
         <!-- Universal Close Button (Floating Top-Right) -->
         <button @click="emit('close')" 
-                class="absolute top-4 right-4 z-[110] p-3 rounded-full bg-black/50 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white transition-all transform active:scale-95 shadow-2xl backdrop-blur-xl">
+                class="absolute top-4 right-4 z-[110] p-3 rounded-full bg-black/50 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white transition transform active:scale-95 shadow-2xl backdrop-blur-xl">
           <XIcon class="w-5 h-5" />
         </button>
 
         <!-- Sidebar: Stat Selection -->
         <div class="w-full md:w-72 border-b md:border-b-0 md:border-r border-white/5 bg-black/40 flex flex-col z-10 shrink-0">
           <div class="p-4 md:p-8 flex items-center justify-between md:justify-start">
-            <h3 class="text-lg md:text-2xl font-black text-foreground uppercase italic leading-none tracking-tighter truncate">CODEX<span class="text-primary-500 hidden md:inline">_</span>V2</h3>
+            <h3 class="text-lg md:text-2xl font-bold text-foreground leading-none truncate">CODEX<span class="text-primary-500 hidden md:inline">_</span>V2</h3>
           </div>
 
           <!-- Scrollable Tab Sidebar (Horizontal on mobile, Vertical on desktop) -->
           <div class="flex flex-row md:flex-col overflow-x-auto md:overflow-y-auto px-4 md:px-6 py-2 md:py-0 custom-scrollbar gap-2 md:pb-8 no-scrollbar">
             <button v-for="desc in attributeDescriptions" :key="desc.key" 
                     @click="activeTab = desc.key"
-                    class="relative p-2.5 sm:p-4 rounded-2xl flex items-center justify-center md:justify-start gap-4 transition-all duration-300 group shrink-0 min-w-[60px] md:min-w-0"
+                    class="relative p-2.5 sm:p-4 rounded-2xl flex items-center justify-center md:justify-start gap-4 transition duration-300 group shrink-0 min-w-[60px] md:min-w-0"
                     :class="activeTab === desc.key ? desc.bgActive + ' border ' + desc.borderActive : 'bg-white/5 border border-transparent hover:bg-white/10'">
               
-              <div class="p-2 sm:p-2.5 rounded-xl transition-all duration-300 bg-black/50" :class="activeTab === desc.key ? desc.buttonIconBg : 'grayscale opacity-50'">
+              <div class="p-2 sm:p-2.5 rounded-xl transition duration-300 bg-black/50" :class="activeTab === desc.key ? desc.buttonIconBg : 'grayscale opacity-50'">
                 <component :is="desc.icon" class="w-4 h-4 sm:w-5 sm:h-5" :class="activeTab === desc.key ? desc.iconColor : 'text-white'" />
               </div>
               
               <div class="hidden md:flex flex-col text-left">
-                <span class="font-black text-[10px] uppercase tracking-[0.2em]" :class="activeTab === desc.key ? 'text-white' : 'text-white/40'">{{ i18nStore.t('codex_' + desc.key.toLowerCase() + '_name') }}</span>
-                <span class="text-xs font-bold uppercase tracking-widest mt-0.5" :class="activeTab === desc.key ? desc.iconColor : 'text-white/20'">{{ desc.key }}</span>
+                <span class="font-semibold text-xs" :class="activeTab === desc.key ? 'text-white' : 'text-white/40'">{{ i18nStore.t('codex_' + desc.key.toLowerCase() + '_name') }}</span>
+                <span class="text-xs font-bold mt-0.5" :class="activeTab === desc.key ? desc.iconColor : 'text-white/20'">{{ desc.key }}</span>
               </div>
             </button>
           </div>
           
           <!-- Bottom Status (Desktop Only) -->
           <div class="p-8 hidden md:block mt-auto border-t border-white/5">
-            <div class="flex items-center gap-3 text-muted/30 text-xs font-black uppercase tracking-widest">
+            <div class="flex items-center gap-3 text-muted/30 text-xs font-semibold">
               <Activity class="w-3 h-3" />
               SYSTEM CORE STABLE
             </div>
@@ -57,14 +57,14 @@
               <!-- Header & Stat Summary -->
               <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 md:gap-6">
                 <div class="space-y-1">
-                  <span class="text-xs font-black text-muted uppercase tracking-[0.4em]">{{ i18nStore.t('lb_level') }} {{ getStatLevel(activeTab) }}</span>
-                  <h4 class="text-3xl sm:text-7xl font-black uppercase tracking-tighter italic leading-none" :class="activeDesc.iconColor">
+                  <span class="text-xs font-semibold text-muted">{{ i18nStore.t('lb_level') }} {{ getStatLevel(activeTab) }}</span>
+                  <h4 class="text-3xl sm:text-7xl font-bold leading-none" :class="activeDesc.iconColor">
                     {{ i18nStore.t('codex_' + activeDesc.key.toLowerCase() + '_name') }}
                   </h4>
                 </div>
                 <div class="flex flex-col items-start sm:items-end">
-                   <span class="text-xs font-black text-muted uppercase tracking-widest">{{ i18nStore.t('nav_progress') }}</span>
-                   <p class="text-xl sm:text-3xl font-black text-foreground tabular-nums tracking-tighter">
+                   <span class="text-xs font-semibold text-muted">{{ i18nStore.t('nav_progress') }}</span>
+                   <p class="text-xl sm:text-3xl font-bold text-foreground tabular-nums">
                      {{ getStatXP(activeTab) }}<span class="text-muted/40 text-sm"> / {{ getStatXPMax(activeTab) }} XP</span>
                    </p>
                 </div>
@@ -72,7 +72,7 @@
 
               <!-- XP Bar -->
               <div class="h-3 bg-black/40 rounded-full border border-white/5 p-1 overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-1000 ease-out relative overflow-hidden"
+                <div class="h-full rounded-full transition-[width] duration-1000 ease-out relative overflow-hidden"
                      :style="{ width: `${(getStatXP(activeTab) / Math.max(getStatXPMax(activeTab), 1)) * 100}%`, backgroundColor: activeDesc.hex }">
                    <div class="absolute inset-0 bg-white/20 animate-shimmer"></div>
                 </div>
@@ -81,38 +81,38 @@
               <!-- Content Grid -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
                 <div class="space-y-4">
-                  <p class="text-[11px] font-black text-primary-500 uppercase tracking-widest italic">{{ i18nStore.t(`codex_${activeDesc.key.toLowerCase()}_quote`) }}</p>
+                  <p class="text-xs font-semibold text-primary-500">{{ i18nStore.t(`codex_${activeDesc.key.toLowerCase()}_quote`) }}</p>
                   <p class="text-xs sm:text-base text-muted/80 leading-relaxed">{{ i18nStore.t(`codex_${activeDesc.key.toLowerCase()}_desc`) }}</p>
                 </div>
                 
                 <!-- Earnings Protocol -->
-                <div class="bg-black/40 backdrop-blur-md border border-white/5 rounded-2xl sm:rounded-3xl p-4 sm:p-6 space-y-3 sm:space-y-4">
-                   <h5 class="text-xs sm:text-[10px] font-black text-white uppercase tracking-widest border-b border-white/5 pb-2 sm:pb-3">{{ i18nStore.t('codex_earnings_protocol') }}</h5>
+                <div class="bg-black/40 backdrop-blur-md border border-white/5 rounded-2xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4">
+                   <h5 class="text-xs sm:text-xs font-semibold text-white border-b border-white/5 pb-2 sm:pb-3">{{ i18nStore.t('codex_earnings_protocol') }}</h5>
                    <div class="space-y-2 sm:space-y-3">
-                      <div v-for="earning in getEarnings(activeTab)" :key="earning.label" class="flex justify-between items-center text-[10px] sm:text-[11px]">
-                         <span class="text-muted/60 uppercase font-bold text-xs sm:text-[11px]">{{ i18nStore.t(earning.label) }}</span>
-                         <span class="font-black text-primary-500 tabular-nums">+{{ earning.value }} XP</span>
+                      <div v-for="earning in getEarnings(activeTab)" :key="earning.label" class="flex justify-between items-center text-xs sm:text-xs">
+                         <span class="text-muted/60 font-bold text-xs sm:text-xs">{{ i18nStore.t(earning.label) }}</span>
+                         <span class="font-semibold text-primary-500 tabular-nums">+{{ earning.value }} XP</span>
                       </div>
                    </div>
                 </div>
               </div>
 
               <!-- Action Module -->
-              <div class="p-6 md:p-10 rounded-[2rem] md:rounded-[3rem] bg-black/40 border shadow-2xl relative overflow-hidden group" :class="activeDesc.borderActive">
+              <div class="p-6 md:p-10 rounded-2xl md:rounded-2xl bg-black/40 border shadow-2xl relative overflow-hidden group" :class="activeDesc.borderActive">
                 <div class="absolute inset-0 bg-gradient-to-r opacity-0 group-hover:opacity-10 transition-opacity duration-700" :class="activeDesc.gradient"></div>
                 
                 <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6 md:gap-8">
                   <div class="space-y-4 w-full">
                     <div class="flex items-center gap-2">
-                      <div class="w-2.5 h-2.5 rounded-full animate-pulse shadow-[0_0_10px_currentColor]" :class="activeDesc.iconColor.replace('text-', 'bg-')"></div>
-                      <span class="text-[10px] font-black uppercase tracking-[0.4em]" :class="activeDesc.iconColor">{{ i18nStore.t('codex_lv_up') }}</span>
+                      <div class="w-2.5 h-2.5 rounded-full" :class="activeDesc.iconColor.replace('text-', 'bg-')"></div>
+                      <span class="text-xs font-semibold" :class="activeDesc.iconColor">{{ i18nStore.t('codex_lv_up') }}</span>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 md:gap-8">
-                      <p class="text-xl md:text-3xl font-black text-white uppercase tracking-tighter leading-tight max-w-sm italic">
+                      <p class="text-xl md:text-3xl font-bold text-white leading-tight max-w-sm">
                         {{ i18nStore.t('codex_' + activeDesc.key.toLowerCase() + '_action') }}
                       </p>
                       <button @click="handleAction(activeDesc.key)" 
-                              class="w-full sm:w-auto px-6 sm:px-10 py-4 rounded-2xl font-black text-[10px] sm:text-[11px] uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-[0_20px_40px_rgba(0,0,0,0.4)] whitespace-normal text-center leading-tight min-w-[160px]"
+                              class="w-full sm:w-auto px-6 sm:px-10 py-4 rounded-2xl font-semibold text-xs sm:text-xs transition active:scale-95 shadow-[0_20px_40px_rgba(0,0,0,0.4)] whitespace-normal text-center leading-tight min-w-[160px]"
                               :class="['bg-gradient-to-r ' + activeDesc.gradient, 'text-white']">
                         {{ i18nStore.t('codex_action_target') }}
                       </button>
@@ -178,7 +178,7 @@ const attributeDescriptions = [
     borderActive: 'border-orange-500/30',
     borderLeft: 'border-orange-500',
     bgAccent: 'bg-orange-500',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(249,115,22,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-orange-500 to-red-600',
     actionRoute: '/?exercise=weighted_pullups',
     earnings: [{ label: 'codex_earn_weighted', value: 15 }, { label: 'codex_earn_standard', value: 5 }]
@@ -192,7 +192,7 @@ const attributeDescriptions = [
     borderActive: 'border-cyan-400/30',
     borderLeft: 'border-cyan-400',
     bgAccent: 'bg-cyan-400',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(34,211,238,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-cyan-400 to-blue-500',
     actionRoute: '/?exercise=muscleups',
     earnings: [{ label: 'codex_earn_skill', value: 100 }, { label: 'codex_earn_technique', value: 8 }]
@@ -206,7 +206,7 @@ const attributeDescriptions = [
     borderActive: 'border-green-400/30',
     borderLeft: 'border-green-400',
     bgAccent: 'bg-green-400',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(74,222,128,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-green-400 to-emerald-600',
     actionRoute: '/?exercise=pushups',
     earnings: [{ label: 'codex_earn_volume', value: 20 }, { label: 'codex_earn_consistency', value: 10 }]
@@ -220,7 +220,7 @@ const attributeDescriptions = [
     borderActive: 'border-red-500/30',
     borderLeft: 'border-red-500',
     bgAccent: 'bg-red-500',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(239,68,68,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-red-500 to-rose-600',
     actionRoute: '/',
     earnings: [{ label: 'codex_earn_login', value: 50 }, { label: 'codex_earn_streak', value: 25 }]
@@ -234,7 +234,7 @@ const attributeDescriptions = [
     borderActive: 'border-blue-400/30',
     borderLeft: 'border-blue-400',
     bgAccent: 'bg-blue-400',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(96,165,250,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-blue-400 to-blue-600',
     actionRoute: '/blog',
     earnings: [{ label: 'codex_earn_knowledge', value: 100 }, { label: 'codex_earn_analysis', value: 50 }]
@@ -248,7 +248,7 @@ const attributeDescriptions = [
     borderActive: 'border-yellow-400/30',
     borderLeft: 'border-yellow-400',
     bgAccent: 'bg-yellow-400',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(250,204,21,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-yellow-400 to-amber-600',
     actionRoute: '/',
     earnings: [{ label: 'codex_earn_raid', value: 200 }, { label: 'codex_earn_contribution', value: 30 }]
@@ -262,7 +262,7 @@ const attributeDescriptions = [
     borderActive: 'border-cyan-400/30',
     borderLeft: 'border-cyan-400',
     bgAccent: 'bg-cyan-400',
-    buttonIconBg: 'shadow-[0_0_15px_rgba(244,114,182,0.4)]',
+    buttonIconBg: '',
     gradient: 'from-cyan-400 to-cyan-600',
     actionRoute: '/social',
     earnings: [{ label: 'codex_earn_social', value: 10 }, { label: 'codex_earn_cheer', value: 5 }]

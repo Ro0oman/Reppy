@@ -14,12 +14,12 @@
     <!-- Coins + Gems: telemetría de economía -->
     <div class="flex items-center gap-2">
       <button @click="$emit('coins')"
-        class="os-topbar-currency flex items-center gap-1.5 backdrop-blur-sm transition-all active:scale-95">
+        class="os-topbar-currency flex items-center gap-1.5 backdrop-blur-sm transition active:scale-95">
         <Coins class="w-4 h-4 text-amber-400" />
         <span class="os-num">{{ formatNum(authStore.user?.reppy_coins || 0) }} RC</span>
       </button>
       <button @click="$emit('coins')"
-        class="os-topbar-currency flex items-center gap-1.5 backdrop-blur-sm transition-all active:scale-95">
+        class="os-topbar-currency flex items-center gap-1.5 backdrop-blur-sm transition active:scale-95">
         <Gem class="w-4 h-4" style="color: var(--os-cyan)" />
         <span class="os-num">{{ formatNum(authStore.user?.reppy_gems || 0) }}</span>
       </button>

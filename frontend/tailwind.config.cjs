@@ -25,17 +25,17 @@ module.exports = {
         border: 'hsla(var(--border))',
       },
       fontFamily: {
-        industrial: ['"Inter Tight"', 'sans-serif'],
-        precision: ['"JetBrains Mono"', 'monospace'],
-        tight: ['"Inter Tight"', 'sans-serif'],
-        sans: ['Inter', 'sans-serif'],
+        // La familia la decide el estilo activo (tokens.css / grafito.css).
+        sans: ['var(--os-font-body)'],
+        mono: ['var(--os-font-mono)'],
+        display: ['var(--os-font-display)'],
       },
+      // Tres radios y ya: controles, tarjetas y hojas (tokens.css / grafito.css).
       borderRadius: {
-        '2xl': '1rem',
-        // Tema único: nada pasa de 20px (paneles); tarjetas 12–16.
-        '3xl': '1.25rem',
-        '4xl': '1.25rem',
-        '5xl': '1.25rem',
+        lg: 'var(--os-radius)',
+        xl: 'var(--os-radius-card)',
+        '2xl': 'var(--os-radius-card)',
+        '3xl': 'var(--os-radius-sheet)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',

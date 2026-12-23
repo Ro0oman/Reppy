@@ -33,13 +33,13 @@
     <!-- ✦ ESTACIONES DEL CAMPAMENTO — gestión entre batallas (rutas existentes) ✦ -->
     <div class="grid grid-cols-4 gap-2 sm:gap-3">
       <router-link v-for="st in campStations" :key="st.id" :to="st.to"
-        class="group os-station relative flex flex-col items-center justify-center gap-1.5 py-3 transition-all active:scale-[0.97]">
-        <span class="os-station__icon flex h-9 w-9 items-center justify-center transition-transform group-hover:scale-105">
+        class="group os-station relative flex flex-col items-center justify-center gap-1.5 py-3 transition active:scale-[0.97]">
+        <span class="os-station__icon flex h-9 w-9 items-center justify-center transition-transform">
           <component :is="st.icon" class="h-[18px] w-[18px]" />
         </span>
         <span class="os-station__label">{{ st.label }}</span>
         <span v-if="st.count > 0"
-          class="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-black text-white ring-2 ring-background">
+          class="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-semibold text-white ring-2 ring-background">
           {{ st.count }}
         </span>
         <span v-else-if="st.dot"
@@ -50,7 +50,7 @@
 
     <!-- ✦ BOSS LEVEL — tap to open the skill tree (Senda del Boss) ✦ -->
     <div
-      class="tap-card relative overflow-hidden rounded-3xl border border-border/60 bg-foreground/[0.03] p-4 sm:p-5"
+      class="tap-card relative overflow-hidden rounded-2xl border border-border/60 bg-foreground/[0.03] p-4 sm:p-5"
       role="button"
       tabindex="0"
       @click="skillTreeStore.openModal()"
@@ -63,22 +63,22 @@
             <p class="text-xs font-semibold text-muted">{{ i18n.t('dash_boss_level') }}</p>
             <span
               v-if="skillTreeStore.skillPoints > 0"
-              class="rounded-full bg-[hsl(var(--neon))]/15 px-2 py-0.5 text-[10px] font-bold text-[hsl(var(--neon))] glow-neon"
+              class="rounded-full bg-[hsl(var(--neon))]/15 px-2 py-0.5 text-xs font-bold text-[hsl(var(--neon))]"
             >{{ i18n.t('skilltree_points_available', { n: skillTreeStore.skillPoints }) }}</span>
           </div>
-          <p class="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground leading-none">
+          <p class="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-none">
             {{ i18n.t('comp_level_short') }} {{ userLevel }}
           </p>
           <div class="mt-3 h-2 rounded-full bg-foreground/10 overflow-hidden">
             <div
-              class="h-full rounded-full transition-all duration-700"
+              class="h-full rounded-full transition-[width] duration-700"
               :style="{ width: bossXpPercent + '%', background: 'linear-gradient(90deg, hsl(var(--neon)), hsl(var(--neon-violet)))' }"
             ></div>
           </div>
-          <p class="mt-1.5 text-[11px] text-muted/70 tabular-nums">{{ fmtNum(bossXpInto) }} / {{ fmtNum(bossXpFor) }} XP</p>
+          <p class="mt-1.5 text-xs text-muted/70 tabular-nums">{{ fmtNum(bossXpInto) }} / {{ fmtNum(bossXpFor) }} XP</p>
         </div>
         <div class="relative shrink-0 grid place-items-center">
-          <div class="absolute inset-0 rounded-2xl glow-neon"></div>
+          <div class="absolute inset-0 rounded-2xl"></div>
           <AvatarFrame
             :src="authStore.user?.avatar_url"
             :border-css="authStore.user?.border_css"

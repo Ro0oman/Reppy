@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-deep-abyss selection:bg-primary-500 overflow-hidden flex flex-col items-center text-industrial">
+  <div class="min-h-screen bg-deep-abyss selection:bg-primary-500 overflow-hidden flex flex-col items-center">
 
     <!-- Hero -->
     <section class="relative w-full py-24 md:py-40 px-6 flex flex-col items-center text-center space-y-10">
@@ -8,8 +8,8 @@
       </div>
 
       <div class="inline-flex items-center gap-3 px-6 py-2 bg-surface border border-border/40 rounded-full mb-8 shadow-sm">
-        <div class="w-2 h-2 rounded-full bg-primary-500 animate-ping"></div>
-        <span class="text-[11px] font-bold tracking-widest text-muted/60 uppercase">{{ isEs ? 'Comparativa Objetiva' : 'Honest Comparison' }}</span>
+        <div class="w-2 h-2 rounded-full bg-primary-500"></div>
+        <span class="text-xs font-bold text-muted/60">{{ isEs ? 'Comparativa Objetiva' : 'Honest Comparison' }}</span>
       </div>
 
       <h1 class="text-5xl md:text-8xl font-bold tracking-tight text-foreground leading-tight mb-8">
@@ -23,7 +23,7 @@
       </p>
 
       <div class="flex flex-col md:flex-row items-center gap-6">
-        <button @click="start" class="btn-reppy !text-lg !px-12 !py-5 shadow-xl uppercase">
+        <button @click="start" class="btn-reppy !text-lg !px-12 !py-5 shadow-xl">
           {{ authStore.isAuthenticated ? i18n.t('nav_go_dashboard') : (isEs ? 'PROBAR REPPY GRATIS' : 'TRY REPPY FREE') }}
         </button>
         <router-link :to="`/${i18n.locale}`" class="text-sm font-bold text-muted hover:text-foreground transition-colors">
@@ -37,19 +37,19 @@
 
     <!-- Comparison table -->
     <section class="max-w-5xl w-full px-6 py-20 space-y-12 mb-16">
-      <h2 class="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight text-center">
+      <h2 class="text-3xl md:text-5xl font-bold text-foreground tracking-tight text-center">
         {{ isEs ? 'Comparativa de Funciones' : 'Feature Comparison' }}
       </h2>
 
-      <div class="overflow-x-auto rounded-3xl border border-border/40">
+      <div class="overflow-x-auto rounded-2xl border border-border/40">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-border/40">
-              <th class="text-left p-5 text-muted/60 font-black uppercase tracking-widest text-xs">{{ isEs ? 'Función' : 'Feature' }}</th>
-              <th class="p-5 text-primary-500 font-black uppercase tracking-widest text-xs">Reppy</th>
-              <th class="p-5 text-muted/50 font-black uppercase tracking-widest text-xs">Freeletics</th>
-              <th class="p-5 text-muted/50 font-black uppercase tracking-widest text-xs">Madbarz</th>
-              <th class="p-5 text-muted/50 font-black uppercase tracking-widest text-xs">Google Fit</th>
+              <th class="text-left p-5 text-muted/60 font-semibold text-xs">{{ isEs ? 'Función' : 'Feature' }}</th>
+              <th class="p-5 text-primary-500 font-semibold text-xs">Reppy</th>
+              <th class="p-5 text-muted/50 font-semibold text-xs">Freeletics</th>
+              <th class="p-5 text-muted/50 font-semibold text-xs">Madbarz</th>
+              <th class="p-5 text-muted/50 font-semibold text-xs">Google Fit</th>
             </tr>
           </thead>
           <tbody>
@@ -66,13 +66,13 @@
     </section>
 
     <!-- Why Reppy wins -->
-    <section class="max-w-5xl w-full px-6 py-20 bg-surface/20 rounded-[3rem] border border-white/5 backdrop-blur-3xl space-y-16 mb-32">
-      <h2 class="text-3xl md:text-5xl font-extrabold text-foreground tracking-tight text-center">
+    <section class="max-w-5xl w-full px-6 py-20 bg-surface/20 rounded-2xl border border-white/5 backdrop-blur-3xl space-y-16 mb-32">
+      <h2 class="text-3xl md:text-5xl font-bold text-foreground tracking-tight text-center">
         {{ isEs ? '¿Por qué Reppy gana para calistenia?' : 'Why Reppy wins for calisthenics?' }}
       </h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div v-for="(point, i) in points" :key="i" class="card-stats p-8 text-left space-y-4">
-          <div class="text-3xl font-black text-primary-500/20">0{{ i + 1 }}</div>
+          <div class="text-3xl font-bold text-primary-500/20">0{{ i + 1 }}</div>
           <h3 class="text-xl font-bold text-foreground">{{ isEs ? point.titleEs : point.titleEn }}</h3>
           <p class="text-sm text-muted/60 leading-relaxed font-medium">{{ isEs ? point.bodyEs : point.bodyEn }}</p>
         </div>
@@ -81,7 +81,7 @@
 
     <!-- Long-form SEO article -->
     <section class="max-w-4xl w-full px-6 py-20 prose prose-invert font-medium">
-      <h2 class="text-4xl md:text-6xl font-black text-foreground tracking-tight mb-12 text-center">
+      <h2 class="text-4xl md:text-6xl font-bold text-foreground tracking-tight mb-12 text-center">
         {{ isEs ? 'La mejor app de calistenia en 2025' : 'The best calisthenics app in 2025' }}
       </h2>
       <div class="space-y-10 text-muted/70 leading-loose text-lg" v-html="article"></div>
@@ -90,18 +90,18 @@
     <!-- CTA -->
     <section class="w-full py-32 bg-gradient-to-b from-transparent to-primary-500/5 text-center px-6">
       <div class="max-w-3xl mx-auto space-y-10">
-        <h2 class="text-4xl md:text-6xl font-black text-foreground tracking-tight leading-tight">
+        <h2 class="text-4xl md:text-6xl font-bold text-foreground tracking-tight leading-tight">
           {{ isEs ? 'Prueba Reppy gratis hoy' : 'Try Reppy free today' }}
         </h2>
-        <button @click="start" class="btn-reppy !text-xl !px-16 !py-6 shadow-2xl uppercase">
+        <button @click="start" class="btn-reppy !text-xl !px-16 !py-6 shadow-2xl">
           {{ i18n.t('el_cta_btn') }}
         </button>
-        <p class="text-[10px] font-black text-muted/40 uppercase tracking-[0.4em]">{{ i18n.t('el_cta_footer') }}</p>
+        <p class="text-xs font-semibold text-muted/40">{{ i18n.t('el_cta_footer') }}</p>
       </div>
     </section>
 
     <footer class="py-20 border-t border-border/40 w-full text-center">
-      <router-link :to="`/${i18n.locale}`" class="text-xs font-black text-primary-500 hover:text-white transition-all uppercase tracking-widest">
+      <router-link :to="`/${i18n.locale}`" class="text-xs font-semibold text-primary-500 hover:text-white transition">
         &larr; {{ i18n.t('el_back_home') }}
       </router-link>
     </footer>

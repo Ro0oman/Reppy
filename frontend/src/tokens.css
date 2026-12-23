@@ -64,6 +64,7 @@
   --os-orange: #9a5b08;            /* urgencia, racha en riesgo */
   --os-gold: #7d6427;              /* títulos y marcos */
   --os-success: #2e6b44;
+  --os-on-success: #ffffff;
   --os-danger: #9e1b1b;
   --os-text: #1c1913;
   --os-muted: #6b6356;
@@ -129,6 +130,7 @@
   --os-orange: #e5a13a;
   --os-gold: #c9b280;
   --os-success: #50a46d;
+  --os-on-success: #06140b;
   --os-danger: #c0392b;
   --os-text: #e3dccd;
   --os-muted: #8c8576;

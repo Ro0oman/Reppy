@@ -41,7 +41,7 @@
         min="1"
         inputmode="numeric"
         pattern="[0-9]*"
-        class="touch-action-manipulation h-16 w-full min-w-0 rounded-md border border-border bg-foreground/[0.03] px-2 text-center text-4xl font-semibold tabular-nums text-foreground focus:outline-none focus:border-primary-500/50 focus:ring-2 focus:ring-primary-500/20 transition-all"
+        class="touch-action-manipulation h-16 w-full min-w-0 rounded-md border border-border bg-foreground/[0.03] px-2 text-center text-4xl font-semibold tabular-nums text-foreground focus:outline-none focus:border-primary-500/50 focus:ring-2 focus:ring-primary-500/20 transition"
       />
       <button
         @click="incrementReps"
@@ -90,7 +90,7 @@
             type="number" min="0" step="0.5" inputmode="decimal" placeholder="0"
             class="h-10 w-full rounded-xl border border-accent/20 bg-black/10 px-3 pr-10 text-sm font-bold text-accent focus:outline-none focus:border-accent/50"
           />
-          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-accent/60">KG</span>
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-accent/60">KG</span>
         </div>
       </div>
     </transition>
@@ -99,7 +99,7 @@
     <button
       @click="submitReps"
       :disabled="!canSubmit"
-      class="touch-action-manipulation h-14 w-full rounded-md bg-primary-500 hover:bg-primary-600 active:bg-primary-700 disabled:opacity-40 disabled:grayscale text-white font-bold text-base tracking-tight transition-all active:scale-[0.98] flex items-center justify-center gap-2.5"
+      class="touch-action-manipulation h-14 w-full rounded-md bg-primary-500 hover:bg-primary-600 active:bg-primary-700 disabled:opacity-40 disabled:grayscale text-white font-bold text-base tracking-tight transition active:scale-[0.98] flex items-center justify-center gap-2.5"
     >
       <Check v-if="!loading" class="w-5 h-5" />
       <div v-else class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />

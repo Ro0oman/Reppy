@@ -10,7 +10,7 @@
         @error="onVideoError"
         :class="['absolute inset-0 h-full w-full object-cover', hit ? 'boss-hit' : '']"></video>
       <img v-else-if="imageSrc" :src="imageSrc" :alt="boss?.name"
-        :class="['absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_0_25px_rgba(249,115,22,0.35)]', hit ? 'boss-hit' : '']" />
+        :class="['absolute inset-0 h-full w-full object-contain object-bottom', hit ? 'boss-hit' : '']" />
       <!-- Vignette + fire glow -->
       <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_40%,rgba(249,115,22,0.18),transparent_70%)]"></div>
       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 to-transparent"></div>
@@ -24,7 +24,7 @@
         </span>
       </div>
       <button v-if="liveCount > 0" type="button" @click="emit('show-live')"
-        class="os-arena-chip os-arena-chip--live absolute right-3 top-3 flex items-center gap-1.5 backdrop-blur-sm transition-all active:scale-95">
+        class="os-arena-chip os-arena-chip--live absolute right-3 top-3 flex items-center gap-1.5 backdrop-blur-sm transition active:scale-95">
         <span class="os-arena-live-dot" aria-hidden="true"></span>
         <Users class="h-3.5 w-3.5 text-white/60" />
         <span class="os-num">{{ liveCount }}</span>

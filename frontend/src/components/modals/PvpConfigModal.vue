@@ -4,7 +4,7 @@
     <div class="cursor-pointer absolute inset-0 bg-background/90 backdrop-blur-md" @click="$emit('close')"></div>
     
     <!-- Modal Content -->
-    <div class="bg-surface/40 backdrop-blur-2xl border border-white/10 rounded-[3rem] w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col relative z-10 shadow-[0_0_100px_rgba(0,0,0,0.5)] animate-in zoom-in-95 duration-300">
+    <div class="bg-surface/40 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in zoom-in-95 duration-300">
       
       <!-- Header -->
       <div class="px-8 py-6 border-b border-white/5 flex items-center justify-between">
@@ -13,11 +13,11 @@
             <Swords class="w-6 h-6 text-primary-500" />
           </div>
           <div>
-            <h2 class="text-xl font-black text-white italic uppercase tracking-tighter">{{ i18n.t('pvp_config_title') }}</h2>
-            <p class="text-[10px] font-bold text-muted uppercase tracking-[0.2em] mt-1">{{ i18n.t('pvp_vs') }} {{ target?.user_name || target?.name }}</p>
+            <h2 class="text-xl font-bold text-white">{{ i18n.t('pvp_config_title') }}</h2>
+            <p class="text-xs font-bold text-muted mt-1">{{ i18n.t('pvp_vs') }} {{ target?.user_name || target?.name }}</p>
           </div>
         </div>
-        <button @click="$emit('close')" class="p-2 hover:bg-white/5 rounded-xl transition-all">
+        <button @click="$emit('close')" class="p-2 hover:bg-white/5 rounded-xl transition">
           <X class="w-5 h-5 text-muted" />
         </button>
       </div>
@@ -25,41 +25,41 @@
       <!-- Config Form -->
       <div class="flex-1 overflow-y-auto p-8 space-y-10 custom-scrollbar">
         <!-- Battlefield Preview -->
-        <div class="relative w-full h-40 rounded-[2rem] overflow-hidden border border-white/10 group">
+        <div class="relative w-full h-40 rounded-2xl overflow-hidden border border-white/10 group">
            <img 
              :src="currentBgUrl" 
-             class="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" 
+             class="w-full h-full object-cover transition duration-700" 
              alt=""
              @error="showDefaultArena"
            />
            <div class="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
            <div class="absolute bottom-4 left-6">
-              <span class="text-xs font-black text-primary-500 uppercase tracking-[0.4em] block mb-1">{{ i18n.t('pvp_field_preview') }}</span>
-              <span class="text-xs font-black text-white uppercase italic tracking-widest">{{ form.customBattlefield ? i18n.t('pvp_custom_bg') : form.battlefield }}</span>
+              <span class="text-xs font-semibold text-primary-500 block mb-1">{{ i18n.t('pvp_field_preview') }}</span>
+              <span class="text-xs font-semibold text-white">{{ form.customBattlefield ? i18n.t('pvp_custom_bg') : form.battlefield }}</span>
            </div>
         </div>
 
         <!-- Battlefield Selector -->
         <div class="space-y-4">
-          <label class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em]">{{ i18n.t('pvp_select_battlefield') }}</label>
+          <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_select_battlefield') }}</label>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
              <button 
                v-for="bg in ARENAS"
                :key="bg"
                @click="form.battlefield = bg; form.customBattlefield = ''"
-               class="p-4 rounded-2xl border transition-all text-center group relative overflow-hidden"
-               :class="form.battlefield === bg && !form.customBattlefield ? 'bg-primary-500 border-primary-500 shadow-lg shadow-primary-500/20' : 'bg-white/5 border-white/5 hover:border-white/20'"
+               class="p-4 rounded-2xl border transition text-center group relative overflow-hidden"
+               :class="form.battlefield === bg && !form.customBattlefield ? 'bg-primary-500 border-primary-500' : 'bg-white/5 border-white/5 hover:border-white/20'"
              >
-               <span class="text-[10px] font-black uppercase italic relative z-10" :class="form.battlefield === bg && !form.customBattlefield ? 'text-white' : 'text-muted group-hover:text-white'">{{ bg }}</span>
+               <span class="text-xs font-semibold relative z-10" :class="form.battlefield === bg && !form.customBattlefield ? 'text-white' : 'text-muted group-hover:text-white'">{{ bg }}</span>
                <div v-if="form.battlefield === bg && !form.customBattlefield" class="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent"></div>
              </button>
              <!-- Custom Battlefield -->
              <button 
                @click="form.customBattlefield = form.customBattlefield || 'https://'; form.battlefield = ''"
-               class="p-4 rounded-2xl border transition-all text-center group relative overflow-hidden"
-               :class="form.customBattlefield ? 'bg-primary-500 border-primary-500 shadow-lg shadow-primary-500/20' : 'bg-white/5 border-white/5 hover:border-white/20'"
+               class="p-4 rounded-2xl border transition text-center group relative overflow-hidden"
+               :class="form.customBattlefield ? 'bg-primary-500 border-primary-500' : 'bg-white/5 border-white/5 hover:border-white/20'"
              >
-               <span class="text-[10px] font-black uppercase italic relative z-10" :class="form.customBattlefield ? 'text-white' : 'text-muted group-hover:text-white'">{{ i18n.t('pvp_custom_bg') }}</span>
+               <span class="text-xs font-semibold relative z-10" :class="form.customBattlefield ? 'text-white' : 'text-muted group-hover:text-white'">{{ i18n.t('pvp_custom_bg') }}</span>
              </button>
           </div>
           
@@ -70,9 +70,9 @@
                  v-model="form.customBattlefield" 
                  type="text" 
                  placeholder="https://example.com/image.jpg"
-                 class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-[10px] text-white font-mono outline-none focus:border-primary-500/50 transition-all"
+                 class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-xs text-white font-mono outline-none focus:border-primary-500/50 transition"
                />
-               <p class="text-xs text-muted mt-2 uppercase tracking-widest">{{ i18n.t('pvp_custom_bg_desc') }}</p>
+               <p class="text-xs text-muted mt-2">{{ i18n.t('pvp_custom_bg_desc') }}</p>
             </div>
           </Transition>
         </div>
@@ -81,10 +81,10 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
            <!-- HP -->
            <div class="space-y-4">
-              <label class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em]">{{ i18n.t('pvp_target_hp') }}</label>
+              <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_target_hp') }}</label>
               <div class="flex gap-2">
                  <button v-for="hp in [3000, 5000, 8000]" :key="hp" @click="form.maxHp = hp"
-                         class="flex-1 py-3 rounded-xl border text-[10px] font-black transition-all"
+                         class="flex-1 py-3 rounded-xl border text-xs font-semibold transition"
                          :class="form.maxHp === hp ? 'bg-white text-black border-white' : 'bg-white/5 text-muted border-white/5 hover:border-white/20'">
                     {{ hp }}
                  </button>
@@ -92,15 +92,15 @@
            </div>
            <!-- Time -->
            <div class="space-y-4">
-              <label class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em]">{{ i18n.t('pvp_time_limit') }}</label>
+              <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_time_limit') }}</label>
               <div class="grid grid-cols-3 gap-2">
                  <button v-for="t in durations" :key="t.val" @click="form.timeLimit = t.val; form.isCustomTime = false"
-                         class="py-3 rounded-xl border text-[10px] font-black transition-all"
+                         class="py-3 rounded-xl border text-xs font-semibold transition"
                          :class="form.timeLimit === t.val && !form.isCustomTime ? 'bg-white text-black border-white' : 'bg-white/5 text-muted border-white/5 hover:border-white/20'">
                     {{ t.label }}
                  </button>
                  <button @click="form.isCustomTime = true"
-                         class="py-3 rounded-xl border text-[10px] font-black transition-all"
+                         class="py-3 rounded-xl border text-xs font-semibold transition"
                          :class="form.isCustomTime ? 'bg-white text-black border-white' : 'bg-white/5 text-muted border-white/5 hover:border-white/20'">
                     {{ i18n.t('pvp_custom_time') }}
                  </button>
@@ -116,7 +116,7 @@
                     max="30" 
                     class="flex-1 accent-primary-500"
                   />
-                  <span class="text-xs font-black text-white w-12 text-center">{{ form.customTimeMinutes }}m</span>
+                  <span class="text-xs font-semibold text-white w-12 text-center">{{ form.customTimeMinutes }}m</span>
                 </div>
               </div>
            </div>
@@ -124,31 +124,31 @@
 
         <!-- Exercises -->
         <div class="space-y-4">
-          <label class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em]">{{ i18n.t('pvp_allowed_exercises') }}</label>
+          <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_allowed_exercises') }}</label>
           <div class="flex flex-wrap gap-3">
              <button 
                v-for="ex in ['pullups', 'pushups', 'dips', 'legs']" 
                :key="ex"
                @click="toggleExercise(ex)"
-               class="px-6 py-3 rounded-2xl border flex items-center gap-3 transition-all"
+               class="px-6 py-3 rounded-2xl border flex items-center gap-3 transition"
                :class="form.allowedExercises.includes(ex) ? 'bg-primary-500/20 border-primary-500 text-primary-500' : 'bg-white/5 border-white/5 text-muted opacity-50'"
              >
                <component :is="getExIcon(ex)" class="w-4 h-4" />
-               <span class="text-[10px] font-black uppercase italic">{{ i18n.t(ex) }}</span>
+               <span class="text-xs font-semibold">{{ i18n.t(ex) }}</span>
              </button>
           </div>
-          <p v-if="form.allowedExercises.length === 0" class="text-xs text-red-500 font-bold uppercase tracking-widest animate-pulse">{{ i18n.t('pvp_min_exercise') }}</p>
+          <p v-if="form.allowedExercises.length === 0" class="text-xs text-red-500 font-bold">{{ i18n.t('pvp_min_exercise') }}</p>
         </div>
 
         <!-- AntiCheat -->
-        <div class="p-6 rounded-3xl bg-black/40 border border-white/5 flex items-center justify-between">
+        <div class="p-6 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between">
            <div class="flex items-center gap-4">
               <div class="p-2 bg-amber-500/10 rounded-lg">
                  <ShieldCheck class="w-5 h-5 text-amber-500" />
               </div>
               <div>
-                 <p class="text-xs font-black text-white uppercase italic tracking-tighter">{{ i18n.t('pvp_anticheat') }}</p>
-                 <p class="text-xs text-muted font-bold uppercase opacity-60">{{ i18n.t('pvp_anticheat_desc') }}</p>
+                 <p class="text-xs font-semibold text-white">{{ i18n.t('pvp_anticheat') }}</p>
+                 <p class="text-xs text-muted font-bold opacity-60">{{ i18n.t('pvp_anticheat_desc') }}</p>
               </div>
            </div>
            <button 
@@ -156,10 +156,10 @@
              role="switch"
              :aria-checked="form.anticheatEnabled"
              :aria-label="i18n.t('pvp_anticheat')"
-             class="shrink-0 w-12 h-6 rounded-full relative transition-all"
+             class="shrink-0 w-12 h-6 rounded-full relative transition"
              :class="form.anticheatEnabled ? 'bg-primary-500' : 'bg-white/10'"
            >
-             <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all" :class="form.anticheatEnabled ? 'right-1' : 'left-1'"></div>
+             <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition" :class="form.anticheatEnabled ? 'right-1' : 'left-1'"></div>
            </button>
         </div>
       </div>
@@ -169,7 +169,7 @@
         <button 
           @click="initChallenge" 
           :disabled="loading || form.allowedExercises.length === 0"
-          class="w-full py-5 bg-primary-500 hover:bg-primary-600 text-white rounded-[2rem] text-xs font-black uppercase tracking-[0.4em] shadow-[0_0_50px_rgba(59,130,246,0.3)] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale"
+          class="w-full py-5 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50 disabled:grayscale"
         >
           <span v-if="!loading">{{ i18n.t('pvp_init_battle') }}</span>
           <Loader2 v-else class="w-5 h-5 animate-spin mx-auto" />

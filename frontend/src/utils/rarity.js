@@ -83,9 +83,9 @@ const BORDER_CLASSES = {
   common: 'border-white/10',
   rare: 'border-blue-500/40',
   especial: 'border-purple-500/40',
-  legendary: 'border-amber-500/50 shadow-[0_0_10px_rgba(245,158,11,0.2)]',
-  calistenico: 'border-[#ccff00]/50 shadow-[0_0_12px_rgba(204,255,0,0.2)]',
-  cosmico: 'border-pink-400/50 shadow-[0_0_14px_rgba(244,114,182,0.25)]',
+  legendary: 'border-amber-500/50',
+  calistenico: 'border-[#ccff00]/50',
+  cosmico: 'border-pink-400/50',
 };
 export function rarityBorderClass(rarity) {
   return BORDER_CLASSES[normalizeRarity(rarity)];

@@ -69,7 +69,7 @@
       <p class="text-xs text-muted/80 mt-1 max-w-[260px] mx-auto">{{ i18n.t('dash_history_empty_desc') }}</p>
       <router-link
         :to="{ name: 'dashboard', params: { lang: i18n.locale } }"
-        class="mt-4 inline-flex items-center min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-400 px-4 text-sm font-semibold text-white active:scale-95 transition-all"
+        class="mt-4 inline-flex items-center min-h-[44px] rounded-xl bg-primary-500 hover:bg-primary-400 px-4 text-sm font-semibold text-white active:scale-95 transition"
       >
         {{ i18n.t('dash_log_reps_cta') }}
       </router-link>

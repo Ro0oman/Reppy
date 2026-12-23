@@ -2,7 +2,7 @@
   <!-- Hueco mientras llega el plan: el resto de la página no salta. -->
   <div v-if="!loaded" class="space-y-4 pt-1" aria-hidden="true">
     <div class="h-4 w-28 animate-pulse rounded bg-foreground/10"></div>
-    <div class="h-28 animate-pulse rounded-2xl border border-border/60 bg-foreground/[0.03]"></div>
+    <div class="h-28 rounded-2xl border border-border/60 bg-foreground/[0.03]"></div>
   </div>
 
   <template v-else>

@@ -7,14 +7,14 @@
     >
       <div class="flex items-center gap-2">
         <div class="relative">
-          <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]"></div>
-          <div class="absolute inset-0 w-2 h-2 bg-emerald-500 rounded-full animate-ping opacity-40"></div>
+          <div class="w-2 h-2 bg-emerald-500 rounded-full"></div>
+          <div class="absolute inset-0 w-2 h-2 bg-emerald-500 rounded-full opacity-40"></div>
         </div>
-        <h3 class="text-[10px] font-black tracking-[0.25em] text-emerald-500 uppercase">
+        <h3 class="text-xs font-semibold text-emerald-500">
           {{ i18n.t('live_operatives') }}
         </h3>
       </div>
-      <span class="text-xs font-bold text-white/40 group-hover/title:text-emerald-400 transition-colors uppercase tracking-widest flex items-center gap-1">
+      <span class="text-xs font-bold text-white/40 group-hover/title:text-emerald-400 transition-colors flex items-center gap-1">
         {{ people.length }} <Users class="w-3 h-3" />
       </span>
     </div>
@@ -26,7 +26,7 @@
         class="cursor-pointer relative group"
         @click="showModal = true"
       >
-        <div :class="user.prestige_level > 0 ? '!border-orange-500 shadow-[0_0_8px_rgba(255,120,0,0.7)]' : ''" class="w-9 h-9 rounded-full border-2 border-background bg-surface/50 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:scale-110 hover:z-10 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)] cursor-pointer">
+        <div :class="user.prestige_level > 0 ? '!border-orange-500' : ''" class="w-9 h-9 rounded-full border-2 border-background bg-surface/50 backdrop-blur-sm overflow-hidden transition duration-300 hover:-translate-y-1 hover:z-10 cursor-pointer">
           <UserAvatar :src="user.avatar_url" :name="user.name" class="w-full h-full text-xs" />
         </div>
       </div>
@@ -34,7 +34,7 @@
       <!-- More indicator -->
       <div 
         v-if="people.length > 8"
-        class="w-9 h-9 rounded-full border-2 border-background bg-surface/80 backdrop-blur-md flex items-center justify-center text-[10px] font-bold text-white/60 cursor-pointer hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
+        class="w-9 h-9 rounded-full border-2 border-background bg-surface/80 backdrop-blur-md flex items-center justify-center text-xs font-bold text-white/60 cursor-pointer hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
         @click="showModal = true"
       >
         +{{ people.length - 8 }}
@@ -53,11 +53,11 @@
             <!-- Modal Header -->
             <div class="p-6 border-b border-white/5 bg-gradient-to-r from-emerald-500/10 to-transparent flex items-center justify-between">
               <div>
-                <h2 class="text-xl font-black tracking-tighter text-white flex items-center gap-2">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
                   <Users class="w-5 h-5 text-emerald-500" />
                   {{ i18n.t('live_operatives') }}
                 </h2>
-                <p class="text-[10px] font-bold text-emerald-500/60 uppercase tracking-[0.2em] mt-1">
+                <p class="text-xs font-bold text-emerald-500/60 mt-1">
                   {{ i18n.t('live_connected', { n: people.length }) }}
                 </p>
               </div>
@@ -72,7 +72,7 @@
                 <div 
                   v-for="user in people"
                   :key="user.id"
-                  class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:border-emerald-500/30 transition-all group"
+                  class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:border-emerald-500/30 transition group"
                 >
                   <div class="flex items-center gap-4">
                     <div class="relative">
@@ -80,18 +80,18 @@
                         <UserAvatar :src="user.avatar_url" :name="user.name" class="w-full h-full" />
                       </div>
                       <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-[#0a0a0a] shadow-lg">
-                        <span class="text-xs font-black text-white">{{ user.level || 1 }}</span>
+                        <span class="text-xs font-semibold text-white">{{ user.level || 1 }}</span>
                       </div>
                     </div>
                     <div>
                       <h4 class="font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
                         {{ user.name }}
                         <PrestigeBadge v-if="user.prestige_level > 0" :level="user.prestige_level" />
-                        <span v-if="isDeveloper(user.id)" class="text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">DEV</span>
+                        <span v-if="isDeveloper(user.id)" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">DEV</span>
                       </h4>
                       <div class="flex items-center gap-2 mt-1">
-                        <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
-                        <span class="text-xs font-black text-white/40 uppercase tracking-widest">{{ i18n.t('live_now') }}</span>
+                        <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                        <span class="text-xs font-semibold text-white/40">{{ i18n.t('live_now') }}</span>
                       </div>
                     </div>
                   </div>
@@ -99,7 +99,7 @@
                   <button
                     v-if="!user.anonymous"
                     @click="goToProfile(user.id)"
-                    class="px-3 py-1.5 bg-white/5 hover:bg-emerald-500/20 rounded-lg border border-white/10 hover:border-emerald-500/40 text-xs font-black text-white/60 hover:text-emerald-400 transition-all uppercase tracking-widest"
+                    class="px-3 py-1.5 bg-white/5 hover:bg-emerald-500/20 rounded-lg border border-white/10 hover:border-emerald-500/40 text-xs font-semibold text-white/60 hover:text-emerald-400 transition"
                   >
                     {{ i18n.t('live_profile') }}
                   </button>

@@ -1,85 +1,24 @@
 <template>
-  <Teleport to="body">
-    <transition name="prompt-fade">
-      <div v-if="isVisible" class="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-xl">
-        <!-- Abstract Background Glows -->
-        <div class="absolute inset-0 overflow-hidden pointer-events-none">
-          <div class="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-primary-500/10 rounded-full blur-[120px] animate-pulse"></div>
-          <div class="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-accent/10 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s"></div>
-        </div>
-
-        <div class="w-full max-w-lg bg-surface/90 border border-white/10 rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col items-center text-center p-8 sm:p-12">
-          <!-- Animated Icon Header -->
-          <div class="relative mb-8">
-            <div class="absolute inset-0 bg-primary-500/20 rounded-full blur-2xl animate-ping"></div>
-            <div class="w-20 h-20 bg-gradient-to-br from-primary-500 to-primary-600 rounded-3xl flex items-center justify-center relative shadow-xl shadow-primary-500/30">
-              <Bell class="w-10 h-10 text-white" />
-            </div>
-          </div>
-
-          <!-- Content Section -->
-          <h2 class="text-3xl sm:text-4xl font-black text-industrial text-foreground uppercase italic tracking-tighter mb-4 leading-none">
-            {{ i18n.t('notif_push_title') }}
-          </h2>
-          
-          <p class="text-sm sm:text-base font-medium text-muted/80 leading-relaxed mb-10 max-w-sm">
-            {{ i18n.t('notif_push_desc') }}
-          </p>
-
-          <!-- Feature Grid -->
-          <div class="grid grid-cols-1 gap-4 w-full mb-10">
-            <div class="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 text-left transition-all hover:bg-white/10">
-              <div class="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center shrink-0">
-                <Zap class="w-5 h-5 text-accent" />
-              </div>
-              <div>
-                <h4 class="text-xs font-black text-foreground uppercase tracking-wider">{{ i18n.t('notif_push_streak_title') }}</h4>
-                <p class="text-[10px] text-muted">{{ i18n.t('notif_push_streak_desc') }}</p>
-              </div>
-            </div>
-            
-            <div class="flex items-center gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 text-left transition-all hover:bg-white/10">
-              <div class="w-10 h-10 bg-primary-500/10 rounded-xl flex items-center justify-center shrink-0">
-                <ShieldCheck class="w-5 h-5 text-primary-500" />
-              </div>
-              <div>
-                <h4 class="text-xs font-black text-foreground uppercase tracking-wider">{{ i18n.t('notif_push_secure_title') }}</h4>
-                <p class="text-[10px] text-muted">{{ i18n.t('notif_push_secure_desc') }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Actions -->
-          <div class="flex flex-col gap-4 w-full">
-            <button @click="handleSubscribe" 
-                    class="w-full btn-reppy h-16 text-lg group overflow-hidden relative">
-              <span class="relative z-10">{{ i18n.t('notif_push_allow') }}</span>
-              <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
-            </button>
-            
-            <button @click="handleDecline" 
-                    class="w-full py-4 text-[10px] font-black text-muted hover:text-foreground uppercase tracking-[0.3em] transition-colors">
-              {{ i18n.t('notif_push_later') }}
-            </button>
-            
-            <button @click="handleNever" 
-                    class="w-full py-3 text-[13px] italic font-semibold text-muted/90 bg-white/5 rounded-xl border border-white/10 tracking-normal transition-colors hover:bg-white/10 hover:text-foreground">
-              {{ i18n.t('notif_push_never') }}
-            </button>
-          </div>
-
-          <!-- Bottom Technical Decoration -->
-          <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary-500/50 to-transparent"></div>
-        </div>
-      </div>
-    </transition>
-  </Teleport>
+  <OsSheet :open="isVisible" size="sm" :title="i18n.t('notif_push_title')" @close="handleDecline">
+    <p class="text-base text-muted">{{ i18n.t('notif_push_desc') }}</p>
+    <ul class="mt-4 space-y-3 text-sm text-foreground">
+      <li v-for="reason in REASONS" :key="reason.key" class="flex items-center gap-3">
+        <component :is="reason.icon" class="h-5 w-5 shrink-0 text-primary-500" /> {{ i18n.t(reason.key) }}
+      </li>
+    </ul>
+    <div class="mt-6 grid gap-2">
+      <button type="button" class="os-command" @click="handleSubscribe">{{ i18n.t('notif_push_allow') }}</button>
+      <button type="button" class="os-command os-command--secondary" @click="handleDecline">{{ i18n.t('notif_push_later') }}</button>
+      <button type="button" class="min-h-[44px] text-sm font-medium text-muted hover:text-foreground" @click="handleNever">{{ i18n.t('notif_push_never') }}</button>
+    </div>
+  </OsSheet>
 </template>
 
 <script setup>
 import { logInfo } from '@/utils/logger';
 import { ref, onMounted, onUnmounted } from 'vue';
-import { Bell, Zap, ShieldCheck } from 'lucide-vue-next';
+import { Flame, MessageSquare, Swords } from 'lucide-vue-next';
+import OsSheet from '@/components/os/OsSheet.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
 import { useNotificationStore } from '@/stores/notification';
@@ -87,6 +26,12 @@ import {
   getPushPreferences, getPushStatus, NOTIF_VERSION, pushErrorKey, rememberPushChoice, subscribeToPush, updatePushPreferences,
 } from '@/utils/pushService';
 import { isPushPromptEligible } from '@/utils/pushEligibility.js';
+
+const REASONS = [
+  { key: 'notif_push_reason_streak', icon: Flame },
+  { key: 'notif_push_reason_social', icon: MessageSquare },
+  { key: 'notif_push_reason_duels', icon: Swords },
+];
 
 const authStore = useAuthStore();
 const notificationStore = useNotificationStore();
@@ -196,28 +141,3 @@ onUnmounted(() => {
   window.removeEventListener('reppy-push-eligible', evaluatePrompt);
 });
 </script>
-
-<style scoped>
-.prompt-fade-enter-active,
-.prompt-fade-leave-active {
-  transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
-.prompt-fade-enter-from,
-.prompt-fade-leave-to {
-  opacity: 0;
-  transform: scale(0.9) translateY(20px);
-}
-
-.text-industrial { font-family: 'Inter Tight', sans-serif; }
-
-/* Pulse for background elements */
-@keyframes pulse {
-  0%, 100% { opacity: 0.1; transform: scale(1); }
-  50% { opacity: 0.2; transform: scale(1.1); }
-}
-
-.animate-pulse {
-  animation: pulse 4s ease-in-out infinite;
-}
-</style>

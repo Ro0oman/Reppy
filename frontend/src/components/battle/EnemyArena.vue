@@ -1,6 +1,6 @@
 <template>
   <div ref="rootEl"
-    class="relative overflow-hidden rounded-3xl border border-orange-500/20 bg-black/40 shadow-2xl shadow-orange-900/30">
+    class="relative overflow-hidden rounded-2xl border border-orange-500/20 bg-black/40">
 
     <!-- Enemy artwork -->
     <div class="relative h-56 w-full sm:h-64 lg:h-80">
@@ -8,10 +8,10 @@
         @error="onVideoError"
         :class="['absolute inset-0 h-full w-full object-cover', hit ? 'enemy-hit' : '']"></video>
       <img v-else-if="imageSrc" :src="imageSrc" :alt="enemyName"
-        :class="['absolute inset-0 h-full w-full object-contain object-bottom drop-shadow-[0_0_25px_rgba(249,115,22,0.35)]', hit ? 'enemy-hit' : '']" />
+        :class="['absolute inset-0 h-full w-full object-contain object-bottom', hit ? 'enemy-hit' : '']" />
       <!-- Placeholder when there's no art yet: a family-tinted silhouette. -->
       <div v-else :class="['absolute inset-0 flex items-center justify-center', hit ? 'enemy-hit' : '']">
-        <span class="text-7xl opacity-70 drop-shadow-[0_0_25px_rgba(249,115,22,0.35)]">{{ familyEmoji }}</span>
+        <span class="text-7xl opacity-70">{{ familyEmoji }}</span>
       </div>
 
       <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_40%,rgba(249,115,22,0.18),transparent_70%)]"></div>
@@ -20,21 +20,21 @@
 
       <!-- Top-left: tier · Top-right: weakness -->
       <div class="absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/50 px-2.5 py-1 backdrop-blur-sm">
-        <span class="text-[11px] font-black tracking-wide text-amber-200">{{ i18n.t('campaign_tier') }} {{ tier }}</span>
+        <span class="text-xs font-semibold text-amber-200">{{ i18n.t('campaign_tier') }} {{ tier }}</span>
       </div>
       <div v-if="weaknessStat" class="absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-black/50 px-2.5 py-1 backdrop-blur-sm">
-        <span class="text-[11px] font-bold text-emerald-300">{{ i18n.t('campaign_weakness') }}: {{ weaknessStat.toUpperCase() }}</span>
+        <span class="text-xs font-bold text-emerald-300">{{ i18n.t('campaign_weakness') }}: {{ weaknessStat.toUpperCase() }}</span>
       </div>
 
       <!-- Pack progress -->
-      <div v-if="packCount > 1" class="absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white/80 backdrop-blur-sm">
+      <div v-if="packCount > 1" class="absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-white/10 bg-black/50 px-2.5 py-1 text-xs font-bold text-white/80 backdrop-blur-sm">
         {{ Math.min(kills + 1, packCount) }} / {{ packCount }}
       </div>
 
       <!-- Enemy identity -->
       <div class="absolute inset-x-0 bottom-2 px-4 text-center">
-        <p class="text-[10px] font-black uppercase tracking-[0.3em] text-orange-400/90">{{ i18n.t('campaign_enemy') }}</p>
-        <h2 class="mt-0.5 bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-xl font-black uppercase tracking-tight text-transparent drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
+        <p class="text-xs font-semibold text-orange-400/90">{{ i18n.t('campaign_enemy') }}</p>
+        <h2 class="mt-0.5 bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-xl font-bold tracking-tight text-transparent drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
           {{ enemyName }}
         </h2>
       </div>
@@ -43,9 +43,9 @@
     <!-- HP strip -->
     <div class="space-y-1.5 border-t border-white/5 bg-black/50 px-4 py-2 backdrop-blur-sm">
       <div class="relative h-5 w-full overflow-hidden rounded-full border border-red-900/40 bg-black/60">
-        <div class="h-full rounded-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 transition-all duration-500"
+        <div class="h-full rounded-full bg-gradient-to-r from-red-600 via-orange-500 to-amber-400 transition-[width] duration-500"
           :style="{ width: hpPct + '%' }"></div>
-        <div class="absolute inset-0 flex items-center justify-between px-3 text-[11px] font-bold tabular-nums text-white drop-shadow">
+        <div class="absolute inset-0 flex items-center justify-between px-3 text-xs font-bold tabular-nums text-white drop-shadow">
           <span>{{ formatNum(currentHp) }} / {{ formatNum(totalHp) }} HP</span>
           <span>{{ hpPct }}%</span>
         </div>

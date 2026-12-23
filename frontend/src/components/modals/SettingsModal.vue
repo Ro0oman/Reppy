@@ -14,13 +14,13 @@
           <div class="absolute -top-32 -right-32 w-64 h-64 bg-primary-500/5 rounded-full blur-[100px] pointer-events-none"></div>
 
           <!-- Close Button -->
-          <button @click="$emit('close')" :aria-label="i18n.t('btn_cancel')" class="absolute top-8 right-8 p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition-all group z-20">
+          <button @click="$emit('close')" :aria-label="i18n.t('btn_cancel')" class="absolute top-8 right-8 p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition group z-20">
              <X class="w-6 h-6 text-muted group-hover:text-foreground" />
           </button>
 
           <!-- Header -->
           <div class="mb-10 pr-12">
-            <h2 class="text-2xl md:text-3xl font-bold  tracking-tighter text-foreground  leading-tight">
+            <h2 class="text-2xl md:text-3xl font-bold text-foreground leading-tight">
               {{ i18n.t('settings_title') }}<span class="text-primary-500">.</span>
             </h2>
             <p class="mt-3 text-sm text-muted">{{ i18n.t('set_subtitle') }}</p>
@@ -29,14 +29,14 @@
           <div class="flex-1 space-y-8 overflow-y-auto pr-2 custom-scrollbar pb-24 md:pb-4">
             <!-- Identity Section -->
             <div class="space-y-4">
-              <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">{{ i18n.t('set_identity') }}</h3>
+              <h3 class="text-xs font-semibold text-primary-500">{{ i18n.t('set_identity') }}</h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-2">
-                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('profile_name') }}</label>
+                  <label class="text-xs font-semibold text-muted px-1">{{ i18n.t('profile_name') }}</label>
                   <input v-model="form.name" type="text" maxlength="50" class="input-tactical w-full h-12" :placeholder="i18n.t('name_placeholder')" />
                 </div>
                 <div class="space-y-2">
-                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('daily_goal') }}</label>
+                  <label class="text-xs font-semibold text-muted px-1">{{ i18n.t('daily_goal') }}</label>
                   <input v-model.number="form.daily_goal" type="number" min="0" max="100000" class="input-tactical w-full h-12" />
                 </div>
                 <label class="space-y-2 md:col-span-2">
@@ -52,7 +52,7 @@
 
             <!-- Interface Section -->
             <div class="space-y-4">
-              <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">{{ i18n.t('set_interface') }}</h3>
+              <h3 class="text-xs font-semibold text-primary-500">{{ i18n.t('set_interface') }}</h3>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
                 <div class="space-y-3">
                   <p class="px-1 text-sm font-semibold text-muted">{{ i18n.t('settings_style') }}</p>
@@ -65,23 +65,23 @@
                       {{ i18n.t(`settings_style_${style}`) }}
                     </button>
                   </div>
-                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('settings_theme_label') }}</label>
+                  <label class="text-xs font-semibold text-muted px-1">{{ i18n.t('settings_theme_label') }}</label>
                   <div class="flex items-center bg-surface/40 border border-border rounded-xl p-1 h-12">
                     <button v-for="m in ['light', 'dark', 'system']" :key="m" @click="themeStore.setTheme(m)"
-                      class="flex-1 flex items-center justify-center h-full rounded-lg transition-all"
+                      class="flex-1 flex items-center justify-center h-full rounded-lg transition"
                       :class="themeStore.theme === m ? 'bg-primary-500 text-white shadow-lg' : 'text-muted hover:bg-surface/10'">
                       <component :is="m === 'light' ? Sun : m === 'dark' ? Moon : Monitor" class="w-4 h-4" />
                     </button>
                   </div>
                 </div>
                 <div class="space-y-3">
-                  <label class="text-[10px] font-black uppercase text-muted tracking-widest px-1">{{ i18n.t('settings_language_label') }}</label>
+                  <label class="text-xs font-semibold text-muted px-1">{{ i18n.t('settings_language_label') }}</label>
                   <div class="flex items-center bg-surface/40 border border-border rounded-xl p-1 h-12">
                      <button @click="setLanguage('en')"
-                             class="flex-1 h-full rounded-lg text-[10px] font-black transition-all"
+                             class="flex-1 h-full rounded-lg text-xs font-semibold transition"
                              :class="i18n.locale === 'en' ? 'bg-primary-500 text-white' : 'text-muted'">EN</button>
                      <button @click="setLanguage('es')"
-                             class="flex-1 h-full rounded-lg text-[10px] font-black transition-all"
+                             class="flex-1 h-full rounded-lg text-xs font-semibold transition"
                              :class="i18n.locale === 'es' ? 'bg-primary-500 text-white' : 'text-muted'">ES</button>
                   </div>
                 </div>
@@ -90,19 +90,19 @@
 
             <!-- Privacidad y avisos -->
             <div class="space-y-4">
-              <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">{{ i18n.t('privacy_settings') }}</h3>
+              <h3 class="text-xs font-semibold text-primary-500">{{ i18n.t('privacy_settings') }}</h3>
               <SettingsSwitch v-model="form.is_private" :label="i18n.t('set_private')" :description="i18n.t('private_desc')" />
               <PushSwitch />
             </div>
 
             <div class="space-y-4">
-              <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">Hevy</h3>
+              <h3 class="text-xs font-semibold text-primary-500">Hevy</h3>
               <HevySettings @imported="$emit('imported')" />
             </div>
 
             <!-- Cuenta -->
             <div class="space-y-4 border-t border-border pt-8">
-              <h3 class="text-[10px] font-black uppercase text-primary-500 tracking-[0.3em]">{{ i18n.t('set_account') }}</h3>
+              <h3 class="text-xs font-semibold text-primary-500">{{ i18n.t('set_account') }}</h3>
               <PasswordForm v-if="authStore.user?.has_password" />
               <button type="button" class="flex w-full items-center justify-between rounded-2xl border border-border bg-surface/40 p-4 text-left transition-colors hover:bg-surface/60" @click="authStore.logout()">
                 <span class="flex items-center gap-4 text-sm font-semibold text-foreground"><LogOut class="h-4 w-4 text-muted" /> {{ i18n.t('sign_out') }}</span>
@@ -114,7 +114,7 @@
 
           <!-- Footer Actions -->
           <div class="mt-auto pt-8 border-t border-border flex gap-4">
-            <button @click="$emit('close')" class="flex-1 px-4 py-4 bg-surface/20 border border-border rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-surface/30 transition-all">
+            <button @click="$emit('close')" class="flex-1 px-4 py-4 bg-surface/20 border border-border rounded-2xl text-xs font-semibold hover:bg-surface/30 transition">
               {{ i18n.t('btn_cancel') }}
             </button>
             <button @click="save" :disabled="saving" class="btn-reppy flex-[2] !py-4 !text-xs">

@@ -38,9 +38,9 @@
         :key="`compact-${ex.id}`"
         @click="$emit('update:modelValue', ex.id)"
         :aria-pressed="modelValue === ex.id"
-        class="touch-action-manipulation flex flex-col items-center justify-center gap-1 rounded-xl border py-2 px-1 text-center transition-all active:scale-[0.97]"
+        class="touch-action-manipulation flex flex-col items-center justify-center gap-1 rounded-xl border py-2 px-1 text-center transition active:scale-[0.97]"
         :class="modelValue === ex.id
-          ? 'bg-primary-500 border-primary-500 text-white shadow-md shadow-primary-500/20'
+          ? 'bg-primary-500 border-primary-500 text-white'
           : 'bg-foreground/[0.04] border-border text-muted hover:text-foreground hover:border-primary-500/30'"
       >
         <span v-if="typeof ex.icon === 'string'" class="text-2xl leading-none">{{ ex.icon }}</span>
@@ -53,7 +53,7 @@
   <div v-else class="space-y-3">
     <div class="flex items-center justify-between px-1">
       <div class="flex items-center gap-3">
-        <p class="text-[10px] font-semibold uppercase tracking-wide text-muted/60">
+        <p class="text-xs font-semibold text-muted/60">
           {{ isEs ? 'Ejercicio activo' : 'Active exercise' }}
         </p>
         <button type="button" @click="isModalOpen = true" class="favorites-chip">
@@ -61,7 +61,7 @@
           {{ isEs ? 'Editar favoritos' : 'Edit favorites' }}
         </button>
       </div>
-      <p class="text-[11px] font-semibold text-primary-500">
+      <p class="text-xs font-semibold text-primary-500">
         {{ currentExerciseLabel }}
       </p>
     </div>
@@ -73,7 +73,7 @@
         @click="$emit('update:modelValue', ex.id)"
         :title="isEs ? `Cambiar a ${labelFor(ex.id, ex.fallbackEs, ex.fallbackEn)}` : `Switch to ${labelFor(ex.id, ex.fallbackEs, ex.fallbackEn)}`"
         :aria-pressed="modelValue === ex.id"
-        class="touch-action-manipulation rounded-2xl border p-3 text-left transition-all active:scale-[0.98]"
+        class="touch-action-manipulation rounded-2xl border p-3 text-left transition active:scale-[0.98]"
         :class="modelValue === ex.id
           ? 'bg-primary-500/15 border-primary-500/40 shadow-sm'
           : 'bg-surface/10 border-border hover:border-primary-500/25 hover:bg-foreground/[0.03]'"
@@ -88,7 +88,7 @@
           />
           <span
             v-if="modelValue === ex.id"
-            class="text-[10px] font-semibold uppercase tracking-wide text-primary-500"
+            class="text-xs font-semibold text-primary-500"
           >
             {{ isEs ? 'Activo' : 'Active' }}
           </span>

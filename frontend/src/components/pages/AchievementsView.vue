@@ -6,10 +6,10 @@
       <RpgTopBar />
 
       <header class="text-center">
-        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-black uppercase tracking-tight text-transparent">
+        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
           {{ i18n.t('ach_title') }}
         </h1>
-        <p v-if="list.length" class="mt-0.5 text-[11px] font-semibold uppercase tracking-widest text-white/40">
+        <p v-if="list.length" class="mt-0.5 text-xs font-semibold text-white/40">
           {{ i18n.t('ach_count', { done: doneCount, total: list.length }) }}
         </p>
       </header>
@@ -18,22 +18,22 @@
 
       <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div v-for="a in list" :key="a.key"
-          :class="['relative overflow-hidden rounded-2xl border p-3 transition-all', a.unlocked_at ? 'border-white/15 bg-black/45' : 'border-white/5 bg-black/20']">
+          :class="['relative overflow-hidden rounded-2xl border p-3 transition', a.unlocked_at ? 'border-white/15 bg-black/45' : 'border-white/5 bg-black/20']">
           <div class="flex items-start gap-3">
             <div :class="['tier-medal mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full', `tier-${a.tier}`, a.unlocked_at ? '' : 'opacity-30 grayscale']">
               <Trophy class="h-5 w-5 text-white" />
             </div>
             <div class="min-w-0 flex-1">
               <p :class="['truncate text-sm font-bold', a.unlocked_at ? 'text-white' : 'text-white/45']">{{ i18n.t('ach_name_' + a.key) }}</p>
-              <p class="text-[11px] text-white/50">{{ i18n.t('ach_desc_' + a.metric, { n: fmt(a.target) }) }}</p>
+              <p class="text-xs text-white/50">{{ i18n.t('ach_desc_' + a.metric, { n: fmt(a.target) }) }}</p>
               <div v-if="!a.unlocked_at" class="mt-1.5">
                 <div class="h-1.5 overflow-hidden rounded-full bg-white/10">
                   <div class="h-full rounded-full bg-orange-400/80" :style="{ width: pct(a) + '%' }"></div>
                 </div>
-                <p class="mt-0.5 text-[10px] tabular-nums text-white/35">{{ fmt(a.progress) }} / {{ fmt(a.target) }}</p>
+                <p class="mt-0.5 text-xs tabular-nums text-white/35">{{ fmt(a.progress) }} / {{ fmt(a.target) }}</p>
               </div>
-              <p v-else class="mt-1 text-[10px] text-emerald-300/80">{{ i18n.t('ach_unlocked_on', { date: dateOf(a.unlocked_at) }) }}</p>
-              <p v-if="a.title" :class="['mt-1 text-[11px] font-bold', a.unlocked_at ? '' : 'opacity-40']">
+              <p v-else class="mt-1 text-xs text-emerald-300/80">{{ i18n.t('ach_unlocked_on', { date: dateOf(a.unlocked_at) }) }}</p>
+              <p v-if="a.title" :class="['mt-1 text-xs font-bold', a.unlocked_at ? '' : 'opacity-40']">
                 🏷️ {{ i18n.t('ach_reward_title', { name: '' }) }}<span :class="a.title.css_value">{{ a.title.name }}</span>
               </p>
             </div>

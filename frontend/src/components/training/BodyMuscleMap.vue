@@ -77,13 +77,13 @@
       <span
         v-for="m in topMuscles"
         :key="m.key"
-        class="inline-flex items-center gap-1 rounded-full border border-primary-500/25 bg-primary-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-500"
+        class="inline-flex items-center gap-1 rounded-full border border-primary-500/25 bg-primary-500/10 px-2 py-0.5 text-xs font-bold text-primary-500"
       >
         <span class="h-1.5 w-1.5 rounded-full bg-primary-500" :style="{ opacity: 0.3 + 0.7 * m.value }"></span>
         {{ label(m.key) }}
       </span>
     </div>
-    <p v-else class="mt-2 text-center text-[10px] font-semibold uppercase tracking-wide text-muted/60">
+    <p v-else class="mt-2 text-center text-xs font-semibold text-muted/60">
       {{ i18n.locale === 'es' ? 'Sin datos musculares' : 'No muscle data' }}
     </p>
   </div>

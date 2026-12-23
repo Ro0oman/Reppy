@@ -4,15 +4,15 @@
   <div v-if="buffs.length" class="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.07] p-2.5 backdrop-blur-sm">
     <div class="mb-1.5 flex items-center gap-1.5 px-0.5">
       <Sparkles class="h-3.5 w-3.5 text-emerald-400" />
-      <span class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-300/80">{{ i18n.t('dash_active_effects') }}</span>
+      <span class="text-xs font-semibold text-emerald-300/80">{{ i18n.t('dash_active_effects') }}</span>
     </div>
     <div class="flex flex-wrap gap-1.5">
       <span v-for="b in buffs" :key="b.type"
         class="flex items-center gap-1.5 rounded-lg border border-emerald-500/25 bg-black/30 px-2 py-1">
         <FlaskConical class="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-        <span class="text-[10px] font-bold text-emerald-200">{{ b.label }}</span>
-        <span class="text-[10px] font-black text-emerald-300">{{ b.value }}</span>
-        <span class="font-mono text-[10px] tabular-nums text-white/45">{{ b.timeLeft }}</span>
+        <span class="text-xs font-bold text-emerald-200">{{ b.label }}</span>
+        <span class="text-xs font-semibold text-emerald-300">{{ b.value }}</span>
+        <span class="font-mono text-xs tabular-nums text-white/45">{{ b.timeLeft }}</span>
       </span>
     </div>
   </div>
