@@ -281,8 +281,9 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS dex_xp INTEGER DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS vig_xp INTEGER DEFAULT 0;
 ALTER TABLE boss_fights ADD COLUMN IF NOT EXISTS weakness_stat VARCHAR(50) DEFAULT 'str';
 
--- Grant 1 chest to all existing users (Safety Update)
-UPDATE users SET boss_chests = GREATEST(boss_chests, 1) WHERE boss_chests IS NULL OR boss_chests = 0;
+-- Solo repara los NULL. Con «OR boss_chests = 0» regalaba un cofre de boss en cada
+-- arranque del servidor a quien hubiese abierto los suyos (este fichero se re-aplica entero).
+UPDATE users SET boss_chests = 1 WHERE boss_chests IS NULL;
 UPDATE users SET level_chests = GREATEST(level_chests, 0) WHERE level_chests IS NULL;
 UPDATE users SET current_level = GREATEST(current_level, 1) WHERE current_level IS NULL OR current_level = 0;
 UPDATE users SET level_chests_claimed = GREATEST(level_chests_claimed, 1) WHERE level_chests_claimed IS NULL OR level_chests_claimed = 0;
@@ -1001,3 +1002,38 @@ CREATE INDEX IF NOT EXISTS idx_workout_photos_user_date ON workout_photos(user_i
 
 -- Premio del primer golpe del día: fecha del último cobrado.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_first_hit_date DATE;
+
+-- =====================================================================
+-- Dic 2026: lo que el código usaba y aquí no existía
+-- =====================================================================
+-- Estas columnas solo estaban en una migración suelta de archive/ (o en ninguna). En una
+-- BD creada con este fichero nadie podía matar a un boss (la serie que lo remataba daba
+-- error y se perdía) ni apuntar una serie en un duelo PvP. Lo vigila tests/schema-sql.test.mjs.
+ALTER TABLE boss_fights ADD COLUMN IF NOT EXISTS last_hit_user_id VARCHAR(255) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE pvp_fights ADD COLUMN IF NOT EXISTS set_count1 INTEGER DEFAULT 0;
+ALTER TABLE pvp_fights ADD COLUMN IF NOT EXISTS set_count2 INTEGER DEFAULT 0;
+
+-- Borrar una cuenta fallaba si había invitado a alguien o ganado un duelo: esas claves
+-- foráneas a users no decían qué hacer al borrar. Se pasan a SET NULL todas las que lo
+-- bloqueen, también las que se añadan sin ON DELETE en el futuro. Si alguna no se puede
+-- cambiar (columna NOT NULL), avisa y sigue: un fallo aquí desharía el fichero entero.
+DO $$
+DECLARE
+  fk RECORD;
+BEGIN
+  FOR fk IN
+    SELECT c.conname, c.conrelid::regclass AS tbl, a.attname AS col
+    FROM pg_constraint c
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass
+      AND c.confdeltype IN ('a', 'r') AND cardinality(c.conkey) = 1 AND NOT a.attnotnull
+  LOOP
+    BEGIN
+      EXECUTE format(
+        'ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES users(id) ON DELETE SET NULL',
+        fk.tbl, fk.conname, fk.conname, fk.col);
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'No se pudo cambiar % en %: %', fk.conname, fk.tbl, SQLERRM;
+    END;
+  END LOOP;
+END $$;
