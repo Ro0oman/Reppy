@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '.env') });
 
-const { query } = await import('./db.js');
+const { query } = await import('../db.js');
 
 const consumables = [
     // Rarity: common (30 min = 1800s)

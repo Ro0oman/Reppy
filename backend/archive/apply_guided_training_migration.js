@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 
 dotenv.config({ path: './backend/.env' });
 
-const { default: pool } = await import('./db.js');
+const { default: pool } = await import('../db.js');
 
 const day = (dayNumber, titleKey, focus, minutes, xp, coins, blocks) => ({
   dayNumber,

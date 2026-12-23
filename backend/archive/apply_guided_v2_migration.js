@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 dotenv.config({ path: './backend/.env' });
 
-const { default: pool } = await import('./db.js');
+const { default: pool } = await import('../db.js');
 
 const exercisesSeed = [
   {

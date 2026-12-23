@@ -10,6 +10,7 @@
     "start": "node index.js",
     "dev": "nodemon index.js",
     "seed:campaign": "node scripts/seed_campaign.js",
+    "seed:dev": "node scripts/seed_dev.js",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs"
   },
   "keywords": [],
