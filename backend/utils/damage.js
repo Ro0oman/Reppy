@@ -194,7 +194,16 @@ export const calculateDamage = (user, reps, type, boss = null, skipBuffs = false
     weaknessBonus: parseFloat(weaknessBonus.toFixed(2)),
     exerciseMatchMult: parseFloat(exerciseMatchMult.toFixed(2)),
     activeMultiplier: parseFloat(activeMultiplier.toFixed(2)),
-    critChance: Math.round(critChance)
+    critChance: Math.round(critChance),
+    // Cuánto multiplica cada cosa, para explicarle al jugador de qué depende su daño.
+    factors: [
+      { stat: 'level', level: glvl, multiplier: levelMult },
+      { stat: 'str', level: strLvl, multiplier: strScale },
+      { stat: 'end', level: endLvl, multiplier: endScale },
+      { stat: 'fth', level: fthLvl, multiplier: fthScale },
+      { stat: 'int', level: intLvl, multiplier: intBonus },
+      { stat: 'cha', level: chaLvl, multiplier: chaBonus },
+    ].map((factor) => ({ ...factor, multiplier: Math.round(factor.multiplier * 100) / 100 })),
   };
 };
 

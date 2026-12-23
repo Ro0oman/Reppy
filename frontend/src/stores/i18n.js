@@ -68,6 +68,11 @@ export const useI18nStore = defineStore('i18n', {
       return (Number(value) || 0).toLocaleString(this.locale === 'es' ? 'es-ES' : 'en-GB', { maximumFractionDigits: decimals });
     },
 
+    /** «12,5 %» o «12.5%». */
+    pct(value, decimals = 1) {
+      return `${this.n(value, decimals)}${this.locale === 'es' ? '\u00a0' : ''}%`;
+    },
+
     /** Con cantidad: `clave_one` si es 1 y `clave` en otro caso. `{n}` sale con separador de miles. */
     tn(key, n, params = {}) {
       return this.t(Number(n) === 1 ? `${key}_one` : key, { n: this.n(n), ...params });

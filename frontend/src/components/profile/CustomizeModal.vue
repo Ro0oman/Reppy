@@ -84,7 +84,7 @@ const tabs = computed(() => [
   { type: 'title', label: i18n.t('custom_tab_title'), hint: i18n.t('custom_hint_title'), field: 'equipped_title_id' },
   { type: 'border', label: i18n.t('custom_tab_border'), hint: i18n.t('custom_hint_border'), field: 'equipped_border_id' },
   { type: 'avatar', label: i18n.t('custom_tab_avatar'), hint: i18n.t('custom_hint_avatar'), field: 'equipped_avatar_id' },
-  { type: 'post_background', label: i18n.t('custom_tab_posts'), hint: i18n.t('custom_hint_posts'), field: 'equipped_post_background_id' },
+  { type: 'post_background', label: i18n.t('custom_tab_posts'), hint: i18n.t('custom_hint_post_background'), field: 'equipped_post_background_id' },
 ]);
 const current = computed(() => tabs.value.find(t => t.type === tab.value));
 const ofType = computed(() => items.value.filter(i => i.type === tab.value));

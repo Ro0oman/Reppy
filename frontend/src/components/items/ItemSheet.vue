@@ -49,7 +49,7 @@ import OsSheet from '@/components/os/OsSheet.vue';
 import ItemVisual from './ItemVisual.vue';
 import { useEquipment } from '@/composables/useEquipment';
 import { useI18nStore } from '@/stores/i18n';
-import { compareStats, damageChangeLabel, effectOf, isConsumable, isGear, kindLabel, statLabel } from '@/utils/items';
+import { compareStats, damageChange, effectOf, isConsumable, isGear, kindLabel, statLabel } from '@/utils/items';
 import { rarityColor } from '@/utils/rarity';
 
 // Ficha de un objeto: `item` null la cierra. Los botones los pone cada pantalla en `footer`.
@@ -65,7 +65,7 @@ watch(() => props.item, (item) => { if (item) shown.value = item; });
 const current = computed(() => equippedIn(shown.value.type));
 const wearing = computed(() => isEquipped(shown.value));
 const rows = computed(() => compareStats(shown.value, wearing.value ? null : current.value));
-const change = computed(() => damageChangeLabel(shown.value));
+const change = computed(() => damageChange(shown.value));
 const effect = computed(() => effectOf(shown.value));
 const versus = computed(() => {
   if (wearing.value) return i18n.t('item_what_it_gives');

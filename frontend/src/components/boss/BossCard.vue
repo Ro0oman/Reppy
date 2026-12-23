@@ -27,12 +27,14 @@
         </div>
       </div>
 
-      <!-- Poder de combate: lo que pega tu siguiente golpe -->
+      <!-- Lo que pegas, y de dónde sale -->
       <div v-if="power" class="flex flex-wrap items-center gap-2 text-sm text-white/70">
-        <Sword class="h-4 w-4" style="color: #ff8a7a" />
-        <span>{{ i18n.t('boss_card_hit') }} <b class="tabular-nums text-white">{{ hitLabel }}</b></span>
-        <span v-if="power.gear > 0" class="chip">{{ i18n.t('dash_gear_bonus') }} +{{ power.gear }}</span>
-        <span v-for="boost in boosts" :key="boost.type" class="chip !text-emerald-300">{{ boost.label }} {{ boost.value }} · {{ boost.timeLeft }}</span>
+        <button type="button" class="flex min-h-[32px] items-center gap-2 text-left hover:text-white" @click="damageOpen = true">
+          <Sword class="h-4 w-4 shrink-0" style="color: #ff8a7a" />
+          <span>{{ i18n.t('boss_card_hit') }} <b class="font-semibold tabular-nums text-white">{{ i18n.n(power.average, 0) }}</b></span>
+          <ChevronRight class="h-4 w-4 shrink-0" />
+        </button>
+        <span v-for="boost in boosts" :key="boost.type" class="chip tabular-nums !text-emerald-300">{{ boost.effect }} · {{ boost.timeLeft }}</span>
       </div>
 
       <button v-if="canClaim" type="button" class="claim" :disabled="claiming" @click="claim">
@@ -57,6 +59,7 @@
   </section>
   <!-- Botín, fases, historial y siguiente jefe -->
   <BossHealth v-if="details" />
+  <DamageSheet v-if="power" :open="damageOpen" :power="power" @close="damageOpen = false" />
 </template>
 
 <script setup>
@@ -64,21 +67,24 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
 import { ChevronDown, ChevronRight, Gift, Skull, Sword, Swords } from 'lucide-vue-next';
 import BossHealth from '@/components/boss/BossHealth.vue';
+import DamageSheet from '@/components/battle/DamageSheet.vue';
 import NewBadge from '@/components/battle/NewBadge.vue';
+import { useActiveBoosts } from '@/composables/useActiveBoosts';
 import { useBossStore } from '@/stores/boss';
 import { lastHit } from '@/utils/lastLog';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 
-const props = defineProps({
+defineProps({
   power: { type: Object, default: null }, // stats.combatPower
-  boosts: { type: Array, default: () => [] },
 });
 
 const i18n = useI18nStore();
 const bossStore = useBossStore();
 const notifications = useNotificationStore();
+const { boosts } = useActiveBoosts();
 const details = ref(false);
+const damageOpen = ref(false);
 const claiming = ref(false);
 const imageFailed = ref(false);
 
@@ -109,11 +115,6 @@ const percentLabel = computed(() => {
 });
 const weakness = computed(() => String(boss.value?.weakness_stat || '').replace(/_xp$/i, '').toUpperCase());
 const number = (v) => Math.round(Number(v) || 0).toLocaleString(i18n.locale === 'es' ? 'es-ES' : 'en-GB');
-const hitLabel = computed(() => {
-  const { minDamage, maxDamage, total: average } = props.power;
-  if (minDamage === undefined) return number(average);
-  return minDamage === maxDamage ? number(minDamage) : `${number(minDamage)}–${number(maxDamage)}`;
-});
 
 watch(() => boss.value?.image_url, () => { imageFailed.value = false; });
 

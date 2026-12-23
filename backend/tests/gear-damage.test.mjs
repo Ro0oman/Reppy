@@ -25,7 +25,7 @@ const inventory = async () => {
 
 before(async () => {
   if (!HAS_DB) return;
-  api = await startApi({ '/users': 'users.js', '/shop': 'shop.js' });
+  api = await startApi({ '/users': 'users.js', '/shop': 'shop.js', '/reps': 'reps.js' });
   ({ calculateDamage } = await import('../utils/damage.js'));
   ({ getUserWithGear } = await import('../utils/user.js'));
   await addItem('puesta', 'weapon', { str: 10 });
@@ -73,6 +73,19 @@ test('una poción activa no cambia la comparación', opts, async () => {
     [nora, { dex: { value: 100, expiry } }, expiry]);
   assert.equal((await inventory()).mejor.damage_change, mejor.damage_change);
   await api.query(`UPDATE users SET stat_buffs = '{}', damage_multiplier = 1, damage_multiplier_expiry = NULL WHERE id = $1`, [nora]);
+});
+
+test('las partes en que se explica el daño son las que lo forman', opts, async () => {
+  const { status, json: { combatPower } } = await api.call('GET', '/reps/stats', { as: nora });
+  assert.equal(status, 200);
+  const { factors, base, gear, buff, total, average, critChance, critMultiplier } = combatPower;
+  assert.ok(Math.abs(base + gear + buff - total) <= 2, 'base, equipo y poción suman el golpe sin crítico');
+  assert.ok(average > total, 'la media cuenta los críticos');
+  assert.ok(Math.abs(average - total * (1 + (critChance / 100) * (critMultiplier - 1))) / average < 0.02);
+  // Dominada: ×3, y la fe suma además 5 por nivel.
+  const product = factors.reduce((all, factor) => all * factor.multiplier, 3) + factors.find((f) => f.stat === 'fth').level * 5;
+  assert.ok(Math.abs(product - total) / total < 0.02, `${product.toFixed(1)} frente a ${total}`);
+  assert.equal(factors.find((f) => f.stat === 'str').level, (await getUserWithGear(nora)).str_lvl, 'con lo que suma el equipo');
 });
 
 test('las ofertas del día llevan la misma cifra', opts, async () => {

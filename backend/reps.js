@@ -215,6 +215,8 @@ router.get('/stats', authenticate, async (req, res) => {
       overall,
       combatPower: {
         total: dmgPerRep.totalDamage,
+        average: dmgPerRep.avgDamage,
+        factors: dmgPerRep.factors,
         base: dmgPerRep.baseDamage,
         gear: dmgPerRep.gearBonus,
         buff: dmgPerRep.buffBonus,

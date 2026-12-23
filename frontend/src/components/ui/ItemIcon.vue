@@ -7,7 +7,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
-import { FlaskConical, Footprints, HardHat, LayoutGrid, Shield, Sparkles, Sword } from 'lucide-vue-next';
+import { CircleUserRound, FlaskConical, Footprints, HardHat, Image, LayoutGrid, Shield, Sparkles, Sword, Tag, UserRound } from 'lucide-vue-next';
 
 // Dibujo de un objeto. `name` es su `svg_key`: «gi:<nombre>» para los iconos de
 // game-icons (public/game-icons) o «ticket». Es decorativo: el nombre va siempre al lado.
@@ -17,7 +17,10 @@ const props = defineProps({
   className: { type: String, default: 'w-6 h-6' },
 });
 
-const FALLBACKS = { head: HardHat, weapon: Sword, armor: Shield, boots: Footprints, consumable: FlaskConical, bundle: LayoutGrid };
+const FALLBACKS = {
+  head: HardHat, weapon: Sword, armor: Shield, boots: Footprints, consumable: FlaskConical, bundle: LayoutGrid,
+  title: Tag, border: CircleUserRound, avatar: UserRound, background: Image, post_background: Image,
+};
 
 // Iconos que la base de datos nombra pero no están en public/game-icons (17 de los 105 objetos
 // salían con la imagen rota). Mientras no se añada el suyo, el más parecido de los que hay.
@@ -42,7 +45,7 @@ const ALIASES = {
 };
 
 const src = computed(() => {
-  if (props.name === 'ticket') return '/assets/chests/ticket.svg';
+  if (['ticket', 'gi:ticket'].includes(props.name)) return '/assets/chests/ticket.svg';
   if (!props.name?.startsWith('gi:')) return null;
   const icon = props.name.slice(3);
   return `/game-icons/${ALIASES[icon] || icon}.svg`;

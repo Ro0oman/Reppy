@@ -1,16 +1,18 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import axios from 'axios';
 import { useAuthStore } from '@/stores/auth';
+import { useI18nStore } from '@/stores/i18n';
 
-// Cada tipo de cofre: su ruta en /api/boss y el contador de la persona que gasta.
+// Cada tipo de cofre: su ruta en /api/boss, el contador de la persona que gasta y cómo se llama.
 const CHESTS = {
-  legendary: { path: 'open-legendary-chest', counter: 'legendary_chests' },
-  epic: { path: 'open-epic-chest', counter: 'epic_chests' },
-  level: { path: 'open-level-chest', counter: 'level_chests' },
-  normal: { path: 'open-chest', counter: 'boss_chests' },
+  legendary: { path: 'open-legendary-chest', counter: 'legendary_chests', name: 'chest_legendary' },
+  epic: { path: 'open-epic-chest', counter: 'epic_chests', name: 'chest_epic' },
+  level: { path: 'open-level-chest', counter: 'level_chests', name: 'chest_level' },
+  normal: { path: 'open-chest', counter: 'boss_chests', name: 'chest_normal' },
 };
 /** De mejor a peor. */
 export const CHEST_KINDS = Object.keys(CHESTS);
+export const chestName = (kind) => useI18nStore().t(CHESTS[kind]?.name || 'chest_normal');
 
 export function useChests() {
   const authStore = useAuthStore();
@@ -22,6 +24,7 @@ export function useChests() {
   const openedChest = ref(null);
 
   const chestCount = (kind) => authStore.user?.[CHESTS[kind].counter] || 0;
+  const chestTotal = computed(() => CHEST_KINDS.reduce((total, kind) => total + chestCount(kind), 0));
 
   /** Gasta un cofre. Si falla, lanza el error: quien llama decide qué decir. */
   const openChest = async (kind) => {
@@ -38,5 +41,5 @@ export function useChests() {
     }
   };
 
-  return { opening, openedChest, chestCount, openChest };
+  return { opening, openedChest, chestCount, chestTotal, openChest };
 }

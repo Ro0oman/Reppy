@@ -215,10 +215,12 @@ router.post('/daily/claim/:id', authenticate, async (req, res) => {
   }
 });
 
-// Mark item as seen
-router.post('/mark-seen/:id', authenticate, async (req, res) => {
+// Quita la marca de «nuevo» a un objeto (en la ruta) o a los que se acaban de enseñar (`items`).
+router.post('/mark-seen{/:id}', authenticate, async (req, res) => {
   try {
-    await query('UPDATE user_items SET is_new = FALSE WHERE user_id = $1 AND item_id = $2', [req.user.id, parseItemId(req.params.id)]);
+    const ids = req.params.id ? [req.params.id] : req.body?.items;
+    if (!Array.isArray(ids) || ids.length > 1000) throw new RequestError(400, 'Faltan los objetos');
+    await query('UPDATE user_items SET is_new = FALSE WHERE user_id = $1 AND item_id = ANY($2) AND is_new', [req.user.id, ids.map(parseItemId)]);
     res.json({ message: 'Marked as seen' });
   } catch (error) {
     sendError(res, error, 'Error al marcar el objeto como visto');

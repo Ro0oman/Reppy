@@ -329,6 +329,9 @@ textarea.os-field { padding-block: 12px; resize: none; }
 .os-sheet__foot { display: flex; gap: 8px; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--os-line); }
 .os-sheet__foot > * { flex: 1; }
 .os-sheet:has(.os-sheet__foot) .os-sheet__body { padding-bottom: 20px; }
+/* Pantalla completa en el móvil: abrir un cofre, la ruleta */
+.os-sheet--full { height: 100dvh; max-height: none; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); }
+.os-sheet--full .os-sheet__body { flex: 1; }
 
 @media (min-width: 640px) {
   .os-sheet-layer { align-items: center; padding: 24px; }
@@ -336,6 +339,7 @@ textarea.os-field { padding-block: 12px; resize: none; }
   .os-sheet--sm { max-width: 24rem; }
   .os-sheet--lg { max-width: 44rem; }
   .os-sheet--xl { max-width: 60rem; }
+  .os-sheet--full { max-width: 32rem; height: min(100%, 40rem); border: 1px solid var(--os-line-strong); border-radius: var(--os-radius-sheet); }
   .os-sheet__foot > * { flex: 0 1 auto; }
   .os-sheet__foot { justify-content: flex-end; }
 }

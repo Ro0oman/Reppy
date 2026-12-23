@@ -39,7 +39,7 @@ const props = defineProps({
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   label: { type: String, default: undefined },
-  size: { type: String, default: 'md' }, // sm | md | lg | xl
+  size: { type: String, default: 'md' }, // sm | md | lg | xl | full
   role: { type: String, default: 'dialog' },
   // Mientras se guarda o gira la ruleta no se puede cerrar.
   dismissible: { type: Boolean, default: true },

@@ -46,13 +46,13 @@ export const compareStats = (item, equipped) => {
     .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
 };
 
-/** «+12,5 % de daño», o '' si no cambia. La cifra la calcula el servidor (`damage_change`). */
-export const damageChangeLabel = (item) => {
+/** Lo que cambiaría el daño medio al ponérselo («+12,5 %»), o '' si nada. Lo calcula el servidor. */
+export const damageChange = (item) => {
   const change = Number(item?.damage_change) || 0;
-  if (!change) return '';
-  const i18n = useI18nStore();
-  return i18n.t('item_damage_change', { n: `${change > 0 ? '+' : '−'}${i18n.n(Math.abs(change))}` });
+  return change ? `${change > 0 ? '+' : '−'}${useI18nStore().pct(Math.abs(change))}` : '';
 };
+/** «+12,5 % de daño» */
+export const damageChangeLabel = (item) => damageChange(item) && useI18nStore().t('item_damage_change', { n: damageChange(item) });
 
 /** Qué hace una poción: { effect: «+60 % de daño», duration: «3 h» }. */
 export const effectOf = (item) => {
@@ -64,7 +64,7 @@ export const effectOf = (item) => {
     .map((stat) => ({ stat, value: Number(stats[`${stat}_bonus`] || stats[stat]) || 0 }))
     .filter(({ value }) => value)
     .map(({ stat, value }) => `${signed(value)} ${statLabel(stat)}`);
-  if (multiplier > 1) effects.unshift(i18n.t('item_damage_change', { n: `+${i18n.n(Math.round((multiplier - 1) * 100))}` }));
+  if (multiplier > 1) effects.unshift(i18n.t('item_damage_change', { n: `+${i18n.pct((multiplier - 1) * 100, 0)}` }));
   // Sin duración propia, el servidor pone una hora (backend/shop.js).
   return { effect: effects.join(' · '), duration: formatDuration(Number(stats.duration) || 3600) };
 };

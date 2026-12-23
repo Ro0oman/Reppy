@@ -171,6 +171,25 @@ test('una poción sin efectos configurados funciona igual', opts, async () => {
   assert.equal(await owned(id, potion), 1);
 });
 
+test('marcar como vistos solo toca los objetos indicados y los propios', opts, async () => {
+  const [id, other] = [await api.user('ordenada'), await api.user('ajena')];
+  const items = [await item('visto_a'), await item('visto_b'), await item('visto_c')];
+  for (const owner of [id, other]) {
+    for (const itemId of items) await api.query('INSERT INTO user_items (user_id, item_id, is_new) VALUES ($1, $2, TRUE)', [owner, itemId]);
+  }
+  const fresh = async (owner) => (await api.query('SELECT item_id FROM user_items WHERE user_id = $1 AND is_new ORDER BY item_id', [owner])).rows.map(r => r.item_id);
+
+  assert.equal((await api.call('POST', '/shop/mark-seen', { as: id, body: { items: items.slice(0, 2) } })).status, 200);
+  assert.deepEqual(await fresh(id), [items[2]]);
+  assert.equal((await api.call('POST', `/shop/mark-seen/${items[2]}`, { as: id })).status, 200, 'la forma de siempre sigue valiendo');
+  assert.deepEqual(await fresh(id), []);
+  assert.deepEqual(await fresh(other), items);
+
+  for (const body of [{}, { items: 'todos' }, { items: ['x'] }]) {
+    assert.equal((await api.call('POST', '/shop/mark-seen', { as: id, body })).status, 400);
+  }
+});
+
 test('un id que no es un número da 400 y nunca detalles internos', opts, async () => {
   const id = await api.user('curiosa');
   const calls = [

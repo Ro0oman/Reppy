@@ -20,7 +20,7 @@
     </section>
 
     <!-- El jefe: vida, imagen, tu golpe y la entrada a la batalla -->
-    <BossCard ref="bossCardRef" :power="isLoading ? null : stats.combatPower" :boosts="activePotions" />
+    <BossCard ref="bossCardRef" :power="isLoading ? null : stats.combatPower" />
 
     <!-- ¿Puedes prestigiar? Solo aparece cuando se cumple el requisito -->
     <PrestigeReadyBanner />
@@ -138,7 +138,7 @@ import GoalOnboardingModal from '@/components/modals/GoalOnboardingModal.vue';
 import SkillTreeModal from '@/components/dashboard/SkillTreeModal.vue';
 import { useEnergyStore } from '@/stores/energy';
 import { getLocalDateString } from '@/utils/dateUtils.js';
-import { buildActiveBoosts } from '@/utils/activeBuffs';
+import { useActiveBoosts } from '@/composables/useActiveBoosts';
 
 const authStore = useAuthStore();
 const i18n = useI18nStore();
@@ -402,30 +402,9 @@ watch(todayProgress, (to, from) => {
 }, { immediate: true });
 
 
-const currentTime = ref(new Date());
-let timerInterval = null;
-
-const activePotions = computed(() => buildActiveBoosts(authStore.user, currentTime.value, i18n));
-
-// The 1s tick only exists to count down / expire active buffs. Run it solely
-// while there are buffs, so an idle dashboard doesn't re-render every second.
-// activePotions also reacts to authStore.user, so activating a buff (a user
-// update) restarts the timer even while it's frozen. See issue #277.
-const startEffectTimer = () => {
-  if (timerInterval) return;
-  currentTime.value = new Date();
-  timerInterval = setInterval(() => { currentTime.value = new Date(); }, 1000);
-};
-const stopEffectTimer = () => {
-  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-};
-
-// Drive the timer off active-buff count, and refresh combat stats on expiry.
-watch(() => activePotions.value.length, (newLen, oldLen = 0) => {
-  if (newLen > 0) startEffectTimer();
-  else stopEffectTimer();
-  if (newLen < oldLen) refreshAfterLog();
-}, { immediate: true });
+// Al acabarse una poción cambia lo que pegas.
+const { activeTypes } = useActiveBoosts();
+watch(activeTypes, (types, before) => { if (types.length < before.length) refreshAfterLog(); });
 
 // Datos globales del panel: hoy solo el perfil (retos, racha y reto semanal viven en TodayBlock).
 const fetchGlobalData = () => authStore.fetchProfile();
@@ -589,12 +568,9 @@ onMounted(async () => {
 
   fetchData({ skipFetchMine: true });
   handleLogQueryIntent();
-  // The active-effects timer is started on demand by the activePotions watcher,
-  // so an idle dashboard with no buffs never ticks every second (issue #277).
 });
 
 onUnmounted(() => {
-  if (timerInterval) clearInterval(timerInterval);
   if (progressRaf) cancelAnimationFrame(progressRaf);
   window.removeEventListener('resize', updateIsMobile);
 });

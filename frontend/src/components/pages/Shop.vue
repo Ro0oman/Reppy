@@ -50,7 +50,7 @@
           <section>
             <h2 class="os-section mb-3">{{ i18n.t('shop_chests_title') }}</h2>
             <div class="os-card os-rows overflow-hidden">
-              <ShopRow v-for="chest in shop.chests" :key="chest.id" :item="chest" :title="chestName(chest)" :text="chestText(chest)" @open="selectedChest = chest">
+              <ShopRow v-for="chest in shop.chests" :key="chest.id" :item="chest" :title="chestName(chest.id)" :text="chestText(chest)" @open="selectedChest = chest">
                 <template #icon><ChestIcon :variant="chest.id" class-name="h-10 w-10 object-contain" /></template>
               </ShopRow>
               <ShopRow v-if="ticket" :item="ticket" :title="ticket.name" :text="effectLine(ticket)" @open="selected = ticket">
@@ -112,7 +112,7 @@
       </template>
     </ItemSheet>
 
-    <OsSheet :open="Boolean(selectedChest)" :title="shownChest && chestName(shownChest)" size="sm" @close="selectedChest = null">
+    <OsSheet :open="Boolean(selectedChest)" :title="shownChest && chestName(shownChest.id)" size="sm" @close="selectedChest = null">
       <template v-if="shownChest">
         <div class="grid h-44 place-items-center rounded-xl bg-[var(--os-panel-raised)]"><ChestIcon :variant="shownChest.id" class-name="h-28 w-28 object-contain" /></div>
         <p class="mt-4 text-sm leading-relaxed text-muted">{{ chestText(shownChest) }}. {{ i18n.t('shop_chest_opens') }}</p>
@@ -157,7 +157,7 @@ import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 import { useRouletteStore } from '@/stores/roulette';
 import { useShopStore } from '@/stores/shop';
-import { useChests } from '@/composables/useChests';
+import { chestName, useChests } from '@/composables/useChests';
 import { useEquipment } from '@/composables/useEquipment';
 import { formatHoursLeft } from '@/utils/duration';
 import { canAfford, COSMETIC_TYPES, effectLine, isConsumable, isCosmetic, isGear, itemId } from '@/utils/items';
@@ -227,8 +227,6 @@ const cosmetics = computed(() => catalogue.value
 const shownCount = ref(PAGE);
 watch([tab, category], () => { shownCount.value = PAGE; });
 
-const CHEST_NAMES = { normal: 'chest_normal', epic: 'chest_epic', legendary: 'chest_legendary' };
-const chestName = (chest) => (CHEST_NAMES[chest.id] ? i18n.t(CHEST_NAMES[chest.id]) : chest.name);
 const chestText = ({ id, contents: { coins, items: [min, max] } }) => i18n.t(`shop_chest_has_${id}`, { coins: i18n.n(coins), min, max });
 
 // ── Fichas abiertas. `shown…` guarda lo último, para que no se vacíen mientras se cierran ──

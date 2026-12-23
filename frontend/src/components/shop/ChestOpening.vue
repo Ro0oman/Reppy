@@ -1,433 +1,177 @@
 <template>
-  <Teleport to="body">
-    <div class="cursor-pointer fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4 bg-black/95 backdrop-blur-lg animate-in overflow-y-auto" @click="handleGlobalClick">
-      <!-- Main Container (Clash Royale Style) -->
-      <div v-if="clashMode" key="clash" class="relative w-full max-w-4xl flex flex-col items-center justify-center min-h-[100dvh]">
-        <!-- Close Button -->
-        <button @click.stop="close"
-          class="absolute top-6 right-6 z-50 p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition">
-          <X class="w-5 h-5 text-white" />
-        </button>
-        
-        <!-- 1. Closed Chest View -->
-        <div v-if="currentRevealIndex === -1" key="closed" class="flex flex-col items-center gap-8 cursor-pointer group"
-             :class="isShaking ? 'animate-shake-gentle' : ''">
-            <div class="relative">
-               <!-- Basic Ambient Glow -->
-               <div class="absolute -inset-20 blur-[100px] rounded-full group-hover:bg-opacity-40 transition"
-                    :class="isLegendaryChest ? 'bg-amber-500/20' : (isEpicChest ? 'bg-purple-500/20' : 'bg-primary-500/20')"></div>
-               
-               <!-- EXTRA LEGENDARY GLOW LAYERS -->
-               <template v-if="isLegendaryChest">
-                  <div class="absolute -inset-40 blur-[150px] rounded-full animate-legendary-pulse bg-amber-400/10 pointer-events-none"></div>
-                  <div class="absolute -inset-10 blur-[50px] rounded-full bg-white/5 pointer-events-none"></div>
-               </template>
+  <OsSheet size="full" :title="chestName(reward.chest)" :subtitle="progress" :z-index="120" @close="emit('close')">
+    <div class="scene" @click="stage !== 'summary' && advance()">
+      <Transition name="chest" mode="out-in" type="transition">
+        <ChestIcon v-if="stage === 'closed'" key="closed" :variant="reward.chest" class-name="chest h-44 w-44 object-contain sm:h-52 sm:w-52" />
 
-               <ChestIcon :variant="isLegendaryChest ? 'legendary' : (isEpicChest ? 'epic' : 'normal')" class-name="w-40 h-40 md:w-64 md:h-64 relative z-10 transition-all object-contain" 
-                        :class="[
-                          isLegendaryChest ? 'text-amber-500' : 
-                          (isEpicChest ? 'text-purple-500' : 
-                          'text-primary-500 / 0.4)]'),
-                          clickedFlash ? 'scale-110' : ''
-                        ]" />
-               <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-white/5 blur-3xl rounded-full scale-150 -z-10"></div>
-            </div>
-            <div class="text-center z-10">
-               <h3 class="text-3xl md:text-5xl font-bold text-white mb-4"
-                   :class="isLegendaryChest ? 'text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-500 to-amber-700' : ''">
-                 {{ isLegendaryChest ? i18n.t('chest_legendary') : (isEpicChest ? i18n.t('chest_epic') : i18n.t('chest_boss')) }}
-               </h3>
-              <div class="inline-flex items-center gap-3 px-6 py-2 bg-white/5 border border-white/10 rounded-full backdrop-blur-md">
-                 <Zap class="w-4 h-4 text-primary-500" />
-                 <span class="text-xs md:text-[12px] font-semibold text-zinc-400">{{ i18n.t('chest_tap_open') }}</span>
-              </div>
-           </div>
-        </div>
-
-        <!-- 2. Reward Reveal Sequence -->
-        <div v-else-if="currentRevealIndex < reward.rewards.length" 
-             class="flex flex-col items-center gap-12 w-full px-8 cursor-pointer" 
-             :class="isLegendaryReward ? 'animate-legendary-reveal' : 'animate-reveal'"
-             :key="'reveal-' + currentRevealIndex">
-           <div class="relative p-8 md:p-16 rounded-2xl bg-white/[0.02] border border-white/10 shadow-2xl flex flex-col items-center w-full max-w-lg backdrop-blur-md"
-                :class="isLegendaryReward ? 'border-amber-500/30' : ''">
-              
-              <!-- Legendary Special Effect Background -->
-              <template v-if="isLegendaryReward">
-                 <div class="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
-                    <div class="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-amber-500/5"></div>
-                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200%] h-40 bg-amber-400/5 blur-[80px] -rotate-45"></div>
-                 </div>
-              </template>
-
-              <!-- Rarity Glow Background -->
-              <div class="absolute inset-0 blur-[120px] opacity-20 rounded-full" :class="getRarityGlow(activeReward)"></div>
-
-              <!-- Card Header -->
-              <div class="mb-8 text-center">
-                 <div class="inline-block px-4 py-1 rounded-full text-xs font-semibold mb-4" :class="getRarityClasses(activeReward)">
-                    {{ activeReward.type === 'coins' ? i18n.t('rarity_resources') : getRarityLabel(activeReward.data.rarity) }}
-                 </div>
-              </div>
-
-              <!-- Reward Icon -->
-              <div class="relative z-10 mb-12 transform scale-150 transition-transform duration-500">
-                 <div v-if="isLegendaryReward" class="absolute inset-0 bg-amber-400 blur-[60px] rounded-full legendary-flare opacity-50"></div>
-                 <div v-if="activeReward.type === 'coins'" class="p-6 bg-yellow-500/10 rounded-2xl border border-yellow-500/20">
-                    <Coins class="w-20 h-20 text-yellow-400" />
-                 </div>
-                 <div v-else class="relative w-32 h-32 flex items-center justify-center">
-                    <BackgroundEffect v-if="activeReward.data.type === 'background' || activeReward.data.type === 'post_background' || activeReward.data.type === 'avatar'" 
-                                     :background-css="activeReward.data.css_value" is-preview class="rounded-2xl shadow-2xl" />
-                    <div v-else class="w-full h-full flex items-center justify-center bg-primary-500/10 border border-primary-500/20 rounded-2xl">
-                       <ItemIcon :name="activeReward.data.svg_key" :type="activeReward.data.type" className="w-16 h-16 text-primary-500" />
-                    </div>
-                 </div>
-              </div>
-
-              <!-- Reward Details -->
-              <div class="text-center z-10 w-full">
-                 <h2 class="text-4xl md:text-6xl font-bold text-white leading-none mb-6 drop-shadow-2xl">
-                    {{ activeReward.type === 'coins' ? `+${activeReward.amount}` : activeReward.data.name }}
-                 </h2>
-                 <p v-if="activeReward.note" class="text-primary-400 text-xs md:text-sm font-bold max-w-xs mx-auto leading-relaxed">
-                    {{ noteLabel(activeReward) }}
-                 </p>
-                 <p v-if="activeReward.type === 'item'" class="mt-2 text-zinc-500 text-xs md:text-sm font-bold max-w-xs mx-auto leading-relaxed">
-                    {{ activeReward.data.description }}
-                 </p>
-              </div>
-              
-              <!-- Footer Indicator -->
-              <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3">
-                 <div class="px-6 py-2 bg-zinc-900 border border-white/10 rounded-full shadow-2xl">
-                    <span class="text-xs font-semibold text-primary-500">
-                       {{ i18n.t('chest_cards_left', { n: reward.rewards.length - currentRevealIndex - 1 }) }}
-                    </span>
-                 </div>
-              </div>
-           </div>
-        </div>
-
-        <!-- 3. Summary View (Final) -->
-        <div v-else key="summary" class="p-8 md:p-12 text-center animate-in-up flex flex-col items-center w-full max-w-3xl">
-           <div class="mb-12 inline-flex items-center gap-4 px-8 py-3 rounded-2xl bg-neon-lime/10 border border-neon-lime/20">
-             <Trophy class="w-6 h-6 text-neon-lime" />
-             <span class="text-[12px] font-semibold text-neon-lime">{{ i18n.t('x_chest_done') }}</span>
-           </div>
-           
-           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full mb-16">
-              <div v-for="(r, idx) in reward.rewards" :key="idx" 
-                   class="p-6 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center gap-6 group hover:bg-white/10 transition hover:-translate-y-1">
-                 <div class="w-16 h-16 rounded-2xl bg-primary-500/10 border border-primary-500/20 flex items-center justify-center">
-                    <Coins v-if="r.type === 'coins'" class="w-8 h-8 text-yellow-400" />
-                    <ItemIcon v-else :name="r.data.svg_key" :type="r.data.type" className="w-8 h-8 text-primary-500" />
-                 </div>
-                 <div class="text-left">
-                    <p class="text-sm font-semibold text-white leading-none mb-2">
-                       {{ r.type === 'coins' ? '+' + r.amount : r.data.name }}
-                    </p>
-                    <p class="text-xs font-bold text-zinc-500">{{ r.type === 'coins' ? noteLabel(r) : getRarityLabel(r.data.rarity) }}</p>
-                 </div>
-              </div>
-           </div>
-
-           <button @click.stop="close" 
-             class="btn-reppy !px-20 !py-6 !text-xl shadow-[0_20px_50px_hsl(var(--primary) / 0.3)] transition-transform">
-             {{ i18n.t('x_chest_collect') }}
-           </button>
-        </div>
-
-      </div>
-
-      <!-- Ruleta de objetos (cofre de batalla) -->
-      <div v-else key="reel" class="relative w-full max-w-4xl min-h-[100dvh] md:min-h-0 bg-steel-grey/40 border-x md:border border-white/10 rounded-none md:rounded-2xl / 0.1)] flex flex-col group overflow-hidden" @click.stop>
-        <!-- Close Button (Post-Animation) -->
-        <button v-if="finished" @click="close" 
-          class="absolute top-6 right-6 md:top-8 md:right-8 z-50 p-3 md:p-4 bg-white/5 hover:bg-white/10 rounded-2xl transition">
-          <X class="w-5 h-5 md:w-6 md:h-6 text-white" />
-        </button>
-
-        <!-- Protocol Header -->
-        <div class="pt-10 md:pt-16 pb-6 text-center px-6 md:px-8 z-10">
-          <div class="inline-flex items-center gap-3 px-4 py-1.5 bg-primary-500/10 border border-primary-500/20 rounded-full mb-6">
-             <Zap class="w-3.5 h-3.5 text-primary-500" />
-             <span class="text-xs font-semibold text-primary-500">{{ i18n.t('chest_opening') }}</span>
-          </div>
-          <h2 class="text-3xl md:text-5xl font-bold text-white leading-none mb-3">
-            {{ i18n.t('chest_title') }}
-          </h2>
-          <p class="text-xs font-semibold text-zinc-600">{{ i18n.t('chest_subtitle') }}</p>
-        </div>
-
-        <!-- High-Stakes Rolling Reel (CS style) -->
-        <div class="relative py-10 md:py-16 bg-black/60 border-y border-white/5 overflow-hidden">
-          <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-primary-500 z-20 / 0.4)]">
-             <div class="absolute -top-1 -left-1.5 w-3.5 h-3.5 bg-primary-500 rotate-45 border border-white/20"></div>
-             <div class="absolute -bottom-1 -left-1.5 w-3.5 h-3.5 bg-primary-500 rotate-45 border border-white/20"></div>
-          </div>
-          <div ref="reelRef" class="flex transition-transform duration-[6s] reel-physics" :style="{ transform: `translateX(${translateX}px)` }">
-            <div v-for="(item, index) in localReel" :key="index" 
-              class="flex-shrink-0 w-32 h-32 md:w-44 md:h-44 mx-1.5 rounded-2xl md:rounded-2xl border flex flex-col items-center justify-center p-3 md:p-4 transition duration-700"
-              :class="[
-                item.is_seasonal ? 'bg-primary-500/10 border-primary-500/30' : 'bg-white/[0.04] border-white/10',
-                finished && index === winningIndex ? 'scale-110 border-primary-500 bg-primary-500/20 / 0.2)] grayscale-0 opacity-100' : 
-                (finished ? 'opacity-10 grayscale scale-90' : 'opacity-70 grayscale-[0.4]')
-              ]">
-              <div class="w-16 h-16 md:w-24 md:h-24 mb-3 md:mb-4 relative flex items-center justify-center overflow-hidden rounded-2xl">
-                 <div v-if="item.type === 'title'" class="text-xl md:text-3xl font-bold text-white/10 select-none">Aa</div>
-                 <div v-else-if="item.type === 'border'" class="w-12 h-12 md:w-16 md:h-16 rounded-full border-[4px] md:border-[6px] border-white/10"></div>
-                 <BackgroundEffect v-else-if="item.type === 'background' || item.type === 'post_background' || item.type === 'avatar'" 
-                                  :background-css="item.css_value" is-preview class="scale-50 rounded-xl" />
-                 <div v-else-if="item.type === 'coins'" class="p-3 md:p-4 bg-primary-500/10 rounded-2xl">
-                    <Coins class="w-8 h-8 md:w-10 md:h-10 text-primary-500" />
-                 </div>
-                 <ItemIcon v-else :name="item.svg_key" :type="item.type" className="w-12 h-12 md:w-16 md:h-16 text-white" />
-                 <div v-if="item.is_seasonal" class="absolute inset-0 bg-primary-500/5"></div>
-              </div>
-              <span class="text-xs font-semibold text-center text-white/50 truncate w-full px-2">{{ item.name }}</span>
-              <span v-if="item.is_seasonal" class="text-xs font-semibold text-primary-500 mt-2">{{ i18n.t('chest_legendary_tag') }}</span>
+        <!-- Cofre de nivel: pasan objetos hasta que la aguja para en el que toca -->
+        <div v-else-if="stage === 'reel'" key="reel" class="reel">
+          <i class="reel__needle"></i>
+          <div ref="strip" class="reel__strip" :class="{ 'reel__strip--on': rolling }" :style="{ transform: `translateX(${shift}px)` }" @transitionend.self="stopReel">
+            <div v-for="(item, i) in reel" :key="i" class="reel__item" :class="{ 'reel__item--off': stopped && i !== WINNER }">
+              <span class="block h-20 w-full overflow-hidden rounded-lg"><ItemVisual v-if="item" :item="item" /><Coins v-else class="m-auto h-full w-9 text-amber-500" /></span>
+              <span class="mt-2 block truncate text-xs text-muted">{{ item?.name || i18n.t('ui_coins') }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Result View -->
-        <div v-if="finished" class="p-8 md:p-12 text-center animate-in-up flex flex-col items-center pb-24 md:pb-12 overflow-y-auto max-h-[60vh] scrollbar-hide">
-          <div class="mb-6 md:mb-8 inline-flex items-center gap-4 px-6 py-2 rounded-xl bg-neon-lime/10 border border-neon-lime/20">
-            <Trophy class="w-4 h-4 md:w-5 md:h-5 text-neon-lime" />
-            <span class="text-xs font-semibold text-neon-lime">{{ i18n.t('chest_success') }}</span>
+        <!-- Los demás, de uno en uno -->
+        <div v-else-if="stage === 'cards'" :key="index" class="w-full max-w-xs text-center" aria-live="polite">
+          <div class="h-56 overflow-hidden rounded-xl border bg-[var(--os-panel-raised)]" :style="{ borderColor: card.color }">
+            <ItemVisual v-if="card.item" :item="card.item" large />
+            <span v-else class="grid h-full place-items-center"><Coins class="h-20 w-20 text-amber-500" /></span>
           </div>
-          <div class="space-y-3 md:space-y-4 mb-8 md:mb-10 max-w-lg">
-             <h3 class="text-3xl md:text-5xl font-bold text-white leading-none px-4">
-               {{ reward.item ? reward.item.name : i18n.t('chest_coins_reward', { n: reward.coins }) }}
-             </h3>
-             <p v-if="reward.item" class="text-zinc-500 text-xs md:text-sm font-bold leading-relaxed px-6 md:px-8">
-               {{ reward.item.description }}
-             </p>
-             <p v-for="extra in extras" :key="extra" class="text-sm md:text-lg font-semibold text-yellow-400">{{ extra }}</p>
-          </div>
-          <button @click="close" class="btn-reppy !px-12 md:!px-16 !py-4 md:!py-5 !text-base md:!text-lg shadow-2xl mb-8 md:mb-0">
-            {{ i18n.t('x_chest_collect') }}
-          </button>
+          <p v-if="card.item" class="mt-5 flex items-center justify-center gap-1.5 text-sm text-muted"><i class="os-rarity" :style="{ background: card.color }"></i>{{ kindLabel(card.item) }}</p>
+          <p class="mt-1 text-2xl font-semibold leading-tight text-foreground" :class="{ 'mt-5': !card.item }">{{ card.name }}</p>
+          <p v-if="card.detail" class="mt-2 text-sm text-muted">{{ card.detail }}</p>
+          <p v-if="card.note" class="mt-2 text-sm text-muted">{{ card.note }}</p>
         </div>
-      </div>
+
+        <!-- Todo lo que ha salido -->
+        <ul v-else key="summary" class="os-rows w-full self-start">
+          <li v-for="(entry, i) in cards" :key="i" class="flex items-center gap-3 py-3">
+            <span class="os-tile !h-12 !w-12"><ItemIcon v-if="entry.item" :name="entry.item.svg_key || ''" :type="entry.item.type" class-name="h-8 w-8" /><Coins v-else class="h-6 w-6 text-amber-500" /></span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-medium text-foreground">{{ entry.name }}</span>
+              <span v-if="entry.item" class="mt-0.5 flex items-baseline gap-1.5 text-sm leading-snug text-muted"><i class="os-rarity" :style="{ background: entry.color }"></i>{{ kindLabel(entry.item) }}</span>
+              <span v-else-if="entry.note" class="block text-sm text-muted">{{ entry.note }}</span>
+            </span>
+            <button v-if="entry.item && canWear(entry.item)" type="button" class="os-command os-command--sm os-command--secondary" :disabled="saving || isEquipped(entry.item)" @click="toggleEquip(entry.item)">
+              {{ i18n.t(isEquipped(entry.item) ? 'item_equipped' : 'item_equip') }}
+            </button>
+          </li>
+        </ul>
+      </Transition>
     </div>
-  </Teleport>
+    <template #footer><button type="button" class="os-command" @click="advance">{{ i18n.t(ACTIONS[stage]) }}</button></template>
+  </OsSheet>
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, computed } from 'vue';
-import { X, Trophy, Sparkles, Zap, Coins } from 'lucide-vue-next';
-import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
-import ItemIcon from '@/components/ui/ItemIcon.vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { Coins } from 'lucide-vue-next';
+import ItemVisual from '@/components/items/ItemVisual.vue';
+import OsSheet from '@/components/os/OsSheet.vue';
 import ChestIcon from '@/components/ui/ChestIcon.vue';
-import confetti from 'canvas-confetti';
+import ItemIcon from '@/components/ui/ItemIcon.vue';
 import { useAudio } from '@/composables/useAudio';
-import { normalizeRarity, rarityBadgeClass, rarityGlowClass, rarityLabel as rarityLabelUtil } from '@/utils/rarity';
+import { chestName } from '@/composables/useChests';
+import { useEquipment } from '@/composables/useEquipment';
 import { useI18nStore } from '@/stores/i18n';
+import { celebrate } from '@/utils/celebrate';
+import { effectLine, isConsumable, isCosmetic, isGear, kindLabel, statLine } from '@/utils/items';
+import { rarityColor, rarityRank } from '@/utils/rarity';
 
+// Lo que devuelve useChests: { chest, item, coins, rewards, reelItems }.
+const props = defineProps({ reward: { type: Object, required: true } });
+const emit = defineEmits(['close']);
 const i18n = useI18nStore();
 const { playChest, playClickBlip, playLevelUp } = useAudio();
-const props = defineProps({
-  // Lo que devuelve useChests: { chest, item, coins, rewards, reelItems }.
-  reward: { type: Object, required: true }
-});
+const { saving, isEquipped, toggleEquip } = useEquipment();
 
-const emit = defineEmits(['close']);
+const canWear = (item) => isGear(item) || isCosmetic(item);
+const detailOf = (item) => (isConsumable(item) ? effectLine(item) : statLine(item) || item.description);
+const cards = computed(() => props.reward.rewards.map(({ type, data, amount, note }) => ({
+  item: type === 'item' ? data : null,
+  name: type === 'item' ? data.name : `+${i18n.tn('reward_coins', amount)}`,
+  detail: type === 'item' ? detailOf(data) : '',
+  color: type === 'item' ? rarityColor(data.rarity) : 'var(--os-line-strong)',
+  // Por qué ha salido eso (`note` en backend/utils/chests.js). Las monedas de siempre no lo necesitan.
+  note: note && note !== 'base' ? i18n.t(`chest_note_${note}`) : '',
+})));
 
-// El cofre de batalla se abre con la ruleta de objetos; los demás, carta a carta.
-const clashMode = computed(() => props.reward.chest !== 'level');
-const currentRevealIndex = ref(-1);
-const activeReward = computed(() => (clashMode.value && currentRevealIndex.value >= 0) ? props.reward.rewards[currentRevealIndex.value] : null);
-const isLegendaryChest = computed(() => props.reward.chest === 'legendary');
-const isEpicChest = computed(() => props.reward.chest === 'epic');
+// ── Pasos: cerrado → carrete o cartas → todo lo que ha salido ──
+const ACTIONS = { closed: 'sup_open', reel: 'chest_skip', cards: 'chest_next', summary: 'x_chest_collect' };
+const stage = ref('closed');
+const index = ref(0);
+const card = computed(() => cards.value[index.value]);
+const progress = computed(() => (stage.value === 'cards' ? i18n.t('chest_step', { n: index.value + 1, total: cards.value.length }) : ''));
 
-/** Por qué ha salido eso (`note` en backend/utils/chests.js). */
-const noteLabel = (reward) => reward.note ? i18n.t(`chest_note_${reward.note}`) : '';
-
-/** En la ruleta, lo que ha salido además del objeto principal. */
-const extras = computed(() => {
-  const { item, coins, rewards } = props.reward;
-  if (!item) return [];
-  const others = rewards.filter(r => r.type === 'item' && r.data.id !== item.id).map(r => `+ ${r.data.name}`);
-  return [...others, i18n.t('chest_coins_reward', { n: coins })];
-});
-
-const isLegendaryReward = computed(() => {
-  if (currentRevealIndex.value < 0 || currentRevealIndex.value >= props.reward.rewards.length) return false;
-  const r = props.reward.rewards[currentRevealIndex.value];
-  return r.type === 'item' && normalizeRarity(r.data.rarity) === 'legendary';
-});
-
-const clickedFlash = ref(false);
-const isShaking = ref(false);
-
-// Ruleta
-const reelRef = ref(null);
-const localReel = ref([]);
-const reelFinished = ref(false);
-const translateX = ref(0);
-const winningIndex = 32;
-
-const finished = computed(() => {
-  if (clashMode.value) return currentRevealIndex.value >= props.reward.rewards.length;
-  return reelFinished.value;
-});
-
-onMounted(() => {
-  if (!clashMode.value) startReel();
-});
-
-const handleGlobalClick = () => {
-  if (clashMode.value) {
-    revealNext();
-  }
-};
-
-const revealNext = () => {
-  if (currentRevealIndex.value < props.reward.rewards.length) {
-    // If we are at the chest view, add a flash effect
-    if (currentRevealIndex.value === -1) {
-      clickedFlash.value = true;
-      if (isLegendaryChest.value) isShaking.value = true;
-      setTimeout(() => {
-        clickedFlash.value = false;
-        isShaking.value = false;
-      }, 400);
-    }
-
-    currentRevealIndex.value++;
+const reveal = () => {
+  const { item, color } = card.value;
+  if (item && rarityRank(item.rarity) >= rarityRank('legendary')) {
+    playLevelUp();
+    celebrate({ particleCount: 140, colors: [color, '#ffffff'] });
+  } else {
     playClickBlip();
-    
-    if (currentRevealIndex.value === 0) {
-      playChest();
-    }
-
-    // High rarity effect on reveal
-    if (activeReward.value?.type === 'item') {
-      const r = normalizeRarity(activeReward.value.data.rarity);
-      if (['legendary', 'calistenico', 'cosmico'].includes(r)) {
-        playLevelUp();
-        confetti({
-          particleCount: r === 'legendary' ? 250 : 150,
-          spread: r === 'legendary' ? 90 : 70,
-          origin: { y: 0.6 },
-          colors: r === 'calistenico' ? ['#CCFF00', '#ffffff'] : ['#FF4500', '#FFA500', '#ffffff']
-        });
-      }
-    }
-
-    // Final confetti on summary
-    if (currentRevealIndex.value === props.reward.rewards.length) {
-      confetti({
-        particleCount: 200,
-        spread: 100,
-        origin: { y: 0.5 }
-      });
-    }
   }
 };
+const advance = () => {
+  if (stage.value === 'summary') return emit('close');
+  if (stage.value === 'reel') { stage.value = 'summary'; return; }
+  if (stage.value === 'closed') {
+    playChest();
+    if (props.reward.chest === 'level') return startReel();
+    stage.value = 'cards';
+  } else if (index.value < cards.value.length - 1) {
+    index.value += 1;
+  } else {
+    stage.value = 'summary';
+    return;
+  }
+  reveal();
+};
 
+// ── Carrete ──
+const WINNER = 32;
+const strip = ref(null);
+const shift = ref(0);
+const rolling = ref(false);
+const stopped = ref(false);
+const reel = computed(() => {
+  // Sin objetos que enseñar (`null`) pasan monedas.
+  const source = props.reward.reelItems?.length ? props.reward.reelItems : [null];
+  const items = Array.from({ length: WINNER + 8 }, (_, i) => source[i % source.length]);
+  items[WINNER] = props.reward.item || null;
+  return items;
+});
 const startReel = async () => {
-  const coins = { name: i18n.t('shop_reppy_coins'), type: 'coins' };
-  // Sin objetos que enseñar pasan monedas: repetir una lista vacía hasta 60 no acababa nunca.
-  const source = props.reward.reelItems?.length ? props.reward.reelItems : [coins];
-  const items = Array.from({ length: 65 }, (_, i) => source[i % source.length]);
-  localReel.value = [...items.slice(0, winningIndex), props.reward.item || coins, ...items.slice(winningIndex)];
-
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { stage.value = 'summary'; return; }
+  stage.value = 'reel';
   await nextTick();
-  translateX.value = 0;
-
-  setTimeout(() => {
-    const container = reelRef.value?.parentElement;
-    if (!container) return;
-
-    const isMobile = window.innerWidth < 768;
-    const itemWidth = isMobile ? 140 : 188;
-
+  timers.push(setTimeout(() => {
+    const winner = strip.value?.children[WINNER];
+    if (!winner) return;
+    rolling.value = true;
     // La aguja para sobre el premio, en un punto distinto cada vez y nunca en el borde.
-    const stopAt = winningIndex + 0.3 + Math.random() * 0.4;
-    translateX.value = container.offsetWidth / 2 - stopAt * itemWidth;
-
-    setTimeout(() => {
-      reelFinished.value = true;
-      playChest();
-      confetti({
-        particleCount: isMobile ? 100 : 200,
-        spread: 90,
-        origin: { y: 0.6 },
-        colors: ['#FF4500', '#CCFF00', '#ffffff']
-      });
-    }, 6000);
-  }, 100);
+    shift.value = strip.value.parentElement.offsetWidth / 2 - winner.offsetLeft - winner.offsetWidth * (0.25 + Math.random() * 0.5);
+  }, 320));
+};
+const stopReel = () => {
+  stopped.value = true;
+  playChest();
+  celebrate();
+  timers.push(setTimeout(() => { if (stage.value === 'reel') stage.value = 'summary'; }, 1100));
 };
 
-// Las monedas no son un item y no tienen rareza: conservan su amarillo propio.
-const getRarityGlow = (r) => {
-  if (!r || r.type === 'coins') return 'bg-yellow-500';
-  return rarityGlowClass(r.data.rarity);
-};
-
-const getRarityClasses = (r) => {
-  if (!r || r.type === 'coins') return 'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20';
-  return rarityBadgeClass(r.data.rarity);
-};
-
-const getRarityLabel = (rarity) => rarityLabelUtil(rarity);
-
-const close = () => { emit('close'); };
+// El cofre se abre solo al poco de salir; tocándolo, antes.
+const timers = [];
+onMounted(() => timers.push(setTimeout(() => { if (stage.value === 'closed') advance(); }, 1100)));
+onUnmounted(() => timers.forEach(clearTimeout));
 </script>
 
 <style scoped>
-.reel-physics {
-  transition-timing-function: cubic-bezier(0.12, 0, 0.05, 1);
+.scene { display: flex; min-height: 100%; align-items: center; justify-content: center; }
+.chest { animation: chest-shake 900ms var(--os-ease) 200ms; }
+@keyframes chest-shake {
+  0%, 60%, 100% { transform: none; }
+  15%, 45% { transform: rotate(-3deg); }
+  30% { transform: rotate(3deg); }
 }
-.animate-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-.animate-in-up { animation: fadeInUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-@keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+.chest-enter-active { transition: opacity 260ms var(--os-ease), transform 320ms var(--os-ease); }
+.chest-leave-active { transition: opacity 120ms var(--os-ease); }
+.chest-enter-from { opacity: 0; transform: translateY(16px) scale(0.96); }
+.chest-leave-to { opacity: 0; }
 
-@keyframes reveal {
-  0% { transform: scale(0.5) translateY(50px); opacity: 0; filter: blur(20px); }
-  60% { transform: scale(1.1) translateY(-10px); filter: blur(0px); }
-  100% { transform: scale(1) translateY(0); opacity: 1; }
-}
-.animate-reveal { animation: reveal 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+.reel { position: relative; width: calc(100% + 40px); margin-inline: -20px; overflow: hidden; padding-block: 12px; }
+.reel__needle { position: absolute; inset-block: 0; left: calc(50% - 1px); z-index: 1; width: 2px; background: var(--os-blue); }
+.reel__strip { position: relative; display: flex; gap: 8px; width: max-content; }
+.reel__strip--on { transition: transform 5s cubic-bezier(0.12, 0, 0.05, 1); }
+.reel__item { width: 112px; padding: 8px; border: 1px solid var(--os-line); border-radius: var(--os-radius-card); background: var(--os-panel-raised); text-align: center; transition: opacity 300ms var(--os-ease); }
+.reel__item--off { opacity: 0.25; }
 
-@keyframes bounce-slow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-30px); }
-}
-.animate-bounce-slow { animation: bounce-slow 3s ease-in-out infinite; }
-
-@keyframes legendary-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.3; }
-  50% { transform: scale(1.5); opacity: 0.6; filter: blur(40px); }
-}
-.animate-legendary-pulse { animation: legendary-pulse 4s ease-in-out infinite; }
-
-@keyframes legendary-reveal {
-  0% { transform: scale(0.3) rotate(-20deg); opacity: 0; filter: brightness(5) blur(20px); }
-  60% { transform: scale(1.2) rotate(5deg); filter: brightness(1) blur(0px); }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
-}
-.animate-legendary-reveal { animation: legendary-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-@keyframes flare {
-  0% { opacity: 0; transform: scale(0); }
-  50% { opacity: 1; transform: scale(2); }
-  100% { opacity: 0; transform: scale(3); }
-}
-.legendary-flare { animation: flare 1s ease-out infinite; }
-
-@keyframes shake-gentle {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(1deg); }
-  75% { transform: rotate(-1deg); }
-}
-.animate-shake-gentle { animation: shake-gentle 0.1s linear infinite; }
-
-.reward-card {
-  box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.7);
+@media (prefers-reduced-motion: reduce) {
+  .chest { animation: none; }
+  .chest-enter-active, .chest-leave-active { transition-duration: 1ms; }
 }
 </style>
