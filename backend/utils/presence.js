@@ -22,3 +22,18 @@ export function presenceIdentity(row) {
     prestige_level: Number(row.prestige_level) || 0,
   };
 }
+
+/**
+ * Id, nombre y avatar de un usuario tal y como puede verlos OTRO: los perfiles
+ * privados salen como anónimos y sin su id real. Uno mismo siempre se ve con su nombre.
+ *
+ * @param {{id: string, name: string, avatar_url?: string, is_private?: boolean}} row
+ * @param {string} [viewerId] quién mira (sin él, un desconocido)
+ * @param {string|number} [key] sufijo estable para distinguir a varios anónimos
+ */
+export function publicIdentity(row, viewerId, key = 'x') {
+  if (row.is_private === true && row.id !== viewerId) {
+    return { id: `anon-${key}`, name: ANONYMOUS_NAME, avatar_url: '' };
+  }
+  return { id: row.id, name: row.name, avatar_url: row.avatar_url || '' };
+}

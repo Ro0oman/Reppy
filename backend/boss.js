@@ -9,6 +9,7 @@ const BOSS_RESET_LOCK = 919191;
 import { getRandomPhrase } from './utils/bossPhrases.js';
 import { getLocalDateString } from './utils/date.js';
 import { getPerkBonuses } from './utils/perks.js';
+import { publicIdentity } from './utils/presence.js';
 
 const router = express.Router();
 
@@ -134,15 +135,16 @@ router.get('/active', optionalAuthenticate, async (req, res) => {
 
     // Get Top Damage Dealer for this boss
     const topParticipantRes = await query(
-      `SELECT u.name, u.avatar_url, p.damage_dealt
+      `SELECT u.id, u.name, u.avatar_url, u.is_private, p.damage_dealt
        FROM event_participants p
        JOIN users u ON p.user_id = u.id
-       WHERE p.boss_fight_id = $1
+       WHERE p.boss_fight_id = $1 AND p.damage_dealt > 0
        ORDER BY p.damage_dealt DESC
        LIMIT 1`,
       [boss.id]
     );
-    const top_damage_dealer = topParticipantRes.rows[0] || null;
+    const top = topParticipantRes.rows[0];
+    const top_damage_dealer = top ? { ...publicIdentity(top, req.user?.id), damage_dealt: top.damage_dealt } : null;
 
     res.json({
       boss: { 
@@ -632,29 +634,33 @@ router.post('/open-level-chest', authenticate, async (req, res) => {
 
 // Get history of contributors for a specific boss
 router.get('/history/:bossId', authenticate, async (req, res) => {
-  const bossId = parseInt(req.params.bossId);
+  const bossId = Number(req.params.bossId);
+  if (!Number.isInteger(bossId)) return res.status(400).json({ message: 'Boss no válido' });
   try {
-    const historyRes = await query(
-      `SELECT u.id, u.name, u.avatar_url, p.damage_dealt, u.equipped_title_id, u.equipped_border_id, u.equipped_avatar_id
-       FROM event_participants p
-       JOIN users u ON p.user_id = u.id
-       WHERE p.boss_fight_id = $1
-       ORDER BY p.damage_dealt DESC`,
-      [bossId]
-    );
+    const [bossRes, participantsRes] = await Promise.all([
+      query('SELECT * FROM boss_fights WHERE id = $1', [bossId]),
+      query(
+        `SELECT p.id AS participation_id, p.damage_dealt,
+                u.id, u.name, u.avatar_url, u.is_private, u.equipped_title_id, u.equipped_border_id, u.equipped_avatar_id
+         FROM event_participants p
+         JOIN users u ON p.user_id = u.id
+         WHERE p.boss_fight_id = $1
+         ORDER BY p.damage_dealt DESC`,
+        [bossId]
+      ),
+    ]);
 
-    // Get the boss name/info for the header
-    const bossInfoRes = await query(
-      `SELECT b.*, u.name as last_hit_user_name 
-       FROM boss_fights b
-       LEFT JOIN users u ON b.last_hit_user_id = u.id
-       WHERE b.id = $1`,
-      [bossId]
-    );
+    const boss = bossRes.rows[0] || null;
+    let lastHit = null;
+    const contributors = participantsRes.rows.map(({ participation_id, is_private, ...user }) => {
+      const contributor = { ...user, ...publicIdentity({ ...user, is_private }, req.user.id, participation_id) };
+      if (boss && user.id === boss.last_hit_user_id) lastHit = contributor;
+      return contributor;
+    });
 
     res.json({
-      boss: bossInfoRes.rows[0] || null,
-      contributors: historyRes.rows
+      boss: boss && { ...boss, last_hit_user_id: lastHit?.id ?? null, last_hit_user_name: lastHit?.name ?? null },
+      contributors
     });
   } catch (error) {
     console.error('Error fetching boss history:', error);
