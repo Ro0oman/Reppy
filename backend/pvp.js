@@ -215,7 +215,7 @@ router.post('/:id/log-set', authenticate, async (req, res) => {
       broadcastPvP(id, 'finish', { winnerId: userId });
     }
 
-    recalculateUserStats(userId).catch(err => console.error('Stat recalc error:', err));
+    recalculateUserStats(userId, { maxAgeMs: 10_000 }).catch(err => console.error('Stat recalc error:', err));
 
     res.json({ damage, isCrit, opponentHp });
   } catch (error) {

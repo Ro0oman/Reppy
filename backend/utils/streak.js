@@ -88,6 +88,21 @@ const countCurrentStreak = (activeDates) => {
   return streak;
 };
 
+/**
+ * Solo el número de la racha, en una consulta. Mismo criterio que getStreakStatus:
+ * cuentan los días entrenados y los protegidos (congelación o descanso).
+ */
+export const getCurrentStreak = async (userId, q = defaultQuery) => {
+  await schemaReady;
+  const { rows } = await q(
+    `SELECT date AS day FROM reps WHERE user_id = $1 AND count > 0
+     UNION
+     SELECT freeze_date FROM streak_freezes WHERE user_id = $1`,
+    [userId]
+  );
+  return countCurrentStreak(new Set(rows.map(row => getLocalDateString(row.day))));
+};
+
 export const getStreakStatus = async (userId, q = defaultQuery) => {
   // Schema is bootstrapped once at import (see schemaReady) — no DDL on the hot
   // path, so this is safe to call from anywhere, including inside a transaction.

@@ -2,50 +2,61 @@ import { query } from '../db.js';
 import { createNotification } from './notifications.js';
 
 /**
- * Updates user mission progress based on an action.
- * @param {string} userId - The user ID.
- * @param {string} goalType - The type of goal ('reps', 'streak', 'damage').
- * @param {number} value - The value to add/set.
- * @param {boolean} isIncremental - If true, adds to current value. If false, sets it.
+ * Aplica progreso a las misiones ACTIVAS y sin completar de un usuario.
+ *
+ * Un solo UPDATE para todos los tipos: suma sobre el valor que tiene la fila en
+ * ese momento, así que dos registros a la vez no se pisan (antes se leía, se
+ * sumaba en JS y se escribía, y uno de los dos se perdía). `is_completed` solo
+ * puede pasar a TRUE una vez, de modo que el aviso tampoco se duplica.
+ *
+ * Usa su propia conexión: llámalo DESPUÉS del COMMIT, nunca con un `client` abierto.
+ *
+ * @param {string} userId
+ * @param {Record<string, number>} progress  p. ej. { reps: 20, damage: 340 }
+ * @param {{incremental?: boolean}} [options] false = fija el valor en vez de sumarlo
  */
-export const updateMissionProgress = async (userId, goalType, value, isIncremental = true) => {
+export const updateMissions = async (userId, progress, { incremental = true } = {}) => {
+  const entries = Object.entries(progress)
+    .map(([type, value]) => [type, Math.round(Number(value))])
+    .filter(([, value]) => Number.isFinite(value));
+  if (entries.length === 0) return;
+
   try {
-    // 1. Get ONLY active missions of this type for the user
-    // We join with user_missions and require is_active = true
-    const activeMissions = await query(`
-      SELECT m.id, m.goal_value, um.current_value, um.is_completed
-      FROM user_missions um
-      JOIN missions m ON um.mission_id = m.id
-      WHERE um.user_id = $1 AND um.is_active = true AND m.goal_type = $2
-    `, [userId, goalType]);
-
-    for (const mission of activeMissions.rows) {
-      if (mission.is_completed) continue;
-
-      const newValue = isIncremental ? (mission.current_value + value) : value;
-      const isCompleted = newValue >= mission.goal_value;
-
-      await query(`
-        UPDATE user_missions SET 
-          current_value = $1,
-          is_completed = $2,
+    const { rows } = await query(`
+      UPDATE user_missions um
+      SET current_value = CASE WHEN $4::boolean THEN COALESCE(um.current_value, 0) ELSE 0 END + p.value,
+          is_completed = CASE WHEN $4::boolean THEN COALESCE(um.current_value, 0) ELSE 0 END + p.value >= m.goal_value,
           last_updated = CURRENT_TIMESTAMP
-        WHERE user_id = $3 AND mission_id = $4
-      `, [newValue, isCompleted, userId, mission.id]);
-      
-      if (isCompleted) {
-        console.log(`[MISSIONS] User ${userId} completed mission ${mission.id}`);
-        // Create persistent and live notification
-        await createNotification(
-          userId, 
-          'MISSION_COMPLETED', 
-          null, 
-          'Misión completada: ¡Reclama tu recompensa!', 
-          mission.id
-        );
-      }
+      FROM missions m
+      JOIN unnest($2::text[], $3::int[]) AS p(goal_type, value) ON p.goal_type = m.goal_type
+      WHERE um.mission_id = m.id
+        AND um.user_id = $1
+        AND um.is_active = TRUE
+        AND um.is_completed IS NOT TRUE
+        AND ($4::boolean OR um.current_value IS DISTINCT FROM p.value)
+      RETURNING m.id, um.is_completed
+    `, [userId, entries.map(([type]) => type), entries.map(([, value]) => value), incremental]);
+
+    for (const mission of rows.filter(row => row.is_completed)) {
+      await createNotification(
+        userId,
+        'MISSION_COMPLETED',
+        null,
+        'Misión completada: ¡Reclama tu recompensa!',
+        mission.id
+      );
     }
   } catch (err) {
     console.error('[MISSIONS] Error updating progress:', err);
   }
 };
+
+/**
+ * Atajo para un único tipo de objetivo.
+ * @param {string} userId
+ * @param {string} goalType  'reps', 'streak', 'damage'…
+ * @param {number} value
+ * @param {boolean} isIncremental true suma, false fija el valor
+ */
+export const updateMissionProgress = (userId, goalType, value, isIncremental = true) =>
+  updateMissions(userId, { [goalType]: value }, { incremental: isIncremental });

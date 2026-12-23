@@ -1141,7 +1141,7 @@ router.post('/sessions/:id/complete', authenticate, async (req, res) => {
 
     await client.query('COMMIT');
     await awardFirstHit(req.user.id);
-    await recalculateUserStats(req.user.id, true);
+    await recalculateUserStats(req.user.id);
 
     res.json({
       ok: true,

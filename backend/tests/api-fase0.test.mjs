@@ -103,6 +103,48 @@ test('B6: el perfil ajeno no muestra peso, monedas ni gemas; el propio sí', { s
   assert.equal(own.reppy_gems, 7);
 });
 
+// La segunda visita sale de la caché de stats, que devolvía la fila entera de `users`:
+// contraseña cifrada, email y claves de Hevy, a cualquiera y sin iniciar sesión.
+test('B6: volver a ver un perfil no filtra credenciales ni pierde la racha', { skip: !HAS_DB }, async () => {
+  await query(`UPDATE users SET hevy_api_key = 'cifrada', hevy_webhook_token = 'tok' WHERE id = $1`, [idA]);
+  await query(`INSERT INTO reps (user_id, count, date, exercise_type) VALUES ($1, 10, $2, 'pullups')`, [idA, ymd(0)]);
+  const { recalculateUserStats } = await import('../utils/stats.js');
+  await recalculateUserStats(idA);
+
+  const views = [];
+  for (const token of [undefined, undefined, tokenB]) views.push(await (await call('GET', `/profile/${idA}`, { token })).json());
+  for (const view of views) {
+    for (const f of ['email', 'password_hash', 'hevy_api_key', 'hevy_webhook_token', 'token_version', 'body_weight', 'reppy_coins', 'reppy_gems']) {
+      assert.ok(!(f in view.user), `un perfil ajeno no debe incluir ${f}`);
+    }
+    assert.equal(view.stats.streak, 1);
+    assert.equal(view.stats.totalReps, 10);
+    assert.equal(view.stats.totalVolume, 700);
+    assert.ok(view.user.xp_for_next_level > 0);
+  }
+  assert.deepEqual(views[1], views[0]);
+  await query('DELETE FROM reps WHERE user_id = $1', [idA]);
+  await recalculateUserStats(idA);
+});
+
+test('dos recálculos a la vez pagan la racha y los puntos de habilidad una sola vez', { skip: !HAS_DB }, async () => {
+  const { recalculateUserStats } = await import('../utils/stats.js');
+  await query(`INSERT INTO reps (user_id, count, date, exercise_type) VALUES ($1, 5000, $2, 'pullups')`, [idB, ymd(0)]);
+  await query(`UPDATE users SET reppy_coins = 0, last_streak_reward_date = NULL, skill_points = 0, skill_points_claimed = 1, level_chests_claimed = 1 WHERE id = $1`, [idB]);
+  await query('DELETE FROM notifications WHERE user_id = $1', [idB]);
+
+  const results = await Promise.all(Array.from({ length: 8 }, () => recalculateUserStats(idB)));
+  const user = (await query('SELECT reppy_coins, skill_points, current_level FROM users WHERE id = $1', [idB])).rows[0];
+  assert.ok(user.current_level > 1);
+  assert.equal(user.reppy_coins, 55);                       // racha de 1 día: 50 + 5
+  assert.equal(user.skill_points, user.current_level - 1);  // un punto por nivel
+  assert.ok(results.every(r => r.current_level === user.current_level && r.streak === 1));
+  const notes = (await query(`SELECT type, COUNT(*)::int AS n FROM notifications WHERE user_id = $1 GROUP BY type ORDER BY type`, [idB])).rows;
+  assert.deepEqual(notes, [{ type: 'LEVEL_UP', n: 1 }, { type: 'STREAK_REWARD', n: 1 }]);
+  await query('DELETE FROM reps WHERE user_id = $1', [idB]);
+  await recalculateUserStats(idB);
+});
+
 test('B1: reps acepta hoy, ayer y mañana; rechaza fechas lejanas con 400', { skip: !HAS_DB }, async () => {
   for (const off of [-1, 0, 1]) {
     const res = await call('POST', '/reps', { token: tokenA, body: { count: 1, date: ymd(off), exercise_type: 'pullups' } });

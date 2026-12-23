@@ -319,7 +319,7 @@ export async function ingestHevyWorkout(userId, workout, { apiKey = null } = {})
     await client.query('COMMIT');
 
     // 6. Recalculate absolute stats (XP/level/STR from volume, etc.).
-    await recalculateUserStats(userId, true);
+    await recalculateUserStats(userId);
 
     return {
       imported: true,

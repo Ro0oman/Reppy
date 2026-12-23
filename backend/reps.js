@@ -304,8 +304,6 @@ router.post('/', authenticate, repsLimiter, async (req, res) => {
         );
         if (jackpotRes.rowCount > 0) {
           jackpotAwarded = true;
-          // Recalc so new coins show up immediately
-          await recalculateUserStats(userId);
         }
       }
     } catch (jackpotErr) {

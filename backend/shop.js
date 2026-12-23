@@ -574,7 +574,7 @@ router.post('/buy/:id', authenticate, economyLimiter, async (req, res) => {
       await updateMissionProgress(userId, 'own_items', parseInt(ownRes.rows[0].count), false);
 
       // Recalculate stats
-      await recalculateUserStats(userId);
+      await recalculateUserStats(userId, { maxAgeMs: 10_000 });
     }
 
     return res.status(result.status).json(result.body);

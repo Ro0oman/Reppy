@@ -1,10 +1,13 @@
 import express from 'express';
 import { query } from './db.js';
-import { recalculateUserStats, augmentUserWithLevels, getStatLevel, getGlobalLevel, getXPForLevel } from './utils/stats.js';
+import { recalculateUserStats, augmentUserWithLevels } from './utils/stats.js';
 import { optionalAuthenticate } from './middleware.js';
 import { prestigeSql } from './utils/prestige.js';
 
 const router = express.Router();
+
+// Perfil público mínimo: esto solo lo ve su dueño.
+const OWNER_ONLY_FIELDS = ['email', 'body_weight', 'reppy_coins', 'reppy_gems'];
 
 // El esquema de `items`/`user_items` y las columnas de `users` que esta ruta
 // necesita vivían aquí, creándose en la PRIMERA petición a /profile. Eso era
@@ -49,78 +52,43 @@ router.get('/u/:username', async (req, res) => {
 
 router.get('/:id', optionalAuthenticate, async (req, res) => {
   const rawId = req.params.id;
-  const { type = 'pullups' } = req.query;
-  console.log(`[PROFILE_API] INCOMING - ID: ${rawId}, TYPE: ${type}`);
+  const type = String(req.query.type || 'pullups');
+  // Hay ids con y sin el prefijo «user_»: se prueban las dos formas, mandando la exacta.
+  const altId = rawId.startsWith('user_') ? rawId.slice('user_'.length) : `user_${rawId}`;
 
   try {
-    // Try to find the user. If they have a 'user_' prefix or not, we want to be robust.
-    let userResult = await query(`
-        SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
-               u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
-               u.current_level, u.level_chests_claimed, u.level_chests,
-               u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
-               u.equipped_title_id, u.equipped_border_id, u.equipped_background_id, u.equipped_post_background_id,
-               u.equipped_head_id, u.equipped_weapon_id, u.equipped_armor_id, u.equipped_boots_id,
-               cTitle.name as title_name, cTitle.css_value as title_css,
-               cBorder.name as border_name, cBorder.css_value as border_css,
-               ${prestigeSql('u')},
-               cAvatar.css_value as avatar_css,
-               cBackground.css_value as background_css,
-               iHead.name as head_name, iHead.rarity as head_rarity, iHead.stats as head_stats,
-               iWeapon.name as weapon_name, iWeapon.rarity as weapon_rarity, iWeapon.stats as weapon_stats,
-               iArmor.name as armor_name, iArmor.rarity as armor_rarity, iArmor.stats as armor_stats,
-               iBoots.name as boots_name, iBoots.rarity as boots_rarity, iBoots.stats as boots_stats
-        FROM users u
-        LEFT JOIN items cTitle ON u.equipped_title_id = cTitle.id AND cTitle.type = 'title'
-        LEFT JOIN items cBorder ON u.equipped_border_id = cBorder.id AND cBorder.type = 'border'
-        LEFT JOIN items cAvatar ON u.equipped_avatar_id = cAvatar.id AND cAvatar.type = 'avatar'
-        LEFT JOIN items cBackground ON u.equipped_background_id = cBackground.id AND cBackground.type = 'background'
-        LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
-        LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
-        LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
-        LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
-        WHERE u.id = $1
-      `, [rawId]);
+    const userResult = await query(`
+      SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
+             u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
+             u.current_level, u.level_chests_claimed, u.level_chests,
+             u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
+             u.equipped_title_id, u.equipped_border_id, u.equipped_background_id, u.equipped_post_background_id,
+             u.equipped_head_id, u.equipped_weapon_id, u.equipped_armor_id, u.equipped_boots_id,
+             cTitle.name as title_name, cTitle.css_value as title_css,
+             cBorder.name as border_name, cBorder.css_value as border_css,
+             ${prestigeSql('u')},
+             cAvatar.css_value as avatar_css,
+             cBackground.css_value as background_css,
+             iHead.name as head_name, iHead.rarity as head_rarity, iHead.stats as head_stats,
+             iWeapon.name as weapon_name, iWeapon.rarity as weapon_rarity, iWeapon.stats as weapon_stats,
+             iArmor.name as armor_name, iArmor.rarity as armor_rarity, iArmor.stats as armor_stats,
+             iBoots.name as boots_name, iBoots.rarity as boots_rarity, iBoots.stats as boots_stats
+      FROM users u
+      LEFT JOIN items cTitle ON u.equipped_title_id = cTitle.id AND cTitle.type = 'title'
+      LEFT JOIN items cBorder ON u.equipped_border_id = cBorder.id AND cBorder.type = 'border'
+      LEFT JOIN items cAvatar ON u.equipped_avatar_id = cAvatar.id AND cAvatar.type = 'avatar'
+      LEFT JOIN items cBackground ON u.equipped_background_id = cBackground.id AND cBackground.type = 'background'
+      LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
+      LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
+      LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
+      LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
+      WHERE u.id IN ($1, $2)
+      ORDER BY (u.id = $1) DESC
+      LIMIT 1
+    `, [rawId, altId]);
 
-    // If not found and ID starts with 'user_', try without it. Or vice versa.
-    if (!userResult || userResult.rowCount === 0) {
-      const altId = rawId.startsWith('user_') ? rawId.replace('user_', '') : `user_${rawId}`;
-      console.log(`[PROFILE_API] Not found with ${rawId}, trying ${altId}`);
-      userResult = await query(`
-        SELECT u.id, u.name, u.username, u.bio, u.profile_link, u.banner_url, u.avatar_url, u.reppy_coins, u.reppy_gems, u.daily_goal,
-               u.str_xp, u.dex_xp, u.end_xp, u.vig_xp, u.int_xp, u.fth_xp, u.total_xp, u.body_weight, u.is_private,
-               u.current_level, u.level_chests_claimed, u.level_chests,
-               u.damage_multiplier, u.damage_multiplier_expiry, u.stat_buffs,
-               u.equipped_title_id, u.equipped_border_id, u.equipped_background_id, u.equipped_post_background_id,
-               u.equipped_head_id, u.equipped_weapon_id, u.equipped_armor_id, u.equipped_boots_id,
-               cTitle.name as title_name, cTitle.css_value as title_css,
-               cBorder.name as border_name, cBorder.css_value as border_css,
-               ${prestigeSql('u')},
-               cAvatar.css_value as avatar_css,
-               cBackground.css_value as background_css,
-               iHead.name as head_name, iHead.rarity as head_rarity, iHead.stats as head_stats,
-               iWeapon.name as weapon_name, iWeapon.rarity as weapon_rarity, iWeapon.stats as weapon_stats,
-               iArmor.name as armor_name, iArmor.rarity as armor_rarity, iArmor.stats as armor_stats,
-               iBoots.name as boots_name, iBoots.rarity as boots_rarity, iBoots.stats as boots_stats
-        FROM users u
-        LEFT JOIN items cTitle ON u.equipped_title_id = cTitle.id AND cTitle.type = 'title'
-        LEFT JOIN items cBorder ON u.equipped_border_id = cBorder.id AND cBorder.type = 'border'
-        LEFT JOIN items cAvatar ON u.equipped_avatar_id = cAvatar.id AND cAvatar.type = 'avatar'
-        LEFT JOIN items cBackground ON u.equipped_background_id = cBackground.id AND cBackground.type = 'background'
-        LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
-        LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
-        LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
-        LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
-        WHERE u.id = $1
-      `, [altId]);
-    }
-
-    if (!userResult || userResult.rowCount === 0) {
-      console.log(`[PROFILE_API] User ${rawId} not found even with alt ID`);
-      return res.status(404).json({ message: 'User not found' });
-    }
-    
     const userRaw = userResult.rows[0];
+    if (!userRaw) return res.status(404).json({ message: 'User not found' });
     const userId = userRaw.id; // Use the actual ID found in DB
     const isOwnProfile = req.user?.id === userId;
 
@@ -134,7 +102,6 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
 
     const [
       heatmapResult,
-      totalRes,
       recentLogs,
       readBlogsRes,
       hasNewInventoryRes,
@@ -155,10 +122,6 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
          FROM reps
          WHERE user_id = $1 ${typeFilter}
          GROUP BY date, exercise_type ORDER BY date ASC`,
-        params
-      ),
-      query(
-        `SELECT SUM(count)::int as total FROM reps WHERE user_id = $1 ${typeFilter}`,
         params
       ),
       query(
@@ -195,7 +158,6 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       )
     ]);
 
-    const totalReps = parseInt(totalRes.rows[0]?.total || 0);
     const readBlogs = readBlogsRes.rows.map(r => r.post_slug);
     const hasNewInventory = hasNewInventoryRes.rows[0].exists;
     const favExercise = favResult.rows[0]?.exercise_type || 'pullups';
@@ -221,10 +183,10 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     // RPG CALCULATIONS - Now handled by shared utility
     // Los stats ya se recalculan en cada registro: ver un perfil no necesita rehacerlos
     // (eran ~10 consultas en serie en cada visita, lo más lento del perfil).
-    const statsResult = await recalculateUserStats(userId, false, 5 * 60 * 1000);
-    
+    const statsResult = await recalculateUserStats(userId, { maxAgeMs: 5 * 60 * 1000 });
+
     // Dynamic Title Selection
-    const totalXPForTitle = statsResult.total_xp || 0;
+    const totalXPForTitle = statsResult?.total_xp || 0;
     let dynamicTitle = 'novice';
     if (totalXPForTitle > 40000) dynamicTitle = 'specter';
     else if (totalXPForTitle > 15000) dynamicTitle = 'war_god';
@@ -235,13 +197,6 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
     // Sin título equipado se manda una clave («novice»…) y el cliente la traduce.
     const finalTitleName = userRaw.title_name ? userRaw.title_name : null;
     const finalTitleCss = userRaw.title_name ? userRaw.title_css : '';
-
-    // Perfil público mínimo: peso, monedas y gemas solo los ve su dueño.
-    if (!isOwnProfile) {
-      delete userRaw.body_weight;
-      delete userRaw.reppy_coins;
-      delete userRaw.reppy_gems;
-    }
 
     // Create the augmented user object
     const finalUser = augmentUserWithLevels({
@@ -254,8 +209,10 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       title_css: finalTitleCss
     });
 
-    console.log(`[PROFILE_API] SUCCESS for ${userId} - Title: ${finalTitleName} XP: ${finalUser.total_xp}`);
-    
+    // Sobre el objeto FINAL, no sobre la fila: quitarlo antes de mezclar dejaba que
+    // cualquier campo volviese a colarse por `statsResult`.
+    if (!isOwnProfile) for (const field of OWNER_ONLY_FIELDS) delete finalUser[field];
+
     res.json({
       user: finalUser,
       // Sin campos vacíos y con cada nombre de ejercicio una sola vez: el heatmap
@@ -275,9 +232,8 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       recentLogs: recentLogs.rows || []
     });
   } catch (error) {
-    console.error('CRITICAL ERROR IN /api/profile/[id]:', error.message);
-    console.error(error.stack);
-    res.status(500).json({ message: 'Error fetching profile', error: error.message });
+    console.error('Error fetching profile:', error);
+    res.status(500).json({ message: 'Error fetching profile' });
   }
 });
 
