@@ -57,12 +57,11 @@ export const useSocketStore = defineStore('socket', {
       }
       if (myGeneration !== generation) return;
 
-      const apiUrl = import.meta.env.PROD ? '' : (import.meta.env.VITE_API_URL || '');
       pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY || 'dummy_key', {
         cluster: import.meta.env.VITE_PUSHER_CLUSTER || 'mt1',
         forceTLS: true,
         channelAuthorization: {
-          endpoint: `${apiUrl}/api/pusher/auth`,
+          endpoint: '/api/pusher/auth',
           // En cada petición, no al conectar: el token cambia al cambiar la contraseña.
           headersProvider: () => ({ Authorization: `Bearer ${authStore.token}` }),
         },

@@ -1,7 +1,5 @@
 import pg from 'pg';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import './env.js';
 
 const { Pool, types } = pg;
 
@@ -20,8 +18,14 @@ const pool = new Pool({
   // plain TCP, no SSL. (auditoría 2026-07, deuda técnica: decisión B — dejar así.)
   ssl: process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost') && !process.env.DATABASE_URL.includes('127.0.0.1')
     ? { rejectUnauthorized: false }
-    : false
+    : false,
+  // Con la base caída o todas las conexiones ocupadas, una petición esperaba para siempre.
+  connectionTimeoutMillis: 10000,
 });
+
+// Avisa de una conexión en reposo que se corta (la base se reinicia, el proveedor la cierra…).
+// Si nadie lo escucha, Node lo trata como un error sin capturar y tumba el servidor.
+pool.on('error', (error) => console.error('[DB] Conexión en reposo perdida:', error.message));
 
 // Safer logging that doesn't crash on malformed URLs
 if (process.env.DATABASE_URL) {
@@ -50,20 +54,22 @@ export const query = (text, params) => pool.query(text, params);
  */
 export const withTransaction = async (fn) => {
   const client = await pool.connect();
+  // En uso ya no la vigila el pool: si la conexión se corta, el aviso llega aquí. La consulta en
+  // curso falla por su cuenta; esto evita que además tumbe el servidor (ver pool.on('error')).
+  let broken;
+  const onError = (error) => { broken = error; };
+  client.on('error', onError);
   try {
     await client.query('BEGIN');
     const result = await fn(client);
     await client.query('COMMIT');
     return result;
   } catch (err) {
-    try {
-      await client.query('ROLLBACK');
-    } catch (rollbackErr) {
-      console.error('[DB] ROLLBACK failed:', rollbackErr);
-    }
+    await client.query('ROLLBACK').catch((error) => { broken ??= error; });
     throw err;
   } finally {
-    client.release();
+    client.off('error', onError);
+    client.release(broken); // rota no vuelve al pool: se descarta
   }
 };
 

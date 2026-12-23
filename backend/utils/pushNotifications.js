@@ -1,8 +1,5 @@
 import webpush from 'web-push';
-import dotenv from 'dotenv';
 import { query } from '../db.js';
-
-dotenv.config();
 
 const DAY_SECONDS = 24 * 60 * 60;
 const BADGE = '/badge-96.png'; // silueta blanca: lo que Android enseña en la barra de estado

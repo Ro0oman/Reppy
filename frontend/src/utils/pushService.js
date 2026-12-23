@@ -1,8 +1,6 @@
 import axios from 'axios';
 import { logInfo } from '@/utils/logger';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
-
 /**
  * Converts a base64 string to a Uint8Array
  */
@@ -57,7 +55,7 @@ export async function subscribeToPush() {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     // 2. Get VAPID public key from backend
-    const { data: { publicKey } } = await axios.get(`${API_URL}/api/push/key`);
+    const { data: { publicKey } } = await axios.get('/api/push/key');
     const applicationServerKey = urlBase64ToUint8Array(publicKey);
     logInfo('[PUSH_SERVICE] Converted Key Length:', applicationServerKey.length);
 
@@ -72,7 +70,7 @@ export async function subscribeToPush() {
     }
 
     // 4. Send subscription to backend
-    await axios.post(`${API_URL}/api/push/subscribe`, subscription);
+    await axios.post('/api/push/subscribe', subscription);
   } catch (error) {
     console.error('[PUSH_SERVICE] Error subscribing:', error);
     throw error;
@@ -83,7 +81,7 @@ export async function subscribeToPush() {
  * Returns user push preference from backend.
  */
 export async function getPushPreferences() {
-  const { data } = await axios.get(`${API_URL}/api/push/preferences`);
+  const { data } = await axios.get('/api/push/preferences');
   return data;
 }
 
@@ -91,7 +89,7 @@ export async function getPushPreferences() {
  * Updates user push preference in backend.
  */
 export async function updatePushPreferences(push_disabled) {
-  const { data } = await axios.patch(`${API_URL}/api/push/preferences`, { push_disabled });
+  const { data } = await axios.patch('/api/push/preferences', { push_disabled });
   return data;
 }
 
@@ -103,7 +101,7 @@ export async function detachPush(token) {
   try {
     const subscription = await currentSubscription();
     if (!subscription || !token) return;
-    fetch(`${API_URL}/api/push/unsubscribe`, {
+    fetch('/api/push/unsubscribe', {
       method: 'POST',
       keepalive: true,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
