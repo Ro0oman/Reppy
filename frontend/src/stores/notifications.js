@@ -38,6 +38,11 @@ export const useNotificationsStore = defineStore('notifications', {
       return this.fetchPromise;
     },
     
+    /** Un aviso que acaba de llegar en directo. */
+    receive(notification) {
+      this.notifications = [notification, ...this.notifications.filter(({ id }) => id !== notification.id)].slice(0, 30);
+    },
+
     async markAsRead(id) {
       const notification = this.notifications.find(n => n.id === id);
       if (notification && !notification.is_read) {

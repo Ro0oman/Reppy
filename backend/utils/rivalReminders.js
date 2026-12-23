@@ -10,6 +10,7 @@ export async function runRivalReminders() {
     await sendPushNotification(userId, {
       title: '¡Te han adelantado! 😤',
       body: `${rival} te saca ${diff} reps esta semana. ¿Vas a dejar que gane?`,
+      tag: 'RIVAL_OVERTAKE',
       data: { url: '/social', type: 'RIVAL_OVERTAKE' },
     });
   }

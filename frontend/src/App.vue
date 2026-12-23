@@ -531,7 +531,7 @@ const initializeApp = async () => {
   socketStore.init();
 
   // These are throttled at the store level, but calling them here ensures initial load
-  authStore.fetchProfile();
+  authStore.fetchProfile().catch(() => {}); // sin conexión se sigue con el perfil guardado
   shopStore.fetchInventory();
   rouletteStore.checkStatus();
   rouletteStore.checkDailyStatus();
@@ -540,14 +540,6 @@ const initializeApp = async () => {
   featureSeenStore.load();
   checkAchievements();
 
-  // Periodic presence ping for Pusher/Backend tracking
-  const pingInterval = setInterval(() => {
-    if (authStore.isAuthenticated) {
-      socketStore.syncPresence();
-    } else {
-      clearInterval(pingInterval);
-    }
-  }, 30000);
 };
 
 watch(() => authStore.isAuthenticated, (val) => {
@@ -559,13 +551,18 @@ watch(() => authStore.isAuthenticated, (val) => {
   }
 }, { immediate: true });
 
-onMounted(async () => {
+// Al tocar un aviso del móvil con la app abierta, el service worker pide aquí su página.
+const onWorkerMessage = ({ data }) => { if (data?.type === 'open') router.push(data.url); };
+
+onMounted(() => {
   // Initialization is handled by the immediate watch on isAuthenticated
   rouletteClock = setInterval(() => { nowTs.value = Date.now(); }, 1000);
+  navigator.serviceWorker?.addEventListener('message', onWorkerMessage);
 });
 
 onUnmounted(() => {
   if (rouletteClock) clearInterval(rouletteClock);
+  navigator.serviceWorker?.removeEventListener('message', onWorkerMessage);
 });
 </script>
 

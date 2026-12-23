@@ -6,7 +6,7 @@
 import { query, withTransaction } from '../db.js';
 import { RequestError } from './input.js';
 import { updateMissions } from './missions.js';
-import { createNotification } from './notifications.js';
+import { createNotification, createNotifications } from './notifications.js';
 import { recalculateUserStats } from './stats.js';
 
 const CHARISMA_XP = { LIKE: 5, COMMENT: 20 };
@@ -143,14 +143,12 @@ export async function addComment(viewerId, ownerId, date, content) {
 export async function notifyComment(viewerId, ownerId, date, summaryId) {
   const { rows } = await query(
     'SELECT user_id FROM summary_comment_subscribers WHERE summary_id = $1 AND user_id <> $2', [summaryId, viewerId]);
-  await Promise.all(rows.map(({ user_id: userId }) => createNotification(
+  await createNotifications('COMMENT', viewerId, rows.map(({ user_id: userId }) => ({
     userId,
-    'COMMENT',
-    viewerId,
-    userId === ownerId ? 'ha comentado en tu publicación' : 'ha respondido en una publicación que sigues',
-    date,
-    ownerId
-  )));
+    content: userId === ownerId ? 'ha comentado en tu publicación' : 'ha respondido en una publicación que sigues',
+    targetId: date,
+    targetUserId: ownerId,
+  })));
 }
 
 /** Comentarios de una publicación, del más antiguo al más nuevo. Vacío si no puede verla. */

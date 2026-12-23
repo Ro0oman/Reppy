@@ -1,73 +1,18 @@
 import getPusher from './pusher.js';
 
-// In-memory presence tracker (best-effort): entries older than 60s are filtered
-// out on each broadcast. Real-time presence on the client is driven by Pusher's
-// native `presence-global` channel; the `presence_update` event below is only a
-// secondary/fallback signal. Socket.io was removed — it never worked on Vercel's
-// serverless functions (no persistent connections), Pusher handles everything.
-const activeUsers = new Map(); // userId -> { id, name, avatar_url, lastActive }
-
-export const updatePresence = (user) => {
-  if (!user || !user.id) return;
-  activeUsers.set(user.id, {
-    id: user.id,
-    name: user.name,
-    avatar_url: user.avatar_url,
-    lastActive: Date.now()
-  });
-  broadcastPresence();
-};
-
-export const broadcastPresence = () => {
-  const users = Array.from(activeUsers.values()).filter(u => Date.now() - u.lastActive < 60000);
-
-  const pusher = getPusher();
-  if (pusher) {
-    pusher.trigger("presence-global", "presence_update", users).catch(err => {
-      console.error('[PUSHER] Error broadcasting presence:', err.message);
-    });
+/** Publica un evento en directo. Si Pusher falla o no está configurado se pierde; nunca lanza. */
+const publish = async (channel, event, data) => {
+  try {
+    await getPusher()?.trigger(channel, event, data);
+  } catch (error) {
+    console.warn(`[PUSHER] No se pudo enviar ${event} a ${channel}:`, error.message);
   }
 };
 
-export const sendToUser = (userId, event, data) => {
-  const pusher = getPusher();
-  if (pusher) {
-    pusher.trigger(`private-user-${userId}`, event, data).catch(err => {
-      console.warn('[PUSHER] Error sending to user:', err.message);
-    });
-  }
-};
+export const sendToUser = (userId, event, data) => publish(`private-user-${userId}`, event, data);
 
-export const broadcastPvP = (fightId, type, data) => {
-  const payload = { type, ...data };
-  const pusher = getPusher();
-  if (pusher) {
-    pusher.trigger(`presence-pvp-${fightId}`, "pvp_event", payload).catch(err => {
-      console.error('[PUSHER] Error broadcasting PvP:', err.message);
-    });
-  }
-};
+export const broadcastPvP = (fightId, type, data) => publish(`presence-pvp-${fightId}`, 'pvp_event', { type, ...data });
 
-export const broadcastDamage = (damageData) => {
-  const pusher = getPusher();
-  if (pusher) {
-    pusher.trigger("global-events", "boss_damage", damageData).catch(err => {
-      console.warn('[PUSHER] Error broadcasting damage:', err.message);
-    });
-  }
-
-  if (damageData.userId && activeUsers.has(damageData.userId)) {
-    const user = activeUsers.get(damageData.userId);
-    user.lastActive = Date.now();
-    broadcastPresence();
-  }
-};
-
-export const broadcastBossKill = (payload) => {
-  const pusher = getPusher();
-  if (pusher) {
-    pusher.trigger('global-events', 'boss_kill', payload).catch(err => {
-      console.warn('[PUSHER] Error broadcasting boss_kill:', err.message);
-    });
-  }
-};
+// `global-events` es un canal público: lo que se mande aquí lo puede leer cualquiera.
+export const broadcastDamage = (damage) => publish('global-events', 'boss_damage', damage);
+export const broadcastBossKill = (kill) => publish('global-events', 'boss_kill', kill);

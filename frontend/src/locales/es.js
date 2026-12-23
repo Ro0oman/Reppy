@@ -39,6 +39,7 @@ export default {
     shell_coins: 'Reppy Coins',
     shell_gems: 'Gemas',
     notif_dropdown_title: 'Avisos',
+    pvp_page_title: 'Duelo',
     notif_dropdown_all: 'Ver todos los avisos',
     boss_go_battle: 'Ir a la batalla',
     boss_go_battle_aria: 'Ir a la batalla contra {name}',
@@ -219,6 +220,11 @@ export default {
     // Social
     active_users: 'Activos ahora',
     live_operatives: 'Operativos en directo',
+    live_connected: '{n} en línea',
+    live_now: 'En línea',
+    live_profile: 'Ver perfil',
+    boss_last_hit_me: '¡Has dado el golpe de gracia a {boss}! Premio: {prize}',
+    boss_fallen: '☠️ ¡{boss} ha caído! {name} ha dado el último golpe.',
     boss_raid: 'Estado de la incursión',
     find_friends: 'Buscar Amigos',
     search_placeholder: 'Buscar entusiastas...',
@@ -526,7 +532,9 @@ export default {
     profile_updated: 'Perfil RPG actualizado',
 
     // Notifications
-    notif_anomalies: 'Avisos',
+    notif_unread: 'Sin leer: {n}',
+    blog_cta_free: 'Gratis, en el navegador y sin anuncios',
+    notif_read_all: 'Marcar como leídos',
     notif_close: 'Cerrar Notificación',
     notif_title_error: 'Error',
     notif_title_ok: 'Hecho',
@@ -1254,7 +1262,6 @@ export default {
     x_hevy_none: 'No hay rutinas de hoy en Hevy',
     x_hevy_novolume: 'Sin volumen aún',
     x_notif_kicker: 'Toda tu actividad',
-    x_notif_clear: 'Borrar todo',
     x_notif_empty: 'Sin actividad reciente',
     x_exercises: 'Ejercicios',
     x_ref_title: 'Invita amigos',

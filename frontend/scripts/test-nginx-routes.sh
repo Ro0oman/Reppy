@@ -51,12 +51,21 @@ check /sitemap.xml 200
 # SPA dinámicas (F5 dentro de la app no puede dar 404)
 check /es/dashboard 200
 check /en/campana/batalla 200
+check /es/rutinas 200
+check /en/logros 200
+check /es/notifications 200
 check /es/profile/123 200
 check /en/pvp/abc 200
 check /es/atleta/usuario-no-prerenderizado 200
 check /en/athlete/usuario-no-prerenderizado 200
 check /join 200
 check /social 200
+# Páginas que abren los avisos del móvil (sin idioma: lo pone el router)
+check /pvp/12 200
+check /campana 200
+check /inventory 200
+check /missions 200
+check /dashboard 200
 
 # Redirecciones SEO
 check / 301 /es

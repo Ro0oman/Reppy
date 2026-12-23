@@ -152,13 +152,13 @@ export const routes = [
         path: 'notifications', 
         component: Notifications, 
         name: 'notifications',
-        meta: { requiresAuth: true, title: 'Notificaciones | Reppy' }
+        meta: { requiresAuth: true, titleKey: 'notif_dropdown_title' }
       },
       { 
         path: 'pvp/:id', 
         component: PvpBattleView, 
         name: 'pvp',
-        meta: { requiresAuth: true, title: 'PvP Battle | Reppy' }
+        meta: { requiresAuth: true, titleKey: 'pvp_page_title' }
       },
       { 
         path: 'missions', 
@@ -332,29 +332,10 @@ export function setupRouterGuards(router) {
     const authStore = useAuthStore()
     const i18n = useI18nStore()
     
-    // 0. Redirect paths without locale prefix (e.g., /social -> /es/social)
-    // This allows using generic paths in redirects or code while maintaining localization
-    if (!to.params.lang && to.path !== '/') {
-      const currentLang = i18n.locale || 'es';
-      const knownPaths = [
-        'dashboard', 'social', 'shop', 'codex', 'inventory', 
-        'profile', 'admin', 'notifications', 'blog', 'login', 'missions',
-        'contador-dominadas', 'contador-flexiones', 'app-calistenia',
-        'app-dominadas', 'app-flexiones', 'app-fondos', 'contador-fondos',
-        'contador-muscle-ups', 'contador-dominadas-supinas',
-        'reto-calistenia-30-dias', 'reppy-vs-otras-apps-calistenia',
-        'alternativa-habitica-entrenar', 'apps-fitness-rpg-comparativa',
-        'free-rpg-pull-up-counter'
-      ];
-      
-      const firstPart = to.path.split('/')[1];
-      if (knownPaths.includes(firstPart)) {
-        return next({ 
-          path: `/${currentLang}${to.path}`, 
-          query: to.query, 
-          hash: to.hash 
-        });
-      }
+    // 0. Una dirección sin idioma (/social, la de un aviso…) es la misma página en el suyo.
+    if (to.name === 'not-found') {
+      const localized = { path: `/${i18n.locale || 'es'}${to.path}`, query: to.query, hash: to.hash };
+      if (router.resolve(localized).name !== 'not-found') return next(localized);
     }
 
     // 1. Sync language from URL if present

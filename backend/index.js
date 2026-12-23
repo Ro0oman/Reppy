@@ -2,8 +2,6 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
-import { presenceIdentity } from './utils/presence.js';
-import { prestigeSql } from './utils/prestige.js';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -47,9 +45,7 @@ import hevyRoutes from './hevy.js';
 import featuresRoutes from './features.js';
 import photosRoutes from './photos.js';
 import imagesRoutes from './images.js';
-import getPusher from './pusher.js';
-import { updatePresence } from './socketManager.js';
-import { authenticate } from './middleware.js';
+import realtimeRoutes from './realtime.js';
 import cron from 'node-cron';
 import { runStreakReminders } from './utils/streakReminders.js';
 import { runReferralReminders } from './utils/referralReminders.js';
@@ -197,8 +193,7 @@ apiRouter.use('/pvp', pvpRoutes);
 apiRouter.use('/challenges', challengeRoutes);
 // Test/E2E-only endpoints (coins/gems/items/stats cheats). Mounted only when
 // explicitly enabled — see testEndpointsEnabled in test.js. In production they
-// are absent entirely. NOTE: the presence `/test/ping` handler below is
-// defined directly on apiRouter and is intentionally always available.
+// are absent entirely. NOTE: `/test/ping` lives in realtime.js and is always available.
 if (testEndpointsEnabled) {
   apiRouter.use('/test', testRoutes);
   console.log('[BOOT] Test/E2E endpoints ENABLED under /test (non-production).');
@@ -217,64 +212,8 @@ apiRouter.use('/features', featuresRoutes);
 apiRouter.use('/campaign', campaignRoutes);
 apiRouter.use('/achievements', achievementsRoutes);
 
-// Pusher Auth Endpoint — en apiRouter para que funcione con y sin prefijo /api
-// (Coolify/Traefik quita el prefijo /api; apiRouter está montado en '/api' y en '/').
-//
-// SECURITY: the identity used to authorize private-/presence- channels is
-// derived exclusively from the JWT (via `authenticate`) and the DB — never from
-// the request body. Previously the endpoint trusted `user_id`/`user_name` from
-// the body, letting anyone impersonate any user on realtime channels.
-apiRouter.post('/pusher/auth', authenticate, async (req, res) => {
-  const socketId = req.body.socket_id;
-  const channel = req.body.channel_name;
-
-  if (!socketId || !channel) {
-    return res.status(400).json({ error: 'Missing socket_id or channel_name' });
-  }
-
-  const userId = String(req.user.id);
-
-  // A user may only authorize their OWN private-user channel. Other channels
-  // (presence-global, presence-pvp-*, other private-*) require authentication
-  // but are not tied to a specific user id.
-  if (channel.startsWith('private-user-')) {
-    const owner = channel.slice('private-user-'.length);
-    if (owner !== userId) {
-      return res.status(403).json({ error: 'Forbidden channel' });
-    }
-  }
-
-  try {
-    const getPusher = (await import('./pusher.js')).default;
-    const pusher = getPusher();
-    if (!pusher) {
-      throw new Error('Pusher not initialized. Check environment variables.');
-    }
-
-    // Identity for presence channels comes from the DB, not the client.
-    // Los usuarios con perfil privado se publican como anónimos (ver utils/presence.js).
-    let row;
-    try {
-      const uRes = await query(`SELECT name, avatar_url, current_level, is_private, ${prestigeSql('users')} FROM users WHERE id = $1`, [userId]);
-      row = uRes.rows[0];
-    } catch (dbErr) {
-      console.error('[PUSHER AUTH] Could not load user info, using defaults:', dbErr.message);
-    }
-    const { name: userName, avatar_url: avatarUrl, level, prestige_level: prestigeLevel } = presenceIdentity(row);
-
-    const auth = pusher.authorizeChannel(socketId, channel, {
-      user_id: userId,
-      user_info: { name: userName, avatar_url: avatarUrl, level, prestige_level: prestigeLevel }
-    });
-    res.send(auth);
-  } catch (error) {
-    console.error(`[PUSHER AUTH ERROR]`, error);
-    res.status(500).json({
-      error: error.message,
-      details: 'Error during authorizeChannel'
-    });
-  }
-});
+// Rutas sueltas del tiempo real (`/pusher/auth`), con y sin prefijo /api como las demás.
+apiRouter.use(realtimeRoutes);
 
 // Health check (within router)
 apiRouter.get('/health', (req, res) => {
@@ -284,23 +223,6 @@ apiRouter.get('/health', (req, res) => {
     env: process.env.NODE_ENV || 'development',
     vercel: process.env.VERCEL || '0'
   });
-});
-
-// Ping for presence
-apiRouter.post('/test/ping', authenticate, async (req, res) => {
-  try {
-    const userRes = await query('SELECT name, avatar_url FROM users WHERE id = $1', [req.user.id]);
-    if (userRes.rows.length > 0) {
-      const fullUser = { ...req.user, ...userRes.rows[0] };
-      updatePresence(fullUser);
-    } else {
-      updatePresence(req.user);
-    }
-    res.json({ ok: true });
-  } catch (error) {
-    console.error('[PRESENCE] Ping error:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
 });
 
 // Mounting the router at both /api and /

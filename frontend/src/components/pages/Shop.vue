@@ -375,11 +375,11 @@ rarityGlowClass(item.rarity)
                   class="text-xs sm:text-xl text-center px-4 leading-tight font-black   tracking-tighter"
                   :class="item.css_value">{{ item.name }}</div>
                 <div v-else-if="item.type === 'border'">
-                  <AvatarFrame :src="authStore.user?.avatar_url || 'https://api.dicebear.com/7.x/shapes/svg?seed=reppy'"
+                  <AvatarFrame :src="authStore.user?.avatar_url"
                     :border-css="item.css_value" :size="windowWidth < 640 ? 70 : 100" />
                 </div>
                 <div v-else-if="item.type === 'avatar'">
-                  <AvatarFrame :src="authStore.user?.avatar_url || 'https://api.dicebear.com/7.x/shapes/svg?seed=reppy'"
+                  <AvatarFrame :src="authStore.user?.avatar_url"
                     :avatar-css="item.css_value" :size="windowWidth < 640 ? 70 : 100" />
                 </div>
                 <div v-else-if="item.type === 'background' || item.type === 'post_background'"
@@ -567,11 +567,11 @@ rarityGlowClass(selectedItem.rarity)
                   class="text-xl sm:text-3xl text-center px-6 leading-tight font-bold   tracking-tighter"
                   :class="selectedItem.css_value">{{ selectedItem.name }}</div>
                 <div v-else-if="selectedItem.type === 'border'">
-                  <AvatarFrame :src="authStore.user?.avatar_url || 'https://api.dicebear.com/7.x/shapes/svg?seed=reppy'"
+                  <AvatarFrame :src="authStore.user?.avatar_url"
                     :border-css="selectedItem.css_value" :size="160" />
                 </div>
                 <div v-else-if="selectedItem.type === 'avatar'">
-                  <AvatarFrame :src="authStore.user?.avatar_url || 'https://api.dicebear.com/7.x/shapes/svg?seed=reppy'"
+                  <AvatarFrame :src="authStore.user?.avatar_url"
                     :avatar-css="selectedItem.css_value" :size="160" />
                 </div>
                 <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'"

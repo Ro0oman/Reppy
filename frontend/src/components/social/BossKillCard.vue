@@ -54,16 +54,7 @@
             :class="idx === 0 ? 'border-amber-500/30' : 'border-white/[0.07]'"
           >
             <span class="text-lg shrink-0 w-7 text-center">{{ medals[idx] }}</span>
-            <img
-              v-if="player.avatar_url"
-              :src="player.avatar_url"
-              :alt="player.name"
-              class="h-7 w-7 rounded-full object-cover border border-white/10 shrink-0"
-              loading="lazy"
-            />
-            <div v-else class="h-7 w-7 rounded-full bg-white/10 shrink-0 grid place-items-center text-xs font-black text-white/60">
-              {{ (player.name || '?')[0].toUpperCase() }}
-            </div>
+            <UserAvatar :src="player.avatar_url" :name="player.name" class="h-7 w-7 rounded-full border border-white/10 shrink-0 text-xs" />
             <span class="flex-1 text-sm font-bold text-white/90 truncate">{{ player.name }}</span>
             <span class="text-sm font-black tabular-nums" :class="idx === 0 ? 'text-amber-400' : 'text-white/60'">
               {{ Number(player.damage_dealt).toLocaleString() }}
@@ -91,6 +82,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Share2 } from 'lucide-vue-next';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 

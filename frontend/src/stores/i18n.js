@@ -11,17 +11,13 @@ export const useI18nStore = defineStore('i18n', {
   }),
   actions: {
     async init() {
-      // 1. Automatic Detection Logic (Shadow mode)
-      if (!import.meta.env.SSR) {
-        const browserLang = navigator.language.split('-')[0];
-        const detected = browserLang === 'es' ? 'es' : 'en';
-        
-        // If we have a stored locale that differs from browser, 
-        // we might want to stick to it, BUT since we removed the toggle,
-        // it's better to follow the browser "in the shadow".
-        this.locale = detected;
+      if (import.meta.env.SSR) {
+        this.locale = 'es';
       } else {
-        this.locale = 'es'; // Default for SSG
+        // El último idioma usado (se elige en Ajustes) y, la primera vez, el del navegador. Es el que
+        // se pone a las direcciones que no lo llevan: la app instalada, los avisos del móvil…
+        const last = localStorage.getItem('locale');
+        this.locale = ['es', 'en'].includes(last) ? last : (/^es/i.test(navigator.language) ? 'es' : 'en');
       }
 
       // 2. Initial Load

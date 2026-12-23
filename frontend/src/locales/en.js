@@ -39,6 +39,7 @@ export default {
     shell_coins: 'Reppy Coins',
     shell_gems: 'Gems',
     notif_dropdown_title: 'Notifications',
+    pvp_page_title: 'Duel',
     notif_dropdown_all: 'See all notifications',
     boss_go_battle: 'Go to battle',
     boss_go_battle_aria: 'Go to the battle against {name}',
@@ -215,6 +216,11 @@ export default {
     // Social
     active_users: 'Active now',
     live_operatives: 'Live Operatives',
+    live_connected: '{n} online',
+    live_now: 'Online',
+    live_profile: 'View profile',
+    boss_last_hit_me: 'You landed the final blow on {boss}! Prize: {prize}',
+    boss_fallen: '☠️ {boss} has fallen! {name} landed the final blow.',
     boss_raid: 'Raid status',
     find_friends: 'Find Friends',
     search_placeholder: 'Search enthusiasts...',
@@ -524,7 +530,9 @@ export default {
     profile_updated: 'Profile updated',
 
     // Notifications
-    notif_anomalies: 'Notices',
+    notif_unread: 'Unread: {n}',
+    blog_cta_free: 'Free, in your browser, no ads',
+    notif_read_all: 'Mark all read',
     notif_close: 'Close Notification',
     notif_title_error: 'Error',
     notif_title_ok: 'Done',
@@ -1243,7 +1251,6 @@ export default {
     x_hevy_none: 'No Hevy workouts today',
     x_hevy_novolume: 'No volume yet',
     x_notif_kicker: 'All your activity',
-    x_notif_clear: 'Clear all',
     x_notif_empty: 'No recent activity',
     x_exercises: 'Exercises',
     x_ref_title: 'Invite friends',

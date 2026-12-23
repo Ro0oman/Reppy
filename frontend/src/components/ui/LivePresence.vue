@@ -15,33 +15,29 @@
         </h3>
       </div>
       <span class="text-xs font-bold text-white/40 group-hover/title:text-emerald-400 transition-colors uppercase tracking-widest flex items-center gap-1">
-        {{ displayOperatives.length }} <Users class="w-3 h-3" />
+        {{ people.length }} <Users class="w-3 h-3" />
       </span>
     </div>
     
     <div v-if="!modalOnly" class="flex -space-x-2 overflow-hidden p-1">
       <div
-        v-for="user in displayOperatives.slice(0, 8)"
+        v-for="user in people.slice(0, 8)"
         :key="user.id"
         class="cursor-pointer relative group"
         @click="showModal = true"
       >
         <div :class="user.prestige_level > 0 ? '!border-orange-500 shadow-[0_0_8px_rgba(255,120,0,0.7)]' : ''" class="w-9 h-9 rounded-full border-2 border-background bg-surface/50 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:scale-110 hover:z-10 hover:shadow-[0_0_15px_rgba(16,185,129,0.3)] cursor-pointer">
-          <img 
-            :src="user.avatar_url || `https://ui-avatars.com/api/?name=${user.name}&background=random`" 
-            :alt="user.name"
-            class="w-full h-full object-cover"
-          />
+          <UserAvatar :src="user.avatar_url" :name="user.name" class="w-full h-full text-xs" />
         </div>
       </div>
       
       <!-- More indicator -->
       <div 
-        v-if="displayOperatives.length > 8"
+        v-if="people.length > 8"
         class="w-9 h-9 rounded-full border-2 border-background bg-surface/80 backdrop-blur-md flex items-center justify-center text-[10px] font-bold text-white/60 cursor-pointer hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
         @click="showModal = true"
       >
-        +{{ displayOperatives.length - 8 }}
+        +{{ people.length - 8 }}
       </div>
     </div>
 
@@ -62,10 +58,10 @@
                   {{ i18n.t('live_operatives') }}
                 </h2>
                 <p class="text-[10px] font-bold text-emerald-500/60 uppercase tracking-[0.2em] mt-1">
-                  {{ displayOperatives.length }} LEGENDS SYNCHRONIZED
+                  {{ i18n.t('live_connected', { n: people.length }) }}
                 </p>
               </div>
-              <button @click="showModal = false" class="p-2 hover:bg-white/5 rounded-full transition-colors">
+              <button @click="showModal = false" :aria-label="i18n.t('x_close')" class="p-2 hover:bg-white/5 rounded-full transition-colors">
                 <X class="w-5 h-5 text-white/40" />
               </button>
             </div>
@@ -74,14 +70,14 @@
             <div class="max-h-[60vh] overflow-y-auto p-4 custom-scrollbar">
               <div class="grid gap-3">
                 <div 
-                  v-for="user in displayOperatives" 
+                  v-for="user in people"
                   :key="user.id"
                   class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:border-emerald-500/30 transition-all group"
                 >
                   <div class="flex items-center gap-4">
                     <div class="relative">
                       <div class="w-12 h-12 rounded-full border-2 border-emerald-500/20 overflow-hidden bg-black/40">
-                        <img :src="user.avatar_url || `https://ui-avatars.com/api/?name=${user.name}&background=random`" :alt="user.name" class="w-full h-full object-cover" />
+                        <UserAvatar :src="user.avatar_url" :name="user.name" class="w-full h-full" />
                       </div>
                       <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-[#0a0a0a] shadow-lg">
                         <span class="text-xs font-black text-white">{{ user.level || 1 }}</span>
@@ -95,7 +91,7 @@
                       </h4>
                       <div class="flex items-center gap-2 mt-1">
                         <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
-                        <span class="text-xs font-black text-white/40 uppercase tracking-widest">Active Now</span>
+                        <span class="text-xs font-black text-white/40 uppercase tracking-widest">{{ i18n.t('live_now') }}</span>
                       </div>
                     </div>
                   </div>
@@ -105,18 +101,12 @@
                     @click="goToProfile(user.id)"
                     class="px-3 py-1.5 bg-white/5 hover:bg-emerald-500/20 rounded-lg border border-white/10 hover:border-emerald-500/40 text-xs font-black text-white/60 hover:text-emerald-400 transition-all uppercase tracking-widest"
                   >
-                    View Profile
+                    {{ i18n.t('live_profile') }}
                   </button>
                 </div>
               </div>
             </div>
 
-            <!-- Footer -->
-            <div class="p-4 bg-black/40 border-t border-white/5 text-center">
-              <p class="text-xs font-bold text-white/20 uppercase tracking-[0.3em]">
-                REPPY LIVE SYNCHRONIZATION v1.0
-              </p>
-            </div>
           </div>
         </div>
       </Teleport>
@@ -126,13 +116,13 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { useSocketStore } from '@/stores/socket';
-import { useAuthStore } from '@/stores/auth';
+import { isAnonymous, useSocketStore } from '@/stores/socket';
 import { useI18nStore } from '@/stores/i18n';
 import { useRouter } from 'vue-router';
 import { Users, X } from 'lucide-vue-next';
 import { isDeveloper } from '@/utils/developers';
 import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 defineProps({
   // When true, render only the modal (no avatar strip/title); open via the
@@ -141,38 +131,19 @@ defineProps({
 });
 
 const socketStore = useSocketStore();
-const authStore = useAuthStore();
 const router = useRouter();
 const i18n = useI18nStore();
 const showModal = ref(false);
 
 defineExpose({ open: () => { showModal.value = true; } });
 
-const displayOperatives = computed(() => {
-  const ops = [...socketStore.activeOperatives];
-  // Fallback: if logged in but not yet in the Pusher list, inject self
-  if (authStore.isAuthenticated && !ops.find(o => o.id === authStore.user.id)) {
-    ops.unshift({
-      id: authStore.user.id,
-      name: authStore.user.name,
-      avatar_url: authStore.user.avatar_url,
-      level: authStore.user.current_level || 1
-    });
-  }
-  // Number anonymous users if there are multiple: Atleta Anónimo 1, 2…
-  let anonCount = 0;
-  return ops.map(op => {
-    // Tu propia entrada se ve con tu nombre aunque tu perfil sea privado: el
-    // anonimato es para los demás (el servidor ya publica a los privados como anónimos).
-    if (authStore.isAuthenticated && String(op.id) === String(authStore.user.id)) {
-      return { ...op, name: authStore.user.name || op.name, avatar_url: authStore.user.avatar_url || op.avatar_url };
-    }
-    if (String(op.id).startsWith('anon-') || op.name === 'Atleta Anónimo') {
-      anonCount++;
-      const anonymous = i18n.t('x_anon_athlete');
-      return { ...op, name: anonCount > 1 ? `${anonymous} ${anonCount}` : anonymous, anonymous: true };
-    }
-    return op;
+// A los anónimos, si hay varios, se les numera: Atleta anónimo, Atleta anónimo 2…
+const people = computed(() => {
+  let count = 0;
+  return socketStore.online.map((person) => {
+    if (!isAnonymous(person.id)) return person;
+    count += 1;
+    return { ...person, anonymous: true, name: count > 1 ? `${i18n.t('x_anon_athlete')} ${count}` : i18n.t('x_anon_athlete') };
   });
 });
 

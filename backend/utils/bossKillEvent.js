@@ -1,6 +1,6 @@
 import { query } from '../db.js';
 import { broadcastBossKill } from '../socketManager.js';
-import { publicIdentity } from './presence.js';
+import { liveId, publicIdentity } from './presence.js';
 import { sendPushToEveryone } from './pushNotifications.js';
 
 /**
@@ -24,7 +24,7 @@ export async function createBossKillEvent(boss, killer) {
       [boss.id]
     );
     const top3 = rows.map((row, i) => ({ ...publicIdentity(row, null, i + 1), damage_dealt: row.damage_dealt }));
-    const { id: killerId, name: killerName } = publicIdentity(killer);
+    const { name: killerName } = publicIdentity(killer);
 
     // `killer_user_id` guarda el id real (es una clave foránea); el feed lo anonimiza al leer.
     const { rows: [post] } = await query(
@@ -36,12 +36,11 @@ export async function createBossKillEvent(boss, killer) {
 
     // Solo lo que usa el cliente: con los avatares (algunos en base64) se pasaba del límite
     // de 10 KB de Pusher y el aviso no llegaba a nadie.
-    broadcastBossKill({ postId: post.id, bossId: boss.id, bossName: boss.name, killerUserId: killerId, killerName });
+    broadcastBossKill({ postId: post.id, bossId: boss.id, bossName: boss.name, killerUserId: liveId(killer), killerName });
 
     await sendPushToEveryone({
       title: `☠️ ${boss.name} ha caído`,
       body: `${killerName} dio el último golpe. ¡Ve a reclamar tu recompensa!`,
-      icon: '/icon-192.png',
       data: { url: '/social' },
     }, { exceptUserId: killer.id });
   } catch (err) {

@@ -102,13 +102,7 @@ const boss = computed(() => activeBoss.value?.boss || null);
 const personalDamage = computed(() => activeBoss.value?.personal_damage || 0);
 const personalRank = computed(() => activeBoss.value?.personal_rank || null);
 
-// Live-connected players, mirroring the operatives modal (LivePresence):
-// the realtime presence list, plus self if not yet in it.
-const liveCount = computed(() => {
-  const ops = socketStore.activeOperatives || [];
-  const hasSelf = ops.some((o) => o.id === authStore.user?.id);
-  return ops.length + (authStore.isAuthenticated && !hasSelf ? 1 : 0);
-});
+const liveCount = computed(() => socketStore.online.length);
 
 const fetchStreak = async () => {
   try {

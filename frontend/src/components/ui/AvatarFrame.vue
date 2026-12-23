@@ -4,7 +4,7 @@
     <div class="avatar-frame__glow"></div>
     <div class="avatar-frame__border"></div>
     <div class="avatar-frame__inner">
-      <div class="avatar-frame__avatar" :class="avatarCss" :style="{ '--avatar-url': src ? `url(${src})` : 'url(https://ui-avatars.com/api/?background=333&color=fff&name=?)' }"></div>
+      <div class="avatar-frame__avatar" :class="avatarCss" :style="{ '--avatar-url': `url(${JSON.stringify(src || NO_PHOTO)})` }"></div>
     </div>
 
     <!-- Brick overlay -->
@@ -100,6 +100,11 @@
 <script setup>
 import { computed } from 'vue';
 import PrestigeAura from '@/components/ui/PrestigeAura.vue';
+
+// Silueta para quien no tiene foto.
+const NO_PHOTO = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#333"/><g fill="#999"><circle cx="20" cy="15" r="7"/><path d="M6 40a14 14 0 0 1 28 0z"/></g></svg>'
+)}`;
 
 const props = defineProps({
   src: { type: String, default: null },

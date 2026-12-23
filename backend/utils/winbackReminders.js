@@ -74,6 +74,7 @@ export async function runWinbackReminders() {
       await sendPushNotification(row.user_id, {
         title: '¿Te has perdido? 🏋️',
         body: buildMessage(row.name, stage, prevStreak, row.total_reps || 0),
+        tag: 'WINBACK',
         data: { url: '/dashboard?log=1', type: 'WINBACK', stage },
       });
       sentCount += 1;

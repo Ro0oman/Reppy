@@ -260,7 +260,8 @@ function updateMeta() {
   sm('meta[property="og:title"]', 'content', title);
   sm('meta[property="og:description"]', 'content', description);
   sm('meta[property="og:url"]', 'content', url);
-  if (u.avatar_url) sm('meta[property="og:image"]', 'content', u.avatar_url);
+  const photo = u.avatar_url && new URL(u.avatar_url, url).href; // las redes piden la dirección entera
+  if (photo) sm('meta[property="og:image"]', 'content', photo);
   sm('meta[name="twitter:title"]', 'content', title);
   sm('meta[name="twitter:description"]', 'content', description);
   sm('link[rel="canonical"]', 'href', url);
@@ -271,7 +272,7 @@ function updateMeta() {
     '@type': 'Person',
     name: u.name,
     url,
-    image: u.avatar_url || undefined,
+    image: photo || undefined,
     description: description,
     memberOf: { '@type': 'Organization', name: 'Reppy', url: 'https://reppy.romandev.app' },
   };

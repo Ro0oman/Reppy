@@ -1,108 +1,93 @@
 import express from 'express';
-import { query } from './db.js';
+import { query, withTransaction } from './db.js';
+import { parseText, RequestError, sendError } from './utils/input.js';
 import { authenticate } from './middleware.js';
 
 const router = express.Router();
 
+/** Navegadores por persona. Al dar de alta uno más se olvida el más antiguo. */
+const MAX_DEVICES = 10;
+
+const byteLength = (base64url) => (typeof base64url === 'string' ? Buffer.from(base64url, 'base64url').length : 0);
+
 /**
- * Get push notification preference for the authenticated user
+ * Lo que da `PushSubscription.toJSON()` en el navegador, o un 400. El servidor va a hacer
+ * peticiones a `endpoint`, así que solo valen direcciones https de un dominio, no de la red interna.
  */
+function parseSubscription(body) {
+  const endpoint = parseText(body?.endpoint, { max: 2000 });
+  const { p256dh, auth } = body?.keys ?? {};
+  let url;
+  try { url = new URL(endpoint); } catch { /* no es una dirección */ }
+
+  const isPublicHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(url?.hostname ?? '')
+    && !/\.(local|internal|localhost)$/i.test(url.hostname);
+  if (url?.protocol !== 'https:' || url.port || !isPublicHost || byteLength(p256dh) !== 65 || byteLength(auth) < 16) {
+    throw new RequestError(400, 'La suscripción no es válida');
+  }
+  return { endpoint, keys: { p256dh, auth } };
+}
+
 router.get('/preferences', authenticate, async (req, res) => {
   try {
-    const result = await query(
-      'SELECT push_disabled FROM users WHERE id = $1',
-      [req.user.id]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    res.json({ push_disabled: !!result.rows[0].push_disabled });
+    const { rows: [user] } = await query('SELECT push_disabled FROM users WHERE id = $1', [req.user.id]);
+    res.json({ push_disabled: user?.push_disabled === true });
   } catch (error) {
-    console.error('[PUSH_PREF_GET] Error:', error);
-    res.status(500).json({ message: 'Error fetching push preferences' });
+    sendError(res, error, 'Error al leer tus avisos');
   }
 });
 
-/**
- * Update push notification preference for the authenticated user
- */
 router.patch('/preferences', authenticate, async (req, res) => {
-  const { push_disabled } = req.body;
-
-  if (typeof push_disabled !== 'boolean') {
-    return res.status(400).json({ message: 'push_disabled must be a boolean' });
-  }
-
   try {
-    await query(
-      'UPDATE users SET push_disabled = $1 WHERE id = $2',
-      [push_disabled, req.user.id]
-    );
-
-    res.json({ message: 'Push preference updated', push_disabled });
+    const { push_disabled: isDisabled } = req.body ?? {};
+    if (typeof isDisabled !== 'boolean') throw new RequestError(400, 'push_disabled tiene que ser true o false');
+    await query('UPDATE users SET push_disabled = $1 WHERE id = $2', [isDisabled, req.user.id]);
+    res.json({ push_disabled: isDisabled });
   } catch (error) {
-    console.error('[PUSH_PREF_PATCH] Error:', error);
-    res.status(500).json({ message: 'Error updating push preferences' });
+    sendError(res, error, 'Error al guardar tus avisos');
   }
 });
 
-/**
- * Register a new push subscription for the authenticated user
- */
+/** Da de alta este navegador. Se repite en cada visita: el navegador puede cambiar la dirección. */
 router.post('/subscribe', authenticate, async (req, res) => {
-  const userId = req.user.id;
-  const subscription = req.body;
-
-  if (!subscription || !subscription.endpoint) {
-    return res.status(400).json({ message: 'Invalid subscription object' });
-  }
-
   try {
-    // We use JSONB to store the entire subscription object
-    await query(
-      `INSERT INTO push_subscriptions (user_id, subscription_json) 
-       VALUES ($1, $2)
-       ON CONFLICT (user_id, subscription_json) DO NOTHING`,
-      [userId, JSON.stringify(subscription)]
-    );
-    await query('UPDATE users SET push_disabled = false WHERE id = $1', [userId]);
-    
-    res.status(201).json({ message: 'Subscription saved successfully' });
+    const subscription = parseSubscription(req.body);
+    await withTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [subscription.endpoint]);
+      // Un navegador es de quien tiene la sesión abierta. Si antes entró otra persona se le quita:
+      // le seguían llegando a este móvil los avisos de las dos.
+      await client.query(`DELETE FROM push_subscriptions WHERE subscription_json::jsonb ->> 'endpoint' = $1`, [subscription.endpoint]);
+      await client.query('INSERT INTO push_subscriptions (user_id, subscription_json) VALUES ($1, $2)', [req.user.id, JSON.stringify(subscription)]);
+      await client.query(
+        `DELETE FROM push_subscriptions WHERE id IN (
+           SELECT id FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at DESC, id DESC OFFSET $2)`,
+        [req.user.id, MAX_DEVICES]
+      );
+      await client.query('UPDATE users SET push_disabled = FALSE WHERE id = $1', [req.user.id]);
+    });
+    res.status(201).json({ message: 'Avisos activados' });
   } catch (error) {
-    console.error('[PUSH_SUBSCRIBE] Error:', error);
-    res.status(500).json({ message: 'Error saving subscription' });
+    sendError(res, error, 'Error al activar los avisos');
   }
 });
 
-/**
- * Unsubscribe (remove a specific subscription)
- */
+/** Este navegador deja de recibir avisos (al cerrar la sesión). */
 router.post('/unsubscribe', authenticate, async (req, res) => {
-  const userId = req.user.id;
-  const subscription = req.body;
-
   try {
     await query(
-      'DELETE FROM push_subscriptions WHERE user_id = $1 AND subscription_json = $2',
-      [userId, JSON.stringify(subscription)]
+      `DELETE FROM push_subscriptions WHERE user_id = $1 AND subscription_json::jsonb ->> 'endpoint' = $2`,
+      [req.user.id, parseText(req.body?.endpoint, { max: 2000 })]
     );
-    res.json({ message: 'Unsubscribed successfully' });
+    res.json({ message: 'Este dispositivo ya no recibirá avisos' });
   } catch (error) {
-    console.error('[PUSH_UNSUBSCRIBE] Error:', error);
-    res.status(500).json({ message: 'Error removing subscription' });
+    sendError(res, error, 'Error al desactivar los avisos');
   }
 });
 
-/**
- * Get the VAPID public key for the frontend
- */
+/** Clave pública con la que el navegador crea la suscripción. */
 router.get('/key', (req, res) => {
   const publicKey = process.env.VAPID_PUBLIC_KEY;
-  if (!publicKey) {
-    return res.status(404).json({ message: 'VAPID public key not found' });
-  }
+  if (!publicKey) return res.status(404).json({ message: 'Los avisos push no están configurados' });
   res.json({ publicKey });
 });
 

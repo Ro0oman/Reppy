@@ -2,7 +2,7 @@ import { query, withTransaction } from '../db.js';
 import { broadcastDamage } from '../socketManager.js';
 import { createNotification } from './notifications.js';
 import { createBossKillEvent } from './bossKillEvent.js';
-import { publicIdentity } from './presence.js';
+import { liveId, publicIdentity } from './presence.js';
 import { syncBossHealth } from './boss.js';
 
 /**
@@ -191,8 +191,7 @@ export async function settleBossKill(user, boss) {
     'BOSS_REWARD'
   );
   // Un perfil privado remata igual que los demás, pero su nombre no se publica.
-  const killer = publicIdentity(user, null, boss.id);
-  broadcastDamage({ type: 'LAST_HIT', userId: killer.id, userName: killer.name, bossName: boss.name, reward });
+  broadcastDamage({ type: 'LAST_HIT', userId: liveId(user), userName: publicIdentity(user).name, bossName: boss.name, reward });
   createBossKillEvent(boss, user);
   syncBossHealth().catch(e => console.error('Boss sync error:', e));
   return reward;

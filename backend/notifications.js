@@ -1,63 +1,46 @@
 import express from 'express';
 import { query } from './db.js';
 import { authenticate } from './middleware.js';
+import { parseId, sendError } from './utils/input.js';
+import { notificationUrl } from './utils/notifications.js';
 
 const router = express.Router();
 
-/**
- * Get recent notifications for the authenticated user
- */
+/** Los últimos 30 avisos, del más nuevo al más antiguo. `url`: página que abre cada uno. */
 router.get('/', authenticate, async (req, res) => {
-  const userId = req.user.id;
   try {
-    const result = await query(
-      `SELECT n.*, u.name as actor_name, u.avatar_url as actor_avatar 
+    const { rows } = await query(
+      `SELECT n.*, u.name AS actor_name, u.avatar_url AS actor_avatar
        FROM notifications n
        LEFT JOIN users u ON n.actor_id = u.id
        WHERE n.user_id = $1
-       ORDER BY n.created_at DESC
+       ORDER BY n.created_at DESC, n.id DESC
        LIMIT 30`,
-      [userId]
+      [req.user.id]
     );
-    res.json(result.rows);
+    res.json(rows.map((notification) => ({ ...notification, url: notificationUrl(notification) })));
   } catch (error) {
-    console.error('[NOTIFICATIONS_GET] Error:', error);
-    res.status(500).json({ message: 'Error fetching notifications' });
+    sendError(res, error, 'Error al cargar los avisos');
   }
 });
 
-/**
- * Mark a single notification as read
- */
 router.put('/read/:id', authenticate, async (req, res) => {
-  const { id } = req.params;
-  const userId = req.user.id;
   try {
-    await query(
-      'UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2',
-      [id, userId]
-    );
-    res.json({ message: 'Notification marked as read' });
+    const { rowCount } = await query(
+      'UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2', [parseId(req.params.id), req.user.id]);
+    if (rowCount === 0) return res.status(404).json({ message: 'Aviso no encontrado' });
+    res.json({ message: 'Aviso leído' });
   } catch (error) {
-    console.error('[NOTIFICATIONS_READ] Error:', error);
-    res.status(500).json({ message: 'Error updating notification' });
+    sendError(res, error, 'Error al marcar el aviso');
   }
 });
 
-/**
- * Mark all notifications as read for the current user
- */
 router.put('/read-all', authenticate, async (req, res) => {
-  const userId = req.user.id;
   try {
-    await query(
-      'UPDATE notifications SET is_read = TRUE WHERE user_id = $1',
-      [userId]
-    );
-    res.json({ message: 'All notifications marked as read' });
+    await query('UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND is_read IS NOT TRUE', [req.user.id]);
+    res.json({ message: 'Avisos leídos' });
   } catch (error) {
-    console.error('[NOTIFICATIONS_READ_ALL] Error:', error);
-    res.status(500).json({ message: 'Error updating notifications' });
+    sendError(res, error, 'Error al marcar los avisos');
   }
 });
 

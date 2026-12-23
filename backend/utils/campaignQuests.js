@@ -19,7 +19,6 @@
 import { query, withTransaction } from '../db.js';
 import { onProgress } from './progressEvents.js';
 import { createNotification } from './notifications.js';
-import { sendPushNotification } from './pushNotifications.js';
 
 // Which progress-bus event drives each progress-based objective type.
 const EVENT_BY_OBJECTIVE = {
@@ -314,12 +313,6 @@ export async function sweepExpiredPacts() {
       pact.user_id, 'QUEST_FAILED', null,
       `Pacto roto: ${pact.name?.es || 'misión'}. Sufres las consecuencias.`, null
     );
-    sendPushNotification(pact.user_id, {
-      title: '😈 Pacto roto',
-      body: 'No cumpliste tu pacto a tiempo. Una maldición cae sobre ti.',
-      icon: '/icon-192.png',
-      data: { url: '/campana' },
-    });
   }
   return count;
 }
