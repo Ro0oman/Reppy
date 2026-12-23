@@ -4,8 +4,8 @@
  *
  * Integration: this module registers a subscriber on the progress bus
  * (utils/progressEvents.js) at load time, so any `emitProgress` from rep logging
- * or campaign kills advances matching accepted quests WITHOUT the rep-logging
- * code knowing anything about quests. It is pulled into the app graph via
+ * advances matching accepted quests WITHOUT the rep-logging code knowing
+ * anything about quests. It is pulled into the app graph via
  * campaign.js → index.js.
  *
  * Objective shapes (JSONB on npc_quests.objective):
@@ -16,7 +16,7 @@
  *   { type:'stat_check', stat, min_level }   ← evaluated at accept time
  *   { type:'streak', days }                  ← evaluated lazily (see below)
  */
-import { query } from '../db.js';
+import { query, withTransaction } from '../db.js';
 import { onProgress } from './progressEvents.js';
 import { createNotification } from './notifications.js';
 import { sendPushNotification } from './pushNotifications.js';
@@ -57,59 +57,46 @@ function objectiveIncrement(obj, type, value, context) {
 }
 
 /**
- * Progress subscriber: advance every accepted quest in the user's active run
- * whose objective matches this event. Best-effort (never throws to the bus).
+ * Suscriptor del bus de progreso: avanza las misiones aceptadas de la campaña activa que
+ * casen con los eventos. Suma sobre el valor guardado, así que dos registros a la vez no se
+ * pisan, y un pacto con el plazo vencido ya no avanza aunque el cron aún no lo haya cerrado.
  */
-export async function advanceNpcQuests(userId, type, value, context = {}) {
-  const runRes = await query(
-    `SELECT id FROM campaign_runs WHERE user_id = $1 AND status = 'active'
-     ORDER BY started_at DESC LIMIT 1`,
-    [userId]
-  );
-  const run = runRes.rows[0];
-  if (!run) return;
-
-  const qRes = await query(
-    `SELECT unq.id, unq.current_value, q.objective, q.name
+export async function advanceNpcQuests(userId, events) {
+  const { rows: quests } = await query(
+    `SELECT unq.id, q.objective, q.name
      FROM user_npc_quests unq
      JOIN npc_quests q ON q.id = unq.quest_id
-     WHERE unq.run_id = $1 AND unq.status = 'accepted'`,
-    [run.id]
+     WHERE unq.status = 'accepted'
+       AND unq.run_id = (SELECT id FROM campaign_runs WHERE user_id = $1 AND status = 'active'
+                         ORDER BY started_at DESC LIMIT 1)`,
+    [userId]
   );
 
-  for (const row of qRes.rows) {
-    const obj = row.objective || {};
-    const inc = objectiveIncrement(obj, type, value, context);
-    if (inc <= 0) continue;
+  for (const quest of quests) {
+    const objective = quest.objective || {};
+    const target = objectiveTarget(objective);
+    const progress = events.reduce(
+      (sum, { type, value = 1, context = {} }) => sum + objectiveIncrement(objective, type, value, context), 0);
+    if (progress <= 0) continue;
 
-    const target = objectiveTarget(obj);
-    const newVal = Math.min(target, (Number(row.current_value) || 0) + inc);
-    const completed = newVal >= target;
-
-    // Guarded update: only advance while still 'accepted' (race-safe vs claim).
-    const upd = await query(
+    const { rows: [updated] } = await query(
       `UPDATE user_npc_quests
-       SET current_value = $1,
-           status = CASE WHEN $2 THEN 'completed' ELSE status END
-       WHERE id = $3 AND status = 'accepted'
+       SET current_value = LEAST($1::bigint, COALESCE(current_value, 0) + $2::bigint),
+           status = CASE WHEN COALESCE(current_value, 0) + $2::bigint >= $1::bigint THEN 'completed' ELSE status END
+       WHERE id = $3 AND status = 'accepted' AND (deadline_at IS NULL OR deadline_at > NOW())
        RETURNING status`,
-      [newVal, completed, row.id]
+      [target, Math.round(progress), quest.id]
     );
-    if (completed && upd.rows[0]?.status === 'completed') {
+    if (updated?.status === 'completed') {
       createNotification(
         userId, 'QUEST_COMPLETED', null,
-        'Misión de campaña completada: ¡reclama tu recompensa!', row.name?.es || 'quest'
-      ).catch(() => {});
+        'Misión de campaña completada: ¡reclama tu recompensa!', quest.name?.es || 'quest'
+      );
     }
   }
 }
 
-// Register the subscriber once, at module load.
-onProgress((userId, type, value, context) =>
-  advanceNpcQuests(userId, type, value, context).catch((e) =>
-    console.error('[campaignQuests] advance error:', e)
-  )
-);
+onProgress(advanceNpcQuests);
 
 /**
  * Load an NPC (in the run's campaign) plus its quests, each annotated with the
@@ -287,10 +274,11 @@ export async function claimQuest(client, run, questId, userId) {
  * Sweep expired dark-path pacts: any accepted quest whose deadline has passed is
  * marked 'failed' and its penalty applied — coin loss (never below 0) and/or a
  * curse (a <1 damage multiplier for a while, reusing the buff columns). Run from
- * cron; safe to run often (guarded per-row so a pact is punished once).
+ * cron; safe to run often: each pact is failed and punished in one transaction,
+ * and only by whoever flips its status.
  */
 export async function sweepExpiredPacts() {
-  const res = await query(
+  const { rows: expired } = await query(
     `SELECT unq.id, q.penalty, q.name, cr.user_id
      FROM user_npc_quests unq
      JOIN npc_quests q ON q.id = unq.quest_id
@@ -299,37 +287,39 @@ export async function sweepExpiredPacts() {
   );
 
   let count = 0;
-  for (const row of res.rows) {
-    const upd = await query(
-      `UPDATE user_npc_quests SET status = 'failed' WHERE id = $1 AND status = 'accepted' RETURNING id`,
-      [row.id]
-    );
-    if (upd.rowCount === 0) continue; // someone else handled it
+  for (const pact of expired) {
+    const failed = await withTransaction(async (client) => {
+      const { rowCount } = await client.query(
+        `UPDATE user_npc_quests SET status = 'failed' WHERE id = $1 AND status = 'accepted'`, [pact.id]);
+      if (rowCount === 0) return false; // someone else handled it
 
-    const pen = row.penalty || {};
-    if (pen.coins) {
-      await query('UPDATE users SET reppy_coins = GREATEST(0, reppy_coins - $1) WHERE id = $2', [pen.coins, row.user_id]);
-    }
-    if (pen.curse_hours) {
-      const mult = Number(pen.curse_multiplier) || 0.75;
-      await query(
-        `UPDATE users SET damage_multiplier = $2,
-               damage_multiplier_expiry = NOW() + INTERVAL '1 hour' * $3
-         WHERE id = $1`,
-        [row.user_id, mult, pen.curse_hours]
-      );
-    }
+      const { coins, curse_hours: curseHours, curse_multiplier: curse } = pact.penalty || {};
+      if (coins) {
+        await client.query('UPDATE users SET reppy_coins = GREATEST(0, reppy_coins - $1) WHERE id = $2', [coins, pact.user_id]);
+      }
+      if (curseHours) {
+        await client.query(
+          `UPDATE users SET damage_multiplier = $2,
+                 damage_multiplier_expiry = NOW() + INTERVAL '1 hour' * $3
+           WHERE id = $1`,
+          [pact.user_id, Number(curse) || 0.75, curseHours]
+        );
+      }
+      return true;
+    });
+    if (!failed) continue;
+
+    count++;
     createNotification(
-      row.user_id, 'QUEST_FAILED', null,
-      `Pacto roto: ${row.name?.es || 'misión'}. Sufres las consecuencias.`, null
-    ).catch(() => {});
-    sendPushNotification(row.user_id, {
+      pact.user_id, 'QUEST_FAILED', null,
+      `Pacto roto: ${pact.name?.es || 'misión'}. Sufres las consecuencias.`, null
+    );
+    sendPushNotification(pact.user_id, {
       title: '😈 Pacto roto',
       body: 'No cumpliste tu pacto a tiempo. Una maldición cae sobre ti.',
       icon: '/icon-192.png',
       data: { url: '/campana' },
-    }).catch(() => {});
-    count++;
+    });
   }
   return count;
 }

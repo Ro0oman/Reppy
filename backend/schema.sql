@@ -693,8 +693,7 @@ CREATE TABLE IF NOT EXISTS boss_kill_posts (
     killer_user_id VARCHAR(255) REFERENCES users(id) ON DELETE SET NULL,
     killer_name VARCHAR(255),
     top3 JSONB DEFAULT '[]',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(boss_fight_id)
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_boss_kill_posts_created ON boss_kill_posts(created_at DESC);
 
@@ -925,18 +924,6 @@ CREATE TABLE IF NOT EXISTS social_xp_rewards (
     PRIMARY KEY (user_id, summary_id, action_type)
 );
 
-CREATE TABLE IF NOT EXISTS boss_kill_posts (
-    id SERIAL PRIMARY KEY,
-    boss_fight_id INTEGER REFERENCES boss_fights(id) ON DELETE CASCADE,
-    boss_name VARCHAR(255),
-    boss_image TEXT,
-    killer_user_id VARCHAR(255) REFERENCES users(id) ON DELETE SET NULL,
-    killer_name VARCHAR(255),
-    top3 JSONB DEFAULT '[]',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(boss_fight_id)
-);
-
 CREATE TABLE IF NOT EXISTS summary_comment_subscribers (
     summary_id INTEGER REFERENCES daily_summaries(id) ON DELETE CASCADE,
     user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
@@ -1013,25 +1000,66 @@ ALTER TABLE boss_fights ADD COLUMN IF NOT EXISTS last_hit_user_id VARCHAR(255) R
 ALTER TABLE pvp_fights ADD COLUMN IF NOT EXISTS set_count1 INTEGER DEFAULT 0;
 ALTER TABLE pvp_fights ADD COLUMN IF NOT EXISTS set_count2 INTEGER DEFAULT 0;
 
--- Borrar una cuenta fallaba si había invitado a alguien o ganado un duelo: esas claves
--- foráneas a users no decían qué hacer al borrar. Se pasan a SET NULL todas las que lo
--- bloqueen, también las que se añadan sin ON DELETE en el futuro. Si alguna no se puede
--- cambiar (columna NOT NULL), avisa y sigue: un fallo aquí desharía el fichero entero.
+-- Monedas que pagó de verdad cada registro (con árbol de habilidades y prestigio), para
+-- devolver justo eso al corregirlo o borrarlo. NULL = fila anterior a esta columna.
+ALTER TABLE reps ADD COLUMN IF NOT EXISTS coins_earned INTEGER;
+
+-- Cuando caen todos los jefes la lista vuelve a empezar y el daño de cada uno a cero. Con
+-- él se borraba la XP de Fe de todo el mundo (daño / 50) y la gente bajaba de nivel: el
+-- daño de las vueltas anteriores se guarda ahora en `past_damage`.
+ALTER TABLE event_participants ADD COLUMN IF NOT EXISTS past_damage BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE boss_fights ADD COLUMN IF NOT EXISTS loop_started_at TIMESTAMP WITH TIME ZONE;
+
+-- Un jefe cae una vez por vuelta; con el UNIQUE solo se anunciaba la primera de todas.
+ALTER TABLE boss_kill_posts DROP CONSTRAINT IF EXISTS boss_kill_posts_boss_fight_id_key;
+
+-- `last_hit_user_id` pasa a ser la puerta del premio al último golpe (uno por jefe y
+-- vuelta). Los jefes que siguen vivos empiezan con la puerta abierta.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE id = '2026-12-ultimo-golpe-por-vuelta') THEN
+    UPDATE boss_fights SET last_hit_user_id = NULL WHERE status <> 'defeated';
+    INSERT INTO app_migrations (id) VALUES ('2026-12-ultimo-golpe-por-vuelta');
+  END IF;
+END $$;
+
+-- El slug de un ejercicio llega a 80 caracteres en `exercises`, pero en las tablas que lo
+-- usan cabían 50: un ejercicio con el nombre largo se podía crear y no registrar.
+DO $$
+DECLARE
+  tbl TEXT;
+BEGIN
+  FOR tbl IN
+    SELECT table_name FROM information_schema.columns
+    WHERE table_schema = current_schema() AND column_name = 'exercise_type'
+      AND character_maximum_length < 80
+  LOOP
+    EXECUTE format('ALTER TABLE %I ALTER COLUMN exercise_type TYPE VARCHAR(80)', tbl);
+  END LOOP;
+END $$;
+
+-- Borrar una cuenta fallaba si había invitado a alguien o ganado un duelo, y una rutina
+-- propia ya no se podía editar en cuanto se usaba una vez: esas claves foráneas no decían
+-- qué hacer al borrar. Se pasan a SET NULL todas las que lo bloqueen, también las que se
+-- añadan sin ON DELETE en el futuro. Si alguna no se puede cambiar (columna NOT NULL),
+-- avisa y sigue: un fallo aquí desharía el fichero entero.
 DO $$
 DECLARE
   fk RECORD;
 BEGIN
   FOR fk IN
-    SELECT c.conname, c.conrelid::regclass AS tbl, a.attname AS col
+    SELECT c.conname, c.conrelid::regclass AS tbl, a.attname AS col, c.confrelid::regclass AS target
     FROM pg_constraint c
     JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
-    WHERE c.contype = 'f' AND c.confrelid = 'users'::regclass
+    WHERE c.contype = 'f'
+      AND c.confrelid IN ('users'::regclass, 'training_plans'::regclass,
+                          'training_plan_days'::regclass, 'training_plan_blocks'::regclass)
       AND c.confdeltype IN ('a', 'r') AND cardinality(c.conkey) = 1 AND NOT a.attnotnull
   LOOP
     BEGIN
       EXECUTE format(
-        'ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES users(id) ON DELETE SET NULL',
-        fk.tbl, fk.conname, fk.conname, fk.col);
+        'ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES %s(id) ON DELETE SET NULL',
+        fk.tbl, fk.conname, fk.conname, fk.col, fk.target);
     EXCEPTION WHEN OTHERS THEN
       RAISE WARNING 'No se pudo cambiar % en %: %', fk.conname, fk.tbl, SQLERRM;
     END;

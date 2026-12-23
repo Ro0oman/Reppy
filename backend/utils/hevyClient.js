@@ -33,7 +33,7 @@ export async function getWorkouts(apiKey, page = 1, pageSize = 10) {
 
 /** Single workout by id (used by the webhook handler). */
 export async function getWorkout(apiKey, workoutId) {
-  return hevyFetch(apiKey, `/workouts/${workoutId}`);
+  return hevyFetch(apiKey, `/workouts/${encodeURIComponent(workoutId)}`);
 }
 
 /** Most recent workout, or null if the account has none. */

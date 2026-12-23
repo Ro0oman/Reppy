@@ -24,15 +24,6 @@ const getMonday = (date = new Date()) => {
   return d;
 };
 
-// Idempotent column bootstrap. Runs on its own pooled connection (autocommit),
-// never inside a locked transaction, so it can't deadlock against a FOR UPDATE.
-let columnEnsured = false;
-const ensureColumn = async () => {
-  if (columnEnsured) return;
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS last_weekly_reto_week TEXT').catch(() => {});
-  columnEnsured = true;
-};
-
 // Sum of reps in [from, to) — `to` optional (open-ended = up to now).
 const sumRepsBetween = async (userId, fromStr, toStr = null) => {
   const params = toStr ? [userId, fromStr, toStr] : [userId, fromStr];
@@ -52,8 +43,6 @@ const sumRepsBetween = async (userId, fromStr, toStr = null) => {
  * @returns {{goal, progress, met, eligible, alreadyClaimed, canClaim, rewardChests, weekKey, lastWeekReps, thisWeekReps}}
  */
 export const getWeeklyChallengeStatus = async (userId) => {
-  await ensureColumn();
-
   const thisMonday = getMonday();
   const lastMonday = addDays(thisMonday, -7);
   const thisMondayStr = getLocalDateString(thisMonday);
@@ -96,7 +85,6 @@ export const getWeeklyChallengeStatus = async (userId) => {
  * claims race-safe: the loser matches 0 rows and gets nothing.
  */
 export const claimWeeklyChallenge = async (userId) => {
-  await ensureColumn();
   const status = await getWeeklyChallengeStatus(userId);
   if (!status.eligible) {
     const err = new Error('No hay reto esta semana: no registraste reps la semana pasada.');

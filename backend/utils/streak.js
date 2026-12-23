@@ -10,41 +10,6 @@ export const STREAK_RISK_HOUR_THRESHOLD = 6;
 export const JACKPOT_DAYS_REQUIRED = 5;   // days/7 needed to trigger jackpot
 export const JACKPOT_REWARD_COINS = 75;   // RC bonus
 
-export const ensureStreakFreezeTable = async (q = defaultQuery) => {
-  await q(`
-    CREATE TABLE IF NOT EXISTS streak_freezes (
-      id SERIAL PRIMARY KEY,
-      user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
-      freeze_date DATE NOT NULL,
-      spent_coins INTEGER NOT NULL DEFAULT ${STREAK_FREEZE_COST},
-      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(user_id, freeze_date)
-    )
-  `);
-  await q('CREATE INDEX IF NOT EXISTS idx_streak_freezes_user_date ON streak_freezes(user_id, freeze_date)');
-  // Distinguishes the free weekly rest day from the paid 250-coin freeze.
-  await q('ALTER TABLE streak_freezes ADD COLUMN IF NOT EXISTS is_rest_day BOOLEAN DEFAULT FALSE');
-};
-
-// Full streak schema bootstrap: the streak_freezes table + the users columns
-// getStreakStatus reads. Runs ONCE at module load (import = app startup) on a
-// normal pooled connection — NEVER inside a caller's transaction. This is what
-// lets the hot paths below stop running DDL per request, and avoids the
-// deadlock that DDL-inside-a-FOR-UPDATE-txn caused (an `ALTER TABLE users …
-// IF NOT EXISTS` takes ACCESS EXCLUSIVE even as a no-op; run on a separate
-// connection while a txn held a FOR UPDATE row lock on users, it blocked
-// forever and PG's deadlock detector never saw it — the txn sat idle-in-
-// transaction). Idempotent; schema.sql covers fresh DBs.
-export const ensureStreakSchema = async (q = defaultQuery) => {
-  await ensureStreakFreezeTable(q);
-  await q('ALTER TABLE users ADD COLUMN IF NOT EXISTS last_jackpot_week TEXT');
-};
-
-// Fired at import; the hot paths `await` it (instant once resolved).
-const schemaReady = ensureStreakSchema().catch((err) => {
-  console.error('[streak] schema bootstrap failed:', err);
-});
-
 const addDays = (date, amount) => {
   const next = new Date(date);
   next.setDate(next.getDate() + amount);
@@ -72,7 +37,8 @@ const getHoursLeftToday = () => {
   return Math.max(0, Math.ceil((end.getTime() - Date.now()) / 3600000));
 };
 
-const countCurrentStreak = (activeDates) => {
+/** Días seguidos hasta hoy (o hasta ayer, si hoy aún no hay nada). */
+export const countCurrentStreak = (activeDates) => {
   const today = getLocalDateString();
   const yesterday = getLocalDateString(addDays(new Date(), -1));
   const start = activeDates.has(today) ? today : (activeDates.has(yesterday) ? yesterday : null);
@@ -93,7 +59,6 @@ const countCurrentStreak = (activeDates) => {
  * cuentan los días entrenados y los protegidos (congelación o descanso).
  */
 export const getCurrentStreak = async (userId, q = defaultQuery) => {
-  await schemaReady;
   const { rows } = await q(
     `SELECT date AS day FROM reps WHERE user_id = $1 AND count > 0
      UNION
@@ -103,16 +68,26 @@ export const getCurrentStreak = async (userId, q = defaultQuery) => {
   return countCurrentStreak(new Set(rows.map(row => getLocalDateString(row.day))));
 };
 
-export const getStreakStatus = async (userId, q = defaultQuery) => {
-  // Schema is bootstrapped once at import (see schemaReady) — no DDL on the hot
-  // path, so this is safe to call from anywhere, including inside a transaction.
-  await schemaReady;
+/** Días activos (entrenados o protegidos) desde el lunes de esta semana. */
+export const getWeeklyActiveDays = async (userId, q = defaultQuery) => {
+  const weekStart = getLocalDateString(getStartOfWeek());
+  const { rows: [{ days }] } = await q(
+    `SELECT COUNT(*)::int AS days FROM (
+       SELECT date AS day FROM reps WHERE user_id = $1 AND date >= $2 AND date <= CURRENT_DATE AND count > 0
+       UNION
+       SELECT freeze_date FROM streak_freezes WHERE user_id = $1 AND freeze_date >= $2 AND freeze_date <= CURRENT_DATE
+     ) active`,
+    [userId, weekStart]
+  );
+  return days;
+};
 
+export const getStreakStatus = async (userId, q = defaultQuery) => {
   const today = getLocalDateString();
   const yesterday = getLocalDateString(addDays(new Date(), -1));
   const weekStart = getLocalDateString(getStartOfWeek());
 
-  const [activityRes, freezeRes, weekFreezeRes, restWeekRes, userRes, weeklyProgressRes] = await Promise.all([
+  const [activityRes, freezeRes, weekFreezeRes, restWeekRes, userRes, weeklyProgress] = await Promise.all([
     q('SELECT DISTINCT date FROM reps WHERE user_id = $1 AND count > 0', [userId]),
     q('SELECT freeze_date FROM streak_freezes WHERE user_id = $1', [userId]),
     // Paid freezes only — rest days must NOT consume the paid-freeze weekly allowance.
@@ -120,14 +95,7 @@ export const getStreakStatus = async (userId, q = defaultQuery) => {
     // Free rest days used this week (separate weekly limit).
     q('SELECT COUNT(*)::int AS count FROM streak_freezes WHERE user_id = $1 AND freeze_date >= $2 AND is_rest_day = TRUE', [userId, weekStart]),
     q('SELECT reppy_coins, last_jackpot_week FROM users WHERE id = $1', [userId]),
-    // Count unique active days this week (reps OR freezes)
-    q(`SELECT COUNT(DISTINCT active_date)::int AS count FROM (
-         SELECT date::text AS active_date FROM reps
-           WHERE user_id = $1 AND date >= $2 AND date <= CURRENT_DATE AND count > 0
-         UNION
-         SELECT freeze_date::text AS active_date FROM streak_freezes
-           WHERE user_id = $1 AND freeze_date >= $2 AND freeze_date <= CURRENT_DATE
-       ) t`, [userId, weekStart])
+    getWeeklyActiveDays(userId, q),
   ]);
 
   const trainedDates = new Set(activityRes.rows.map(row => getLocalDateString(row.date)));
@@ -144,7 +112,6 @@ export const getStreakStatus = async (userId, q = defaultQuery) => {
   const coins = Number(userRes.rows[0]?.reppy_coins || 0);
   const isAtRisk = !activeToday && activeDates.has(yesterday);
 
-  const weeklyProgress = Number(weeklyProgressRes.rows[0]?.count || 0);
   const lastJackpotWeek = userRes.rows[0]?.last_jackpot_week || null;
   const jackpotAlreadyAwarded = lastJackpotWeek === getJackpotWeekKey();
   const jackpotEligible = weeklyProgress >= JACKPOT_DAYS_REQUIRED && !jackpotAlreadyAwarded;
@@ -175,12 +142,7 @@ export const getStreakStatus = async (userId, q = defaultQuery) => {
 };
 
 export const freezeStreakForToday = async (userId) => {
-  await schemaReady;
-
-  // Eligibility read OUTSIDE any transaction. getStreakStatus no longer runs
-  // DDL, but keeping it off the locked path is what kills the old deadlock
-  // (freeze used to hold FOR UPDATE on users while getStreakStatus ran an
-  // ALTER on a second connection → indefinite block).
+  // Fuera de la transacción: getStreakStatus usa otras conexiones del pool.
   const status = await getStreakStatus(userId);
   if (!status.isAtRisk) {
     const error = new Error('Tu racha no esta en riesgo ahora mismo.');
@@ -239,11 +201,7 @@ export const freezeStreakForToday = async (userId) => {
  * Unlike freezeStreakForToday there is no coin deduction, so no multi-statement
  * transaction is needed: the single guarded INSERT is atomic on its own and the
  * UNIQUE(user_id, freeze_date) constraint makes concurrent same-day requests
- * race-safe (the loser hits ON CONFLICT and gets rowCount 0). This deliberately
- * avoids opening a FOR UPDATE transaction around getStreakStatus, which would
- * dead-lock: getStreakStatus issues an `ALTER TABLE users ... IF NOT EXISTS` on
- * a separate pooled connection, and that ALTER takes ACCESS EXCLUSIVE even as a
- * no-op — conflicting with a held FOR UPDATE row lock.
+ * race-safe (the loser hits ON CONFLICT and gets rowCount 0).
  */
 export const useRestDayForToday = async (userId) => {
   // Read-only status check, outside any transaction.

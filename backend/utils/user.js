@@ -1,25 +1,32 @@
 import { query } from '../db.js';
 import { augmentUserWithLevels } from './stats.js';
 
-/**
- * Fetches a user with all equipped item stats joined.
- */
-export const getUserWithGear = async (userId) => {
-  const result = await query(`
-    SELECT u.*,
-           iHead.stats as head_stats,
-           iWeapon.stats as weapon_stats,
-           iArmor.stats as armor_stats,
-           iBoots.stats as boots_stats
-    FROM users u
-    LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
-    LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
-    LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
-    LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
-    WHERE u.id = $1
-  `, [userId]);
+const USER_WITH_GEAR = `
+  SELECT u.*,
+         iHead.stats AS head_stats, iWeapon.stats AS weapon_stats,
+         iArmor.stats AS armor_stats, iBoots.stats AS boots_stats,
+         (SELECT COALESCE(MAX(prestige_level), 0) FROM campaign_runs WHERE user_id = u.id)::int AS prestige_lap
+  FROM users u
+  LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
+  LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
+  LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
+  LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
+  WHERE u.id = $1`;
 
-  if (result.rows.length === 0) return null;
-  
-  return augmentUserWithLevels(result.rows[0]);
+/** Usuario con el equipo puesto y sus niveles ya calculados, o null si no existe. */
+export const getUserWithGear = async (userId) => {
+  const { rows: [user] } = await query(USER_WITH_GEAR, [userId]);
+  return augmentUserWithLevels(user);
+};
+
+/**
+ * Lo mismo, dentro de una transacción y con la fila del usuario bloqueada hasta el final:
+ * dos registros a la vez de la misma persona se hacen uno detrás de otro.
+ *
+ * NO KEY UPDATE y no UPDATE: así no frena los INSERT de otras tablas que apuntan a users.
+ */
+export const lockUserWithGear = async (client, userId) => {
+  const { rows: [user] } = await client.query(`${USER_WITH_GEAR} FOR NO KEY UPDATE OF u`, [userId]);
+  if (!user) throw new Error(`El usuario ${userId} no existe`);
+  return augmentUserWithLevels(user);
 };

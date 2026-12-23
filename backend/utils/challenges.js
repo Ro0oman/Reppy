@@ -29,43 +29,34 @@ const resolveChallenge = async (id, winnerId, rewardCoins, rewardGems = 0) => {
   });
 };
 
+/** Quién gana un reto en el que al menos uno ha llegado a la meta. */
+const goalWinner = (challenge) => {
+  const { challenger_id, challenged_id, challenger_score, challenged_score, goal_value } = challenge;
+  const challengerDone = challenger_score >= goal_value;
+  const challengedDone = challenged_score >= goal_value;
+  if (challengerDone && challengedDone) return challenger_score > challenged_score ? challenger_id : challenged_id;
+  return challengerDone ? challenger_id : challenged_id;
+};
+
+/** Suma lo recién entrenado a los retos en curso del usuario y resuelve los que llegan a la meta. */
 export const updateChallengeScores = async (userId, { reps = 0, damage = 0 }) => {
+  if (reps <= 0 && damage <= 0) return;
   try {
-    const active = await query(`
-      SELECT id, challenger_id, challenged_id, goal_type, goal_value, challenger_score, challenged_score, reward_coins
-      FROM async_challenges
-      WHERE status = 'active'
+    // Un solo UPDATE: suma sobre el valor actual y solo si el reto sigue vivo.
+    const { rows } = await query(`
+      UPDATE async_challenges
+      SET challenger_score = LEAST(2147483647, challenger_score::bigint + CASE WHEN challenger_id = $1 THEN points.value ELSE 0 END),
+          challenged_score = LEAST(2147483647, challenged_score::bigint + CASE WHEN challenger_id = $1 THEN 0 ELSE points.value END)
+      FROM (VALUES ('reps', $2::bigint), ('damage', $3::bigint)) AS points(goal, value)
+      WHERE points.goal = async_challenges.goal_type AND points.value > 0
+        AND status = 'active' AND expires_at > NOW()
         AND (challenger_id = $1 OR challenged_id = $1)
-        AND expires_at > NOW()
-    `, [userId]);
+      RETURNING id, challenger_id, challenged_id, challenger_score, challenged_score, goal_value, reward_coins, reward_gems
+    `, [userId, Math.round(reps), Math.round(damage)]);
 
-    for (const c of active.rows) {
-      let add = 0;
-      if (c.goal_type === 'reps') add = reps;
-      else if (c.goal_type === 'damage') add = damage;
-      if (add <= 0) continue;
-
-      const col = c.challenger_id === userId ? 'challenger_score' : 'challenged_score';
-      const updated = await query(
-        `UPDATE async_challenges SET ${col} = ${col} + $1 WHERE id = $2 RETURNING challenger_score, challenged_score`,
-        [add, c.id]
-      );
-
-      const { challenger_score, challenged_score } = updated.rows[0];
-
-      // Resolve immediately if goal reached
-      const challengerDone = challenger_score >= c.goal_value;
-      const challengedDone = challenged_score >= c.goal_value;
-
-      if (challengerDone || challengedDone) {
-        let winnerId;
-        if (challengerDone && challengedDone) {
-          winnerId = challenger_score > challenged_score ? c.challenger_id : c.challenged_id;
-        } else {
-          winnerId = challengerDone ? c.challenger_id : c.challenged_id;
-        }
-        await resolveChallenge(c.id, winnerId, c.reward_coins, c.reward_gems || 0).catch(console.error);
-      }
+    for (const c of rows) {
+      if (Math.max(c.challenger_score, c.challenged_score) < c.goal_value) continue;
+      await resolveChallenge(c.id, goalWinner(c), c.reward_coins, c.reward_gems || 0).catch(console.error);
     }
   } catch (err) {
     console.error('[CHALLENGES] Error updating scores:', err);
@@ -99,15 +90,7 @@ export const resolveExpiredChallenges = async () => {
     `);
 
     for (const c of goalReached.rows) {
-      const challengerDone = c.challenger_score >= c.goal_value;
-      const challengedDone = c.challenged_score >= c.goal_value;
-      let winnerId;
-      if (challengerDone && challengedDone) {
-        winnerId = c.challenger_score > c.challenged_score ? c.challenger_id : c.challenged_id;
-      } else {
-        winnerId = challengerDone ? c.challenger_id : c.challenged_id;
-      }
-      await resolveChallenge(c.id, winnerId, c.reward_coins, c.reward_gems || 0).catch(console.error);
+      await resolveChallenge(c.id, goalWinner(c), c.reward_coins, c.reward_gems || 0).catch(console.error);
     }
   } catch (err) {
     console.error('[CHALLENGES] Error resolving:', err);

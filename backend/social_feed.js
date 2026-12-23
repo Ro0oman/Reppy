@@ -13,42 +13,6 @@ const router = express.Router();
 
 const SOCIAL_XP_DAILY_CAP = 200;
 
-// Ensure local xp rewards tracking table exists
-pool.query(`
-  CREATE TABLE IF NOT EXISTS social_xp_rewards (
-    user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
-    summary_id INTEGER REFERENCES daily_summaries(id) ON DELETE CASCADE,
-    action_type VARCHAR(50), -- 'LIKE', 'COMMENT'
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (user_id, summary_id, action_type)
-  )
-`).catch(err => console.error('Error creating social_xp_rewards table:', err));
-
-// Boss kill community posts
-pool.query(`
-  CREATE TABLE IF NOT EXISTS boss_kill_posts (
-    id SERIAL PRIMARY KEY,
-    boss_fight_id INTEGER REFERENCES boss_fights(id) ON DELETE CASCADE,
-    boss_name VARCHAR(255),
-    boss_image TEXT,
-    killer_user_id VARCHAR(255) REFERENCES users(id) ON DELETE SET NULL,
-    killer_name VARCHAR(255),
-    top3 JSONB DEFAULT '[]',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(boss_fight_id)
-  )
-`).catch(err => console.error('Error creating boss_kill_posts table:', err));
-
-// Users subscribed to comment updates per summary thread
-pool.query(`
-  CREATE TABLE IF NOT EXISTS summary_comment_subscribers (
-    summary_id INTEGER REFERENCES daily_summaries(id) ON DELETE CASCADE,
-    user_id VARCHAR(255) REFERENCES users(id) ON DELETE CASCADE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (summary_id, user_id)
-  )
-`).catch(err => console.error('Error creating summary_comment_subscribers table:', err));
-
 /**
  * GET /api/social-feed/stats
  * Returns general stats for the social hub header.

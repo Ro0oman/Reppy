@@ -3,20 +3,12 @@ import { query } from './db.js';
 import { authenticate } from './middleware.js';
 
 const router = express.Router();
-let pushPrefsColumnReady = false;
-
-async function ensurePushPrefsColumn() {
-  if (pushPrefsColumnReady) return;
-  await query('ALTER TABLE users ADD COLUMN IF NOT EXISTS push_disabled BOOLEAN DEFAULT false');
-  pushPrefsColumnReady = true;
-}
 
 /**
  * Get push notification preference for the authenticated user
  */
 router.get('/preferences', authenticate, async (req, res) => {
   try {
-    await ensurePushPrefsColumn();
     const result = await query(
       'SELECT push_disabled FROM users WHERE id = $1',
       [req.user.id]
@@ -44,7 +36,6 @@ router.patch('/preferences', authenticate, async (req, res) => {
   }
 
   try {
-    await ensurePushPrefsColumn();
     await query(
       'UPDATE users SET push_disabled = $1 WHERE id = $2',
       [push_disabled, req.user.id]
@@ -69,7 +60,6 @@ router.post('/subscribe', authenticate, async (req, res) => {
   }
 
   try {
-    await ensurePushPrefsColumn();
     // We use JSONB to store the entire subscription object
     await query(
       `INSERT INTO push_subscriptions (user_id, subscription_json) 

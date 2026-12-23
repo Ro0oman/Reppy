@@ -1,17 +1,12 @@
 import express from 'express';
-import pool, { query } from './db.js';
+import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
-import { getExerciseRewards } from './utils/rewards.js';
-import { recalculateUserStats, augmentUserWithLevels } from './utils/stats.js';
 import { getLocalDateString } from './utils/date.js';
-import { calculateDamage } from './utils/damage.js';
-import { getExerciseCombatStat } from './utils/exerciseCombat.js';
-import { emitProgress } from './utils/progressEvents.js';
-import { awardFirstHit } from './utils/firstHit.js';
-import { broadcastDamage } from './socketManager.js';
-import { applyBossDamage } from './utils/combat.js';
-import { applyCampaignDamage } from './utils/campaignEngine.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './utils/exerciseUnits.js';
+import { isTimedExerciseUnit } from './utils/exerciseUnits.js';
+import { parseId, RequestError, sendError, toInt } from './utils/input.js';
+import { finishLog, MAX_COUNT, recordSet } from './utils/logSet.js';
+import { repsLimiter } from './utils/rateLimiters.js';
+import { lockUserWithGear } from './utils/user.js';
 
 const router = express.Router();
 
@@ -169,145 +164,6 @@ async function getActivePlanBundle(userId) {
   };
 }
 
-async function applyGuidedRepLog(client, userId, exerciseType, count) {
-  if (!count || count <= 0) return { damage: 0, coins: 0 };
-
-  const exRes = await client.query('SELECT difficulty_multiplier, coin_multiplier, unit, stat_type, primary_muscle_group FROM exercises WHERE slug = $1', [exerciseType]);
-  let diffMult = null;
-  let coinMult = null;
-  let unit = 'reps';
-  let exerciseStat = null;
-  if (exRes.rows.length > 0) {
-    diffMult = Number(exRes.rows[0].difficulty_multiplier);
-    coinMult = Number(exRes.rows[0].coin_multiplier);
-    unit = exRes.rows[0].unit || 'reps';
-    exerciseStat = getExerciseCombatStat(exRes.rows[0]);
-  }
-  const effectiveCount = getDamageCount(count, unit);
-  const rewardCount = getRewardExerciseCount(count, unit);
-
-  const userResult = await client.query(`
-    SELECT u.*,
-           iHead.stats as head_stats, iWeapon.stats as weapon_stats,
-           iArmor.stats as armor_stats, iBoots.stats as boots_stats
-    FROM users u
-    LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
-    LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
-    LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
-    LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
-    WHERE u.id = $1
-  `, [userId]);
-
-  if (userResult.rows.length === 0) throw new Error('User not found');
-
-  const augmentedUser = augmentUserWithLevels(userResult.rows[0]);
-  const dmgResult = calculateDamage(augmentedUser, effectiveCount, exerciseType, null, false, false, diffMult);
-  const date = getLocalDateString();
-
-  const repResult = await client.query(
-    `INSERT INTO reps (user_id, count, date, exercise_type, added_weight, is_crit)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     ON CONFLICT (user_id, date, exercise_type)
-     DO UPDATE SET count = reps.count + EXCLUDED.count,
-                   added_weight = EXCLUDED.added_weight,
-                   is_crit = EXCLUDED.is_crit
-     RETURNING *`,
-    [userId, count, date, exerciseType, 0, dmgResult.isCrit]
-  );
-
-  let earnedCoins = 0;
-  if (coinMult != null) {
-    earnedCoins = Math.round(rewardCount * coinMult);
-  } else {
-    earnedCoins = getExerciseRewards(exerciseType, rewardCount).coins;
-  }
-
-  await client.query(
-    `UPDATE users SET reppy_coins = GREATEST(0, reppy_coins + $1) WHERE id = $2`,
-    [earnedCoins, userId]
-  );
-
-  // Boss routing — shared with reps.js (see utils/combat.js). The guided-training
-  // path historically does NOT emit a community createBossKillEvent; that is
-  // preserved here by ignoring the returned `killed`/`boss`.
-  const { bossId, actualDamageDealt } = await applyBossDamage(client, {
-    user: augmentedUser,
-    effectiveCount,
-    exerciseType,
-    diffMult,
-    addedWeight: 0,
-    exerciseStat,
-  });
-
-  // Campaign routing (individual progression). See utils/campaignEngine.js.
-  const campaignResult = await applyCampaignDamage(client, {
-    user: augmentedUser,
-    effectiveCount,
-    exerciseType,
-    diffMult,
-    addedWeight: 0,
-    exerciseStat,
-  });
-
-  await client.query(
-    `UPDATE reps
-     SET boss_damage_dealt = COALESCE(boss_damage_dealt, 0) + $1,
-         active_multiplier = $2,
-         base_damage = COALESCE(base_damage, 0) + $3,
-         gear_bonus = COALESCE(gear_bonus, 0) + $4,
-         buff_bonus = COALESCE(buff_bonus, 0) + $5,
-         boss_fight_id = $6
-     WHERE id = $7`,
-    [actualDamageDealt, dmgResult.activeMultiplier, dmgResult.baseDamage, dmgResult.gearBonus, dmgResult.buffBonus, bossId, repResult.rows[0].id]
-  );
-
-  if (!isTimedExerciseUnit(unit)) {
-    await emitProgress(userId, 'reps', count, { exercise_type: exerciseType });
-  }
-  if (actualDamageDealt > 0) {
-    await emitProgress(userId, 'damage', actualDamageDealt, { exercise_type: exerciseType });
-  }
-
-  const currentHour = new Date().getHours();
-  if (currentHour >= 22 || currentHour < 5) {
-    await emitProgress(userId, 'night_owl', 1);
-  }
-
-  const prRes = await client.query(`
-    SELECT 1 FROM (
-      SELECT SUM(r.count) as day_total
-      FROM reps r
-      LEFT JOIN exercises e ON e.slug = r.exercise_type
-      WHERE r.user_id = $1 AND r.date = $2 AND COALESCE(e.unit, 'reps') != 'seconds'
-    ) t
-    WHERE t.day_total > COALESCE((
-      SELECT MAX(day_sum) FROM (
-        SELECT SUM(r.count) as day_sum
-        FROM reps r
-        LEFT JOIN exercises e ON e.slug = r.exercise_type
-        WHERE r.user_id = $1 AND r.date < $2 AND COALESCE(e.unit, 'reps') != 'seconds'
-        GROUP BY r.date
-      ) history
-    ), 0)
-  `, [userId, date]);
-
-  if (prRes.rows.length > 0) {
-    await emitProgress(userId, 'personal_record', 1);
-  }
-
-  if (actualDamageDealt > 0) {
-    broadcastDamage({
-      userId,
-      userName: augmentedUser.name,
-      amount: actualDamageDealt,
-      exerciseType,
-      isCrit: dmgResult.isCrit,
-    });
-  }
-
-  return { damage: actualDamageDealt, coins: earnedCoins, campaign: campaignResult };
-}
-
 router.get('/plans', authenticate, async (req, res) => {
   try {
     const result = await query(
@@ -329,22 +185,22 @@ router.get('/plans', authenticate, async (req, res) => {
   }
 });
 
-const BLOCK_TYPES = new Set(['warmup', 'work', 'skill', 'cooldown', 'finisher']);
+// Una rutina propia es UNA sesión: 50 ejercicios ya son más de los que caben en un día.
+const MAX_CUSTOM_BLOCKS = 50;
 
 const sanitizeText = (value, maxLen) => String(value ?? '').trim().slice(0, maxLen);
 
 // Normalize a builder payload into a validated single-session routine.
 // A custom routine = ONE day (a list of exercise blocks). The user cannot set
 // XP/coin rewards (kept at 0 server-side to avoid farming).
-async function normalizeCustomPlanPayload(body) {
+async function normalizeCustomPlanPayload(body = {}) {
   const title = sanitizeText(body.title, 120);
-  if (!title) {
-    const err = new Error('Plan title is required');
-    err.statusCode = 400;
-    throw err;
-  }
+  if (!title) throw new RequestError(400, 'Plan title is required');
 
-  const rawBlocks = Array.isArray(body.blocks) ? body.blocks : [];
+  const rawBlocks = (Array.isArray(body.blocks) ? body.blocks : []).filter(block => block && typeof block === 'object');
+  if (rawBlocks.length > MAX_CUSTOM_BLOCKS) {
+    throw new RequestError(400, `Una rutina puede tener como mucho ${MAX_CUSTOM_BLOCKS} ejercicios`);
+  }
 
   // Validate every referenced exercise against the exercises catalog.
   const allSlugs = new Set();
@@ -358,11 +214,7 @@ async function normalizeCustomPlanPayload(body) {
     const known = new Set(exRes.rows.map(r => r.slug));
     for (const r of exRes.rows) units.set(r.slug, r.unit);
     for (const slug of allSlugs) {
-      if (!known.has(slug)) {
-        const err = new Error(`Unknown exercise: ${slug}`);
-        err.statusCode = 400;
-        throw err;
-      }
+      if (!known.has(slug)) throw new RequestError(400, `Unknown exercise: ${slug}`);
     }
   }
 
@@ -385,11 +237,7 @@ async function normalizeCustomPlanPayload(body) {
     })
     .filter(Boolean);
 
-  if (blocks.length === 0) {
-    const err = new Error('A routine needs at least one exercise');
-    err.statusCode = 400;
-    throw err;
-  }
+  if (blocks.length === 0) throw new RequestError(400, 'A routine needs at least one exercise');
 
   // Wrap the routine as a single day; rewards are forced to 0 (not user-settable).
   const days = [{
@@ -500,7 +348,7 @@ router.get('/custom-plans', authenticate, async (req, res) => {
 });
 
 router.get('/custom-plans/:id', authenticate, async (req, res) => {
-  const planId = clampInt(req.params.id);
+  const planId = parseId(req.params.id);
   if (!planId) return res.status(400).json({ message: 'Invalid plan id' });
   try {
     const detail = await getCustomPlanDetail(planId, req.user.id);
@@ -513,93 +361,60 @@ router.get('/custom-plans/:id', authenticate, async (req, res) => {
 });
 
 router.post('/custom-plans', authenticate, async (req, res) => {
-  let normalized;
   try {
-    normalized = await normalizeCustomPlanPayload(req.body);
+    const plan = await normalizeCustomPlanPayload(req.body);
+    const planId = await withTransaction(async (client) => {
+      const slug = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const { rows: [{ id }] } = await client.query(
+        `INSERT INTO training_plans
+           (slug, title_key, description_key, goal_type, duration_days, difficulty, is_active, owner_user_id, is_custom)
+         VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, TRUE)
+         RETURNING id`,
+        [slug, plan.title, plan.description, plan.goalType, plan.days.length, plan.difficulty, req.user.id]
+      );
+      await writeCustomPlanDays(client, id, plan.days);
+      return id;
+    });
+    res.status(201).json({ ok: true, plan: await getCustomPlanDetail(planId, req.user.id) });
   } catch (error) {
-    return res.status(error.statusCode || 400).json({ message: error.message });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const slug = `custom_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    const planRes = await client.query(
-      `INSERT INTO training_plans
-         (slug, title_key, description_key, goal_type, duration_days, difficulty, is_active, owner_user_id, is_custom)
-       VALUES ($1, $2, $3, $4, $5, $6, TRUE, $7, TRUE)
-       RETURNING *`,
-      [slug, normalized.title, normalized.description, normalized.goalType, normalized.days.length, normalized.difficulty, req.user.id]
-    );
-    const planId = planRes.rows[0].id;
-    await writeCustomPlanDays(client, planId, normalized.days);
-    await client.query('COMMIT');
-    const detail = await getCustomPlanDetail(planId, req.user.id);
-    res.status(201).json({ ok: true, plan: detail });
-  } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('Error creating custom plan:', error);
-    res.status(500).json({ message: 'Error creating custom plan' });
-  } finally {
-    client.release();
+    sendError(res, error, 'Error creating custom plan');
   }
 });
 
 router.put('/custom-plans/:id', authenticate, async (req, res) => {
-  const planId = clampInt(req.params.id);
-  if (!planId) return res.status(400).json({ message: 'Invalid plan id' });
-
-  let normalized;
   try {
-    normalized = await normalizeCustomPlanPayload(req.body);
+    const planId = parseId(req.params.id);
+    if (!planId) throw new RequestError(400, 'Invalid plan id');
+    const plan = await normalizeCustomPlanPayload(req.body);
+
+    await withTransaction(async (client) => {
+      const owned = await client.query(
+        'SELECT id FROM training_plans WHERE id = $1 AND owner_user_id = $2 FOR UPDATE', [planId, req.user.id]);
+      if (owned.rowCount === 0) throw new RequestError(404, 'Custom plan not found');
+
+      await client.query(
+        `UPDATE training_plans
+         SET title_key = $1, description_key = $2, goal_type = $3, duration_days = $4, difficulty = $5
+         WHERE id = $6`,
+        [plan.title, plan.description, plan.goalType, plan.days.length, plan.difficulty, planId]
+      );
+      // Se sustituyen los días y sus bloques. Las sesiones ya hechas se conservan, sin enlace.
+      await client.query('DELETE FROM training_plan_days WHERE plan_id = $1', [planId]);
+      await writeCustomPlanDays(client, planId, plan.days);
+      // If the user is mid-plan, clamp current_day so it stays valid.
+      await client.query(
+        'UPDATE user_active_plans SET current_day = LEAST(current_day, $1) WHERE plan_id = $2',
+        [plan.days.length, planId]
+      );
+    });
+    res.json({ ok: true, plan: await getCustomPlanDetail(planId, req.user.id) });
   } catch (error) {
-    return res.status(error.statusCode || 400).json({ message: error.message });
-  }
-
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const ownerRes = await client.query(
-      `SELECT id FROM training_plans WHERE id = $1 AND owner_user_id = $2 FOR UPDATE`,
-      [planId, req.user.id]
-    );
-    if (ownerRes.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ message: 'Custom plan not found' });
-    }
-
-    await client.query(
-      `UPDATE training_plans
-       SET title_key = $1, description_key = $2, goal_type = $3, duration_days = $4, difficulty = $5
-       WHERE id = $6`,
-      [normalized.title, normalized.description, normalized.goalType, normalized.days.length, normalized.difficulty, planId]
-    );
-    // Replace all days/blocks (cascade deletes blocks via plan_day FK).
-    await client.query('DELETE FROM training_plan_days WHERE plan_id = $1', [planId]);
-    await writeCustomPlanDays(client, planId, normalized.days);
-
-    // If the user is mid-plan, clamp current_day so it stays valid.
-    await client.query(
-      `UPDATE user_active_plans
-       SET current_day = LEAST(current_day, $1)
-       WHERE plan_id = $2`,
-      [normalized.days.length, planId]
-    );
-
-    await client.query('COMMIT');
-    const detail = await getCustomPlanDetail(planId, req.user.id);
-    res.json({ ok: true, plan: detail });
-  } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('Error updating custom plan:', error);
-    res.status(500).json({ message: 'Error updating custom plan' });
-  } finally {
-    client.release();
+    sendError(res, error, 'Error updating custom plan');
   }
 });
 
 router.delete('/custom-plans/:id', authenticate, async (req, res) => {
-  const planId = clampInt(req.params.id);
+  const planId = parseId(req.params.id);
   if (!planId) return res.status(400).json({ message: 'Invalid plan id' });
   try {
     // Soft-delete: keep the row so historical sessions/active enrollments don't break,
@@ -680,68 +495,51 @@ router.get('/me', authenticate, async (req, res) => {
 });
 
 router.post('/select', authenticate, async (req, res) => {
-  const { planSlug, daysPerWeek = 3, baseline = {}, equipment = {} } = req.body;
+  const { planSlug, daysPerWeek = 3, baseline = {}, equipment = {} } = req.body ?? {};
+  if (!planSlug) return res.status(400).json({ message: 'planSlug is required' });
 
-  if (!planSlug) {
-    return res.status(400).json({ message: 'planSlug is required' });
-  }
-
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    await withTransaction(async (client) => {
+      // Las rutinas propias son privadas: solo las puede elegir quien las creó.
+      const { rows: [plan] } = await client.query(
+        `SELECT id FROM training_plans
+         WHERE slug = $1 AND is_active = TRUE AND (owner_user_id IS NULL OR owner_user_id = $2)`,
+        [String(planSlug), req.user.id]
+      );
+      if (!plan) throw new RequestError(404, 'Training plan not found');
 
-    const planResult = await client.query(
-      `SELECT id FROM training_plans WHERE slug = $1 AND is_active = TRUE`,
-      [planSlug]
-    );
-
-    if (planResult.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(404).json({ message: 'Training plan not found' });
-    }
-
-    await client.query(
-      `INSERT INTO user_active_plans (
-        user_id, plan_id, current_day, days_per_week, baseline, equipment, status
-      )
-      VALUES ($1, $2, 1, $3, $4, $5, 'active')
-      ON CONFLICT (user_id)
-      DO UPDATE SET
-        plan_id = EXCLUDED.plan_id,
-        current_day = 1,
-        days_per_week = EXCLUDED.days_per_week,
-        baseline = EXCLUDED.baseline,
-        equipment = EXCLUDED.equipment,
-        status = 'active',
-        started_at = CURRENT_DATE,
-        last_completed_date = NULL,
-        last_completed_day = NULL`,
-      [
-        req.user.id,
-        planResult.rows[0].id,
-        Math.min(7, Math.max(1, clampInt(daysPerWeek, 3))),
-        JSON.stringify(normalizeJson(baseline)),
-        JSON.stringify(normalizeJson(equipment)),
-      ]
-    );
-
-    await client.query(
-      `UPDATE users
-       SET onboarding_mode = 'guided',
-           goal_onboarding_completed = TRUE
-       WHERE id = $1`,
-      [req.user.id]
-    );
-
-    await client.query('COMMIT');
-    const bundle = await getActivePlanBundle(req.user.id);
-    res.json({ ok: true, ...bundle });
+      await client.query(
+        `INSERT INTO user_active_plans (
+          user_id, plan_id, current_day, days_per_week, baseline, equipment, status
+        )
+        VALUES ($1, $2, 1, $3, $4, $5, 'active')
+        ON CONFLICT (user_id)
+        DO UPDATE SET
+          plan_id = EXCLUDED.plan_id,
+          current_day = 1,
+          days_per_week = EXCLUDED.days_per_week,
+          baseline = EXCLUDED.baseline,
+          equipment = EXCLUDED.equipment,
+          status = 'active',
+          started_at = CURRENT_DATE,
+          last_completed_date = NULL,
+          last_completed_day = NULL`,
+        [
+          req.user.id,
+          plan.id,
+          Math.min(7, Math.max(1, clampInt(daysPerWeek, 3))),
+          JSON.stringify(normalizeJson(baseline)),
+          JSON.stringify(normalizeJson(equipment)),
+        ]
+      );
+      await client.query(
+        `UPDATE users SET onboarding_mode = 'guided', goal_onboarding_completed = TRUE WHERE id = $1`,
+        [req.user.id]
+      );
+    });
+    res.json({ ok: true, ...await getActivePlanBundle(req.user.id) });
   } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('Error selecting training plan:', error);
-    res.status(500).json({ message: 'Error selecting training plan' });
-  } finally {
-    client.release();
+    sendError(res, error, 'Error selecting training plan');
   }
 });
 
@@ -811,11 +609,8 @@ router.post('/resume', authenticate, async (req, res) => {
 });
 
 router.post('/sessions/start', authenticate, async (req, res) => {
-  const { planDayId } = req.body;
-
-  if (!planDayId) {
-    return res.status(400).json({ message: 'planDayId is required' });
-  }
+  const planDayId = parseId(req.body?.planDayId);
+  if (!planDayId) return res.status(400).json({ message: 'planDayId is required' });
 
   try {
     const checkCompletedToday = await query(
@@ -866,7 +661,7 @@ router.post('/sessions/start', authenticate, async (req, res) => {
 });
 
 router.post('/sessions/:id/cancel', authenticate, async (req, res) => {
-  const sessionId = clampInt(req.params.id);
+  const sessionId = parseId(req.params.id);
   if (!sessionId) {
     return res.status(400).json({ message: 'Invalid session id' });
   }
@@ -884,282 +679,221 @@ router.post('/sessions/:id/cancel', authenticate, async (req, res) => {
   }
 });
 
-router.post('/sessions/:id/complete', authenticate, async (req, res) => {
-  const sessionId = clampInt(req.params.id);
-  const incomingSets = Array.isArray(req.body.sets) ? req.body.sets : [];
-
-  if (!sessionId) {
-    return res.status(400).json({ message: 'Invalid session id' });
+/** Cruza lo que manda el cliente con el plan: manda el plan, no el cliente. */
+function buildSetLogs(blocks, incomingSets) {
+  const incoming = new Map();
+  for (const set of incomingSets) {
+    const blockId = clampInt(set?.blockId ?? set?.block_id);
+    const setIndex = Math.max(1, clampInt(set?.setIndex ?? set?.set_index, 1));
+    if (blockId) incoming.set(`${blockId}:${setIndex}`, set);
   }
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-
-    const sessionResult = await client.query(
-      `SELECT
-         ws.*,
-         tpd.reward_xp,
-         tpd.reward_coins,
-         tp.duration_days,
-         tp.title_key AS plan_title_key,
-         tp.is_custom,
-         uap.current_day
-       FROM workout_sessions ws
-       JOIN training_plan_days tpd ON tpd.id = ws.plan_day_id
-       JOIN training_plans tp ON tp.id = ws.plan_id
-       JOIN user_active_plans uap ON uap.user_id = ws.user_id AND uap.plan_id = ws.plan_id
-       WHERE ws.id = $1
-         AND ws.user_id = $2
-         AND ws.status = 'started'
-         AND uap.status = 'active'
-         AND tpd.day_number = LEAST(uap.current_day, tp.duration_days)
-         AND (
-           uap.last_completed_date IS NULL
-           OR uap.last_completed_date <> CURRENT_DATE
-         )
-       FOR UPDATE OF ws, uap`,
-      [sessionId, req.user.id]
-    );
-
-    if (sessionResult.rows.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({ message: 'Workout session is no longer available for the current training day' });
-    }
-
-    const session = sessionResult.rows[0];
-    const blocksResult = await client.query(
-      `SELECT tpb.*,
-              COALESCE(e.unit, 'reps') AS exercise_unit
-       FROM training_plan_blocks tpb
-       LEFT JOIN exercises e ON e.slug = tpb.exercise_type
-       WHERE tpb.plan_day_id = $1
-       ORDER BY tpb.order_index ASC`,
-      [session.plan_day_id]
-    );
-
-    const incomingBySet = new Map();
-    for (const rawSet of incomingSets) {
-      const blockId = clampInt(rawSet.blockId ?? rawSet.block_id);
-      const setIndex = Math.max(1, clampInt(rawSet.setIndex ?? rawSet.set_index, 1));
-      if (!blockId || !setIndex) continue;
-      incomingBySet.set(`${blockId}:${setIndex}`, rawSet);
-    }
-
-    const logs = [];
-    for (const block of blocksResult.rows) {
-      const targetSets = Math.max(1, Number(block.target_sets || 1));
-      const targetReps = Number(block.target_reps || 0);
-
-      for (let i = 1; i <= targetSets; i += 1) {
-        const rawSet = incomingBySet.get(`${block.id}:${i}`) || {};
-
-        logs.push({
-          blockId: block.id,
-          setIndex: i,
-          // Trust the plan block, not the client, so social summaries cannot collapse into pullups.
-          exerciseType: block.exercise_type || rawSet.exerciseType || rawSet.exercise_type || 'pullups',
-          unit: block.exercise_unit || 'reps',
-          targetReps,
-          actualReps: clampInt(rawSet.actualReps ?? rawSet.actual_reps, 0),
-          completed: !!rawSet.completed,
-        });
-      }
-    }
-
-    if (logs.length === 0) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({
-        message: 'Workout has no sets to complete',
-        code: 'WORKOUT_EMPTY',
-      });
-    }
-
-    const incompleteSets = logs.filter(log => !log.completed || log.actualReps < log.targetReps);
-    if (incompleteSets.length > 0) {
-      await client.query('ROLLBACK');
-      return res.status(409).json({
-        message: 'Complete every set before finishing the workout',
-        code: 'WORKOUT_INCOMPLETE',
-        missingSets: incompleteSets.length,
-      });
-    }
-
-    await client.query('DELETE FROM workout_set_logs WHERE session_id = $1', [sessionId]);
-
-    let totalReps = 0;
-    let totalCompletedUnits = 0;
-    let targetRepsTotal = 0;
-    const repsByExercise = new Map();
-
-    for (const log of logs) {
-      totalCompletedUnits += log.actualReps;
-      if (!isTimedExerciseUnit(log.unit)) {
-        totalReps += log.actualReps;
-      }
-      targetRepsTotal += log.targetReps;
-      repsByExercise.set(log.exerciseType, (repsByExercise.get(log.exerciseType) || 0) + log.actualReps);
-
-      await client.query(
-        `INSERT INTO workout_set_logs (
-          session_id, block_id, set_index, exercise_type, target_reps, actual_reps, completed
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [sessionId, log.blockId, log.setIndex, log.exerciseType, log.targetReps, log.actualReps, log.completed]
-      );
-    }
-
-    const completionRate = targetRepsTotal > 0
-      ? Math.max(0, Math.min(100, Math.round((totalCompletedUnits / targetRepsTotal) * 100)))
-      : 0;
-
-    let totalDamage = 0;
-    let earnedCoins = 0;
-
-    for (const [exerciseType, repsCount] of repsByExercise.entries()) {
-      const result = await applyGuidedRepLog(client, req.user.id, exerciseType, repsCount);
-      totalDamage += result.damage;
-      earnedCoins += result.coins;
-    }
-
-    await client.query(
-      `UPDATE workout_sessions
-       SET status = 'completed',
-           total_reps = $1,
-           total_damage = $2,
-           reward_xp = $3,
-           reward_coins = $4,
-           completion_rate = $5,
-           completed_at = CURRENT_TIMESTAMP
-       WHERE id = $6`,
-      [totalReps, totalDamage, session.reward_xp || 0, session.reward_coins || 0, completionRate, sessionId]
-    );
-
-    const bonusXp = clampInt(session.reward_xp, 0);
-    const bonusCoins = clampInt(session.reward_coins, 0);
-    if (bonusXp > 0 || bonusCoins > 0) {
-      await client.query(
-        `UPDATE users
-         SET cha_xp = COALESCE(cha_xp, 0) + $1,
-             reppy_coins = GREATEST(0, COALESCE(reppy_coins, 0) + $2)
-         WHERE id = $3`,
-        [bonusXp, bonusCoins, req.user.id]
-      );
-      earnedCoins += bonusCoins;
-    }
-
-    const planName = SOCIAL_PLAN_NAME_MAP[session.plan_title_key] || session.plan_title_key || 'Plan de entrenamiento';
-
-    // Aggregate all performed sets by exercise so social summaries reflect the full routine.
-    const performedByExercise = new Map();
-    for (const log of logs) {
-      const slug = log.exerciseType || 'pullups';
-      if (!performedByExercise.has(slug)) {
-        performedByExercise.set(slug, { sets: 0, total: 0 });
-      }
-      const agg = performedByExercise.get(slug);
-      agg.sets += 1;
-      agg.total += Number(log.actualReps || 0);
-    }
-
-    const exerciseMetaRes = await client.query(
-      `SELECT slug, title_key, unit
-       FROM exercises
-       WHERE slug = ANY($1::text[])`,
-      [Array.from(performedByExercise.keys())]
-    );
-    const metaBySlug = new Map(exerciseMetaRes.rows.map(row => [row.slug, row]));
-
-    const exerciseSummaryParts = Array.from(performedByExercise.entries()).map(([slug, agg]) => {
-      const meta = metaBySlug.get(slug);
-      const unitSuffix = meta?.unit === 'seconds' ? 's' : ' reps';
-      const setLabel = agg.sets === 1 ? 'set' : 'sets';
-      const exerciseName =
-        SOCIAL_EXERCISE_NAME_MAP[slug] ||
-        (meta?.title_key?.startsWith('ex_') ? SOCIAL_EXERCISE_NAME_MAP[slug] : meta?.title_key) ||
-        toReadableSlug(slug);
-
-      return `${agg.total}${unitSuffix} ${exerciseName} (${agg.sets} ${setLabel})`;
+  return blocks.flatMap(block => {
+    const targetSets = Math.max(1, Number(block.target_sets || 1));
+    return Array.from({ length: targetSets }, (_, i) => {
+      const set = incoming.get(`${block.id}:${i + 1}`) || {};
+      return {
+        blockId: block.id,
+        setIndex: i + 1,
+        exerciseType: block.exercise_type || 'pullups',
+        unit: block.exercise_unit,
+        titleKey: block.exercise_title_key,
+        targetReps: Number(block.target_reps || 0),
+        actualReps: Math.min(MAX_COUNT, clampInt(set.actualReps ?? set.actual_reps, 0)),
+        completed: !!set.completed,
+      };
     });
+  });
+}
 
-    const remainingDays = Math.max(0, Number(session.duration_days || 0) - Number(session.current_day || 1));
+/** Resumen para el feed: «30 reps Dominadas (3 sets) | 60s Plancha (1 set)». */
+function describeSets(byExercise) {
+  return [...byExercise].map(([slug, { sets, total, unit, titleKey }]) => {
+    const name = SOCIAL_EXERCISE_NAME_MAP[slug]
+      || (titleKey && !titleKey.startsWith('ex_') ? titleKey : toReadableSlug(slug));
+    return `${total}${isTimedExerciseUnit(unit) ? 's' : ' reps'} ${name} (${sets} ${sets === 1 ? 'set' : 'sets'})`;
+  }).join(' | ');
+}
 
-    const socialExerciseSummary = exerciseSummaryParts.join(' | ');
-    const socialPostTitle = `Dia ${session.current_day}/${session.duration_days} completado - ${planName}`;
-    const socialPostDesc = `Quedan ${remainingDays} dias - ${socialExerciseSummary}`;
+/** Registra la sesión entera (series, premio, publicación y avance del plan) o nada. */
+async function completeSession(client, userId, sessionId, incomingSets) {
+  const user = await lockUserWithGear(client, userId);
 
-    const todayStr = getLocalDateString();
+  const { rows: [session] } = await client.query(
+    `SELECT
+       ws.*,
+       tpd.reward_xp,
+       tpd.reward_coins,
+       tp.duration_days,
+       tp.title_key AS plan_title_key,
+       tp.is_custom,
+       uap.current_day
+     FROM workout_sessions ws
+     JOIN training_plan_days tpd ON tpd.id = ws.plan_day_id
+     JOIN training_plans tp ON tp.id = ws.plan_id
+     JOIN user_active_plans uap ON uap.user_id = ws.user_id AND uap.plan_id = ws.plan_id
+     WHERE ws.id = $1
+       AND ws.user_id = $2
+       AND ws.status = 'started'
+       AND uap.status = 'active'
+       AND tpd.day_number = LEAST(uap.current_day, tp.duration_days)
+       AND (
+         uap.last_completed_date IS NULL
+         OR uap.last_completed_date <> CURRENT_DATE
+       )
+     FOR UPDATE OF ws, uap`,
+    [sessionId, userId]
+  );
+  if (!session) throw new RequestError(409, 'Workout session is no longer available for the current training day');
+
+  const { rows: blocks } = await client.query(
+    `SELECT tpb.*, COALESCE(e.unit, 'reps') AS exercise_unit, e.title_key AS exercise_title_key
+     FROM training_plan_blocks tpb
+     LEFT JOIN exercises e ON e.slug = tpb.exercise_type
+     WHERE tpb.plan_day_id = $1
+     ORDER BY tpb.order_index ASC`,
+    [session.plan_day_id]
+  );
+  const sets = buildSetLogs(blocks, incomingSets);
+  if (sets.length === 0) {
+    throw new RequestError(409, 'Workout has no sets to complete', { code: 'WORKOUT_EMPTY' });
+  }
+  const incomplete = sets.filter(set => !set.completed || set.actualReps < set.targetReps);
+  if (incomplete.length > 0) {
+    throw new RequestError(409, 'Complete every set before finishing the workout', {
+      code: 'WORKOUT_INCOMPLETE',
+      missingSets: incomplete.length,
+    });
+  }
+
+  await client.query('DELETE FROM workout_set_logs WHERE session_id = $1', [sessionId]);
+  await client.query(
+    `INSERT INTO workout_set_logs (session_id, block_id, set_index, exercise_type, target_reps, actual_reps, completed)
+     SELECT $1, s.block_id, s.set_index, s.exercise_type, s.target_reps, s.actual_reps, TRUE
+     FROM unnest($2::int[], $3::int[], $4::text[], $5::int[], $6::int[])
+          AS s(block_id, set_index, exercise_type, target_reps, actual_reps)`,
+    [sessionId, sets.map(s => s.blockId), sets.map(s => s.setIndex), sets.map(s => s.exerciseType),
+      sets.map(s => s.targetReps), sets.map(s => s.actualReps)]
+  );
+
+  const byExercise = new Map();
+  for (const set of sets) {
+    const entry = byExercise.get(set.exerciseType) || { sets: 0, total: 0, unit: set.unit, titleKey: set.titleKey };
+    entry.sets += 1;
+    entry.total += set.actualReps;
+    byExercise.set(set.exerciseType, entry);
+  }
+
+  const logs = [];
+  for (const [exerciseType, { total }] of byExercise) {
+    if (total > 0) logs.push(await recordSet(client, user, { exerciseType, count: total }));
+  }
+
+  // El premio del plan, una vez al día. El bloqueo diario se quita al elegir un plan, así
+  // que elegir, completar y volver a elegir daba el premio sin límite.
+  const { rowCount: rewardedToday } = await client.query(
+    `SELECT 1 FROM workout_sessions
+     WHERE user_id = $1 AND status = 'completed' AND completed_at >= CURRENT_DATE
+       AND (reward_xp > 0 OR reward_coins > 0)
+     LIMIT 1`,
+    [userId]
+  );
+  const rewardXp = rewardedToday ? 0 : clampInt(session.reward_xp);
+  const rewardCoins = rewardedToday ? 0 : clampInt(session.reward_coins);
+  if (rewardXp > 0 || rewardCoins > 0) {
     await client.query(
-      `INSERT INTO daily_summaries (user_id, date, title, description)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (user_id, date) 
-       DO UPDATE SET
-         title = EXCLUDED.title,
-         description = CASE
-           WHEN daily_summaries.description IS NULL OR daily_summaries.description = ''
-           THEN EXCLUDED.description
-           ELSE daily_summaries.description || E'\n\n' || EXCLUDED.description
-         END`,
-      [req.user.id, todayStr, socialPostTitle, socialPostDesc]
+      `UPDATE users
+       SET cha_xp = COALESCE(cha_xp, 0) + $1, reppy_coins = COALESCE(reppy_coins, 0) + $2
+       WHERE id = $3`,
+      [rewardXp, rewardCoins, userId]
     );
+  }
 
-    // Save daily lock
-    await client.query(
-      `UPDATE user_active_plans
-       SET last_completed_date = CURRENT_DATE,
-           last_completed_day = current_day
-       WHERE user_id = $1 AND plan_id = $2 AND status = 'active'`,
-      [req.user.id, session.plan_id]
-    );
+  const sum = (list, pick) => list.reduce((total, entry) => total + pick(entry), 0);
+  const totalReps = sum(sets, s => (isTimedExerciseUnit(s.unit) ? 0 : s.actualReps));
+  const totalDamage = toInt(sum(logs, log => log.damage));
+  const targetTotal = sum(sets, s => s.targetReps);
+  const completionRate = targetTotal > 0
+    ? Math.min(100, Math.round((sum(sets, s => s.actualReps) / targetTotal) * 100))
+    : 0;
 
-    const nextDay = Number(session.current_day || 1) + 1;
-    if (session.is_custom) {
-      // Custom routines are a single, repeatable session: stay active on day 1.
-      // The daily lock (last_completed_date) still gates it to once per day.
-      await client.query(
-        `UPDATE user_active_plans
-         SET current_day = 1
-         WHERE user_id = $1 AND plan_id = $2 AND status = 'active'`,
-        [req.user.id, session.plan_id]
-      );
-    } else if (nextDay > Number(session.duration_days || 0)) {
-      await client.query(
-        `UPDATE user_active_plans
-         SET current_day = $1,
-             status = 'completed'
-         WHERE user_id = $2 AND plan_id = $3 AND status = 'active'`,
-        [Number(session.duration_days || 0), req.user.id, session.plan_id]
-      );
-    } else {
-      await client.query(
-        `UPDATE user_active_plans
-         SET current_day = current_day + 1
-         WHERE user_id = $1 AND plan_id = $2 AND status = 'active'`,
-        [req.user.id, session.plan_id]
-      );
-    }
+  await client.query(
+    `UPDATE workout_sessions
+     SET status = 'completed',
+         total_reps = $1,
+         total_damage = $2,
+         reward_xp = $3,
+         reward_coins = $4,
+         completion_rate = $5,
+         completed_at = CURRENT_TIMESTAMP
+     WHERE id = $6`,
+    [totalReps, totalDamage, rewardXp, rewardCoins, completionRate, sessionId]
+  );
 
-    await client.query('COMMIT');
-    await awardFirstHit(req.user.id);
-    await recalculateUserStats(req.user.id);
+  const day = Number(session.current_day || 1);
+  const days = Number(session.duration_days || 0);
+  const planName = SOCIAL_PLAN_NAME_MAP[session.plan_title_key] || session.plan_title_key || 'Plan de entrenamiento';
+  await client.query(
+    `INSERT INTO daily_summaries (user_id, date, title, description)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (user_id, date)
+     DO UPDATE SET
+       title = EXCLUDED.title,
+       description = CASE
+         WHEN daily_summaries.description IS NULL OR daily_summaries.description = ''
+         THEN EXCLUDED.description
+         ELSE daily_summaries.description || E'\n\n' || EXCLUDED.description
+       END`,
+    [
+      userId,
+      getLocalDateString(),
+      `Dia ${day}/${days} completado - ${planName}`,
+      `Quedan ${Math.max(0, days - day)} dias - ${describeSets(byExercise)}`,
+    ]
+  );
 
-    res.json({
-      ok: true,
+  // Bloqueo hasta mañana y avance. Una rutina propia es una sola sesión que se repite: se
+  // queda en el día 1; un plan que llega al final pasa a completado.
+  const finished = !session.is_custom && day + 1 > days;
+  const nextDay = session.is_custom ? 1 : Math.min(day + 1, days);
+  await client.query(
+    `UPDATE user_active_plans
+     SET last_completed_date = CURRENT_DATE,
+         last_completed_day = current_day,
+         current_day = $3,
+         status = $4
+     WHERE user_id = $1 AND plan_id = $2 AND status = 'active'`,
+    [userId, session.plan_id, nextDay, finished ? 'completed' : 'active']
+  );
+
+  return {
+    user,
+    logs,
+    summary: {
       sessionId,
       total_reps: totalReps,
       totalReps,
       totalDamage,
-      earnedCoins,
+      earnedCoins: sum(logs, log => log.coins) + rewardCoins,
       completionRate,
-      rewardXp: Number(session.reward_xp || 0),
-      rewardCoins: Number(session.reward_coins || 0),
-    });
+      rewardXp,
+      rewardCoins,
+    },
+  };
+}
+
+router.post('/sessions/:id/complete', authenticate, repsLimiter, async (req, res) => {
+  try {
+    const sessionId = parseId(req.params.id);
+    if (!sessionId) throw new RequestError(400, 'Invalid session id');
+    const sets = Array.isArray(req.body?.sets) ? req.body.sets : [];
+
+    const { user, logs, summary } = await withTransaction(
+      client => completeSession(client, req.user.id, sessionId, sets));
+    await finishLog(user, logs);
+    res.json({ ok: true, ...summary });
   } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('Error completing training session:', error);
-    res.status(500).json({ message: 'Error completing training session', error: error.message });
-  } finally {
-    client.release();
+    sendError(res, error, 'Error completing training session');
   }
 });
 

@@ -1,74 +1,49 @@
 import { query } from '../db.js';
-import { sendPushNotification } from './pushNotifications.js';
 import { broadcastBossKill } from '../socketManager.js';
+import { publicIdentity } from './presence.js';
+import { sendPushToEveryone } from './pushNotifications.js';
 
 /**
- * Called (fire-and-forget) right after a boss is defeated.
- * Creates the boss_kill_posts record, pushes to all subscribed users,
- * and broadcasts via Socket/Pusher.
+ * Publica que ha caído un jefe: entrada en el feed, aviso en directo y push a la comunidad.
+ * Lo llama settleBossKill una sola vez por jefe y vuelta. No lanza nunca.
+ *
+ * Todo esto lo lee cualquiera, así que los perfiles privados salen como anónimos.
+ *
+ * @param {{id: number, name: string, image_url?: string}} boss
+ * @param {{id: string, name: string, is_private?: boolean}} killer
  */
-export async function createBossKillEvent(bossId, bossName, bossImage, killerUserId, killerName) {
+export async function createBossKillEvent(boss, killer) {
   try {
-    // 1. Top 3 damage dealers for this fight
-    const top3Res = await query(
-      `SELECT u.id, u.name, u.avatar_url, ep.damage_dealt
+    const { rows } = await query(
+      `SELECT u.id, u.name, u.avatar_url, u.is_private, ep.damage_dealt
        FROM event_participants ep
        JOIN users u ON ep.user_id = u.id
-       WHERE ep.boss_fight_id = $1
+       WHERE ep.boss_fight_id = $1 AND ep.damage_dealt > 0
        ORDER BY ep.damage_dealt DESC
        LIMIT 3`,
-      [bossId]
+      [boss.id]
     );
-    const top3 = top3Res.rows;
+    const top3 = rows.map((row, i) => ({ ...publicIdentity(row, null, i + 1), damage_dealt: row.damage_dealt }));
+    const { id: killerId, name: killerName } = publicIdentity(killer);
 
-    // 2. Insert boss_kill_posts record
-    const insertRes = await query(
-      `INSERT INTO boss_kill_posts
-         (boss_fight_id, boss_name, boss_image, killer_user_id, killer_name, top3)
+    // `killer_user_id` guarda el id real (es una clave foránea); el feed lo anonimiza al leer.
+    const { rows: [post] } = await query(
+      `INSERT INTO boss_kill_posts (boss_fight_id, boss_name, boss_image, killer_user_id, killer_name, top3)
        VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (boss_fight_id) DO NOTHING
-       RETURNING id, created_at`,
-      [bossId, bossName, bossImage, killerUserId, killerName, JSON.stringify(top3)]
+       RETURNING id`,
+      [boss.id, boss.name, boss.image_url, killer.id, killerName, JSON.stringify(top3)]
     );
 
-    if (!insertRes.rows.length) return; // already processed (duplicate)
+    // Solo lo que usa el cliente: con los avatares (algunos en base64) se pasaba del límite
+    // de 10 KB de Pusher y el aviso no llegaba a nadie.
+    broadcastBossKill({ postId: post.id, bossId: boss.id, bossName: boss.name, killerUserId: killerId, killerName });
 
-    const postId = insertRes.rows[0].id;
-    const createdAt = insertRes.rows[0].created_at;
-
-    const payload = {
-      postId,
-      bossId,
-      bossName,
-      bossImage,
-      killerUserId,
-      killerName,
-      top3,
-      createdAt,
-    };
-
-    // 3. Real-time broadcast to all connected clients
-    broadcastBossKill(payload);
-
-    // 4. Push to all subscribed users (fire and forget per user)
-    const subsRes = await query(
-      `SELECT DISTINCT user_id FROM push_subscriptions ps
-       JOIN users u ON u.id = ps.user_id
-       WHERE u.push_disabled IS NOT TRUE`,
-      []
-    );
-
-    const pushPayload = {
-      title: `☠️ ${bossName} ha caído`,
+    await sendPushToEveryone({
+      title: `☠️ ${boss.name} ha caído`,
       body: `${killerName} dio el último golpe. ¡Ve a reclamar tu recompensa!`,
       icon: '/icon-192.png',
-      data: { url: '/comunidad' },
-    };
-
-    // Send in parallel but don't block
-    subsRes.rows.forEach(({ user_id }) => {
-      sendPushNotification(user_id, pushPayload).catch(() => {});
-    });
+      data: { url: '/social' },
+    }, { exceptUserId: killer.id });
   } catch (err) {
     console.error('[BOSS_KILL_EVENT] Error creating boss kill event:', err);
   }

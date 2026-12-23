@@ -1,5 +1,9 @@
 import { query, withTransaction } from '../db.js';
+import { broadcastDamage } from '../socketManager.js';
 import { createNotification } from './notifications.js';
+import { createBossKillEvent } from './bossKillEvent.js';
+import { publicIdentity } from './presence.js';
+import { syncBossHealth } from './boss.js';
 
 /**
  * Checks for any defeated bosses the user participated in but hasn't claimed a chest for.
@@ -8,7 +12,19 @@ import { createNotification } from './notifications.js';
  */
 export async function autoGrantPendingChests(userId) {
   try {
+    // Se llama en cada GET /boss/active y casi nunca hay nada: se mira antes de abrir una
+    // transacción y bloquear al usuario.
+    const { rowCount: pending } = await query(
+      `SELECT 1 FROM event_participants p JOIN boss_fights b ON b.id = p.boss_fight_id
+       WHERE p.user_id = $1 AND p.damage_dealt > 0 AND p.chests_claimed = 0 AND b.status = 'defeated'
+       LIMIT 1`,
+      [userId]
+    );
+    if (pending === 0) return 0;
+
     const pendingCount = await withTransaction(async (client) => {
+      // Primero el usuario, como al registrar una serie, para que no se bloqueen entre sí.
+      await client.query('SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
       // ATOMIC GATE: claim the pending bosses FIRST with a guarded UPDATE that
       // returns exactly the rows this call won. Concurrent invocations (e.g. two
       // /active hits, or this racing grantAllPendingChestsBeforeReset) can never
@@ -105,61 +121,79 @@ export async function grantAllPendingChestsBeforeReset() {
 }
 
 /**
- * Grants a special bonus to the user who delivered the "Last Hit" (Golpe de Gracia) to a boss.
- * Bonus can be a random amount of coins or a random unowned item.
+ * Paga el «Golpe de Gracia»: 1000-2500 monedas o un objeto que no tenga. Un único premio por
+ * jefe y vuelta: la puerta es `boss_fights.last_hit_user_id`, que se vacía al empezar otra.
+ * Sin ella cobraban todos los que remataban a la vez, y se podía repetir borrando la serie
+ * (el jefe revive) y registrándola de nuevo.
+ *
+ * @returns {Promise<{type: string, amount?: number, data?: object, message: string}|null>}
+ *   null si el premio de esta vuelta ya se pagó (o el jefe ya no está caído).
  */
-export async function grantLastHitBonus(userId, bossId, client = null) {
-  const q = client ? client.query.bind(client) : query;
-  
-  try {
-    const bossRes = await q('SELECT name FROM boss_fights WHERE id = $1', [bossId]);
-    const bossName = bossRes.rows[0]?.name || 'Boss';
+export async function grantLastHitBonus(userId, bossId) {
+  return withTransaction(async (client) => {
+    // Primero el usuario y luego el jefe: el mismo orden que al registrar una serie.
+    await client.query('SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+    const claim = await client.query(
+      `UPDATE boss_fights SET last_hit_user_id = $1
+       WHERE id = $2 AND last_hit_user_id IS NULL AND status = 'defeated'
+       RETURNING id`,
+      [userId, bossId]
+    );
+    if (claim.rowCount === 0) return null;
 
-    const rand = Math.random();
-    let reward = null;
+    const payCoins = (amount) => client.query(
+      'UPDATE users SET reppy_coins = reppy_coins + $1 WHERE id = $2', [amount, userId]);
 
-    if (rand < 0.5) {
-      // 50% chance: Coin bonus
-      const coinAmount = Math.floor(Math.random() * 1501) + 1000; // 1000 to 2500
-      await q('UPDATE users SET reppy_coins = reppy_coins + $1 WHERE id = $2', [coinAmount, userId]);
-      reward = { type: 'coins', amount: coinAmount, message: `¡GOLPE DE GRACIA! Has recibido ${coinAmount} Reppy Coins.` };
-    } else {
-      // 50% chance: Item bonus
-      const itemRes = await q(`
-        SELECT * FROM items 
-        WHERE rarity IN ('rare', 'especial') 
-        AND type != 'bundle' AND is_exclusive IS NOT TRUE
-        AND NOT EXISTS (SELECT 1 FROM user_items WHERE user_id = $1 AND item_id = items.id)
-        ORDER BY RANDOM() LIMIT 1
-      `, [userId]);
-
-      if (itemRes.rows.length > 0) {
-        const item = itemRes.rows[0];
-        await q(`INSERT INTO user_items (user_id, item_id, is_new) VALUES ($1, $2, TRUE) ON CONFLICT DO NOTHING`, [userId, item.id]);
-        reward = { type: 'item', data: item, message: `¡GOLPE DE GRACIA! Has obtenido un objeto raro: ${item.name}` };
-      } else {
-        // Fallback coins if all items are owned
-        const coinAmount = 2000;
-        await q('UPDATE users SET reppy_coins = reppy_coins + $1 WHERE id = $2', [coinAmount, userId]);
-        reward = { type: 'coins', amount: coinAmount, message: `¡GOLPE DE GRACIA! (Colección completa) Has recibido ${coinAmount} Reppy Coins.` };
-      }
+    if (Math.random() < 0.5) {
+      const amount = Math.floor(Math.random() * 1501) + 1000; // de 1000 a 2500
+      await payCoins(amount);
+      return { type: 'coins', amount, message: `¡GOLPE DE GRACIA! Has recibido ${amount} Reppy Coins.` };
     }
 
-    // Update boss record with last hit info
-    await q('UPDATE boss_fights SET last_hit_user_id = $1 WHERE id = $2', [userId, bossId]);
-
-    // Create Notification
-    await createNotification(
-      userId,
-      'BOSS_DEFEATED',
-      null,
-      `¡Has asestado el golpe de gracia a ${bossName}! Recompensa otorgada.`,
-      'BOSS_REWARD'
+    const { rows: [item] } = await client.query(
+      `SELECT * FROM items
+       WHERE rarity IN ('rare', 'especial')
+         AND type != 'bundle' AND is_exclusive IS NOT TRUE
+         AND NOT EXISTS (SELECT 1 FROM user_items WHERE user_id = $1 AND item_id = items.id)
+       ORDER BY RANDOM() LIMIT 1`,
+      [userId]
     );
+    if (item) {
+      await client.query(
+        'INSERT INTO user_items (user_id, item_id, is_new) VALUES ($1, $2, TRUE) ON CONFLICT DO NOTHING',
+        [userId, item.id]
+      );
+      return { type: 'item', data: item, message: `¡GOLPE DE GRACIA! Has obtenido un objeto raro: ${item.name}` };
+    }
 
-    return reward;
-  } catch (error) {
-    console.error('Error granting last hit bonus:', error);
-    return null;
-  }
+    const amount = 2000; // ya los tiene todos
+    await payCoins(amount);
+    return { type: 'coins', amount, message: `¡GOLPE DE GRACIA! (Colección completa) Has recibido ${amount} Reppy Coins.` };
+  });
+}
+
+/**
+ * Un jefe acaba de caer. Llámalo DESPUÉS del COMMIT de la serie que lo remató: paga el
+ * último golpe, recalcula la vida de los siguientes y avisa a la comunidad. Si revive y
+ * vuelve a caer en la misma vuelta, no se repite nada.
+ *
+ * @returns {Promise<object|null>} el premio, o null si ya se había pagado
+ */
+export async function settleBossKill(user, boss) {
+  const reward = await grantLastHitBonus(user.id, boss.id);
+  if (!reward) return null;
+
+  createNotification(
+    user.id,
+    'BOSS_DEFEATED',
+    null,
+    `¡Has asestado el golpe de gracia a ${boss.name}! Recompensa otorgada.`,
+    'BOSS_REWARD'
+  );
+  // Un perfil privado remata igual que los demás, pero su nombre no se publica.
+  const killer = publicIdentity(user, null, boss.id);
+  broadcastDamage({ type: 'LAST_HIT', userId: killer.id, userName: killer.name, bossName: boss.name, reward });
+  createBossKillEvent(boss, user);
+  syncBossHealth().catch(e => console.error('Boss sync error:', e));
+  return reward;
 }

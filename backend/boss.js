@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate, optionalAuthenticate } from './middleware.js';
+import { syncBossHealth } from './utils/boss.js';
 import { autoGrantPendingChests, grantAllPendingChestsBeforeReset } from './utils/bossRewards.js';
 
 // Arbitrary constant key for the advisory lock that serializes the boss-loop reset.
@@ -39,10 +40,17 @@ router.get('/active', optionalAuthenticate, async (req, res) => {
         // Re-check under the lock: another request may have already reset.
         const stillNone = await client.query(`SELECT 1 FROM boss_fights WHERE status != 'defeated' LIMIT 1`);
         if (stillNone.rowCount === 0) {
-          await client.query(`UPDATE boss_fights SET status = 'active', current_hp = total_hp`);
-          await client.query(`UPDATE event_participants SET damage_dealt = 0, chests_claimed = 0`);
+          await client.query(`
+            UPDATE boss_fights
+            SET status = 'active', current_hp = total_hp, last_hit_user_id = NULL, loop_started_at = NOW()`);
+          // El daño de esta vuelta pasa a `past_damage`: de él sale la XP de Fe, y al
+          // ponerlo a cero sin más todo el mundo perdía niveles.
+          await client.query(`
+            UPDATE event_participants
+            SET past_damage = past_damage + COALESCE(damage_dealt, 0), damage_dealt = 0, chests_claimed = 0`);
         }
       });
+      await syncBossHealth(); // la nueva vuelta empieza con la vida que toca a la comunidad de hoy
 
       // Re-fetch the first boss
       bossRes = await query(

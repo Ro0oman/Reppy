@@ -4,6 +4,7 @@ import { getLocalDateString } from './date.js';
 import { getCurrentStreak } from './streak.js';
 import { getPerkBonuses } from './perks.js';
 import { updateMissions } from './missions.js';
+import { MAX_INT } from './input.js';
 
 /**
  * Quadratic level formula for stats (base factor 100)
@@ -130,8 +131,6 @@ const toStatsResult = (row, { streak, totalVolume }) => {
   };
 };
 
-// Tope de las columnas INTEGER de `users`.
-const MAX_INT = 2147483647;
 const toInt = (value) => Math.min(MAX_INT, Math.max(0, Math.floor(Number(value) || 0)));
 
 // userId -> { at, streak, totalVolume }: lo que no está guardado en `users`.
@@ -181,7 +180,7 @@ export const recalculateUserStats = async (userId, { maxAgeMs = 0 } = {}) => {
         END), 0) AS explosive_xp,
         COUNT(DISTINCT r.exercise_type) AS variety_count,
         (SELECT COUNT(*) FROM user_read_blogs WHERE user_id = $1) AS read_count,
-        (SELECT COALESCE(SUM(damage_dealt), 0) FROM event_participants WHERE user_id = $1) AS boss_damage
+        (SELECT COALESCE(SUM(COALESCE(damage_dealt, 0) + past_damage), 0) FROM event_participants WHERE user_id = $1) AS boss_damage
       FROM reps r
       LEFT JOIN exercises e ON e.slug = r.exercise_type
       WHERE r.user_id = $1

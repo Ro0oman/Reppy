@@ -8,8 +8,6 @@
  * stable even if they level up mid-battle. Community raids stay on boss_fights.
  */
 import { calculateDamage } from './damage.js';
-import { sendToUser } from '../socketManager.js';
-import { emitProgress } from './progressEvents.js';
 import { getPerkBonuses } from './perks.js';
 import { titleForPrestigeLevel } from '../data/prestigeTitles.js';
 import { prestigeEligibility, wipeProgress, GEMS_PER_PRESTIGE } from './prestigeRules.js';
@@ -459,14 +457,20 @@ async function grantPrestigeTitle(client, userId, prestigeLevel) {
 
 /**
  * Route a logged set's damage to the player's currently engaged campaign node,
- * if any. Called from reps.js/training.js AFTER the community-boss routing, so a
- * single set can feed both a raid and the player's campaign enemy.
+ * if any. Called from utils/logSet.js, so a single set can feed both a raid and
+ * the player's campaign enemy.
+ *
+ * Runs inside the caller's transaction and only through `client`; the progress
+ * `events` it produces are returned so the caller emits them after the COMMIT.
  *
  * IMPORTANT (rule R4): campaign damage is FINAL. Unlike boss damage, it is NOT
  * reverted when a rep is edited or deleted — the campaign has no retroactive
  * adjustment path, by design.
  *
- * @returns {Promise<null | {nodeId:number, damage:number, killed:boolean, cleared:boolean, loot:object|null}>}
+ * @returns {Promise<null | {
+ *   result: {nodeId:number, damage:number, killed:boolean, cleared:boolean, loot:object|null, nodeReward:object|null},
+ *   events: import('./progressEvents.js').ProgressEvent[],
+ * }>}
  */
 export async function applyCampaignDamage(client, { user, effectiveCount, exerciseType, diffMult = null, addedWeight = 0, exerciseStat = null }) {
   const userId = user.id;
@@ -485,7 +489,8 @@ export async function applyCampaignDamage(client, { user, effectiveCount, exerci
      JOIN campaign_zones z ON z.id = n.zone_id
      JOIN enemy_types e ON e.id = n.enemy_type_id
      WHERE cr.user_id = $1 AND cr.status = 'active'
-     LIMIT 1`,
+     LIMIT 1
+     FOR UPDATE OF unp`,
     [userId]
   );
   if (!engRes.rows[0]) return null;
@@ -531,6 +536,7 @@ export async function applyCampaignDamage(client, { user, effectiveCount, exerci
   let cleared = false;
   let loot = null;
   let nodeReward = null;
+  const events = [];
 
   if (newHp > 0) {
     await client.query(
@@ -617,27 +623,22 @@ export async function applyCampaignDamage(client, { user, effectiveCount, exerci
       );
     }
 
-    // Forward-compatible progress event for NPC quests / node objectives (Sprint 3).
-    await emitProgress(userId, 'campaign_kill', 1, {
-      enemy_family: row.enemy_family,
-      enemy_slug: row.enemy_slug,
-      enemy_tier: row.enemy_tier,
-      zone_slug: row.zone_slug,
-      node_slug: row.node_slug,
+    events.push({
+      type: 'campaign_kill',
+      context: {
+        enemy_family: row.enemy_family,
+        enemy_slug: row.enemy_slug,
+        enemy_tier: row.enemy_tier,
+        zone_slug: row.zone_slug,
+        node_slug: row.node_slug,
+      },
     });
     if (cleared) {
-      await emitProgress(userId, 'campaign_clear_node', 1, { node_slug: row.node_slug, zone_slug: row.zone_slug });
+      events.push({ type: 'campaign_clear_node', context: { node_slug: row.node_slug, zone_slug: row.zone_slug } });
     }
   }
 
-  // Realtime nudge for the player's own battle view.
-  sendToUser(userId, 'campaign_damage', {
-    nodeId: row.node_id, enemySlug: row.enemy_slug,
-    damage, currentHp: killed ? (cleared ? 0 : row.enemy_total_hp) : newHp,
-    killed, cleared, isCrit: dmg.isCrit,
-  });
-
-  return { nodeId: row.node_id, damage, killed, cleared, loot, nodeReward };
+  return { result: { nodeId: row.node_id, damage, killed, cleared, loot, nodeReward }, events };
 }
 
 /**

@@ -4,25 +4,20 @@
  * Takes a full Hevy workout object and makes it "count" inside Reppy:
  *   - resolves each Hevy exercise to a Reppy exercise_type (global map, or a
  *     user-custom `hevy_<templateId>` exercise created on the fly),
- *   - upserts the day's reps (aggregated by day/type, same as manual logging),
- *   - deals boss damage (x1) and feeds reps/damage missions,
- *   - tracks total kg volume moved (new metric) on users.hevy_volume_kg,
- *   - records the workout in hevy_imported_workouts for idempotency + revert,
- *   - recalculates XP / level / stats from the absolute reps history.
- *
- * Idempotent: re-ingesting the same hevy_workout_id is a no-op.
+ *   - logs each one with the same rules as a manual log (utils/logSet.js); the only
+ *     difference is that its weight counts as volume and not as extra boss damage,
+ *   - tracks total kg volume moved on users.hevy_volume_kg,
+ *   - titles the day's feed post after the workout,
+ *   - records the workout in hevy_imported_workouts, so importing it again is a no-op.
  */
-import pool, { query } from '../db.js';
-import { augmentUserWithLevels, recalculateUserStats } from './stats.js';
-import { calculateDamage } from './damage.js';
-import { syncBossHealth } from './boss.js';
+import { query, withTransaction } from '../db.js';
 import { getLocalDateString } from './date.js';
-import { getExerciseRewards } from './rewards.js';
-import { updateMissionProgress } from './missions.js';
-import { getEffectiveExerciseCount, getRewardExerciseCount, isTimedExerciseUnit, getDamageCount } from './exerciseUnits.js';
+import { isTimedExerciseUnit } from './exerciseUnits.js';
 import { getExerciseTemplate } from './hevyClient.js';
 import { getMuscleGroupForTemplate } from './hevyMuscleGroups.js';
-import { getExerciseCombatStat } from './exerciseCombat.js';
+import { toInt } from './input.js';
+import { finishLog, MAX_ADDED_WEIGHT, MAX_COUNT, recordSet } from './logSet.js';
+import { lockUserWithGear } from './user.js';
 
 /**
  * Warmup sets must not count toward reps/damage/coins. Hevy marks them with
@@ -60,10 +55,10 @@ function inferUnit(sets) {
  * Resolve a Hevy exercise to a Reppy exercise_type, creating a custom exercise
  * + map entry when it isn't in the global calisthenics map.
  */
-async function resolveExerciseType(client, hevyExercise, apiKey = null) {
+async function resolveExerciseType(hevyExercise, apiKey = null) {
   const templateId = hevyExercise.exercise_template_id;
-  const mapRes = await client.query(
-    'SELECT reppy_exercise_type, is_weighted FROM hevy_exercise_map WHERE hevy_template_id = $1',
+  const mapRes = await query(
+    'SELECT reppy_exercise_type FROM hevy_exercise_map WHERE hevy_template_id = $1',
     [templateId]
   );
   if (mapRes.rows.length > 0) {
@@ -71,9 +66,9 @@ async function resolveExerciseType(client, hevyExercise, apiKey = null) {
     // Heal legacy custom rows whose name is still the raw `hevy_<id>` slug
     // (created before names were captured). Best-effort; never blocks ingest.
     if (/^hevy_/i.test(type)) {
-      await backfillCustomName(client, type, templateId, hevyExercise, apiKey);
+      await backfillCustomName(type, templateId, hevyExercise, apiKey);
     }
-    return { type, fromMap: true };
+    return type;
   }
 
   // Unmapped (bench press, deadlift, machines, …) → user-custom exercise, counts x1.
@@ -88,7 +83,7 @@ async function resolveExerciseType(client, hevyExercise, apiKey = null) {
   const muscleGroup = (hevyExercise.primary_muscle_group
     ? String(hevyExercise.primary_muscle_group).toLowerCase()
     : null) || getMuscleGroupForTemplate(templateId);
-  await client.query(
+  await query(
     `INSERT INTO exercises (slug, title_key, description_key, unit, difficulty_multiplier, coin_multiplier, is_active, stat_type, primary_muscle_group)
      VALUES ($1, $2, $3, $4, 1.0, 1.0, TRUE, $5, $6)
      ON CONFLICT (slug) DO UPDATE
@@ -99,12 +94,12 @@ async function resolveExerciseType(client, hevyExercise, apiKey = null) {
        WHERE exercises.title_key LIKE 'hevy\\_%'`,
     [slug, title, `Importado de Hevy: ${title}`, unit, statType, muscleGroup]
   );
-  await client.query(
+  await query(
     `INSERT INTO hevy_exercise_map (hevy_template_id, reppy_exercise_type, is_weighted)
      VALUES ($1, $2, $3) ON CONFLICT (hevy_template_id) DO NOTHING`,
     [templateId, slug, isWeighted]
   );
-  return { type: slug, fromMap: false };
+  return slug;
 }
 
 /**
@@ -116,24 +111,55 @@ async function resolveExerciseTitle(hevyExercise, templateId, apiKey, slug) {
   if (apiKey && templateId) {
     try {
       const tpl = await getExerciseTemplate(apiKey, templateId);
-      if (tpl && tpl.title && tpl.title.trim()) return tpl.title.trim();
+      if (tpl && tpl.title && tpl.title.trim()) return tpl.title.trim().slice(0, 120);
     } catch (err) {
       console.warn(`[Hevy] template lookup failed for ${templateId}:`, err.message);
     }
   }
   const t = (hevyExercise.title || '').trim();
-  return t || slug;
+  return t.slice(0, 120) || slug;
 }
 
 /** Update a custom exercise row still named after its slug, in place. */
-async function backfillCustomName(client, slug, templateId, hevyExercise, apiKey) {
+async function backfillCustomName(slug, templateId, hevyExercise, apiKey) {
+  const { rowCount: unnamed } = await query(
+    `SELECT 1 FROM exercises WHERE slug = $1 AND title_key LIKE 'hevy\\_%'`, [slug]);
+  if (unnamed === 0) return; // ya tiene nombre: no hace falta preguntárselo a Hevy cada vez
   const title = await resolveExerciseTitle(hevyExercise, templateId, apiKey, slug);
   if (title === slug) return; // nothing better available
-  await client.query(
+  await query(
     `UPDATE exercises SET title_key = $2, description_key = $3
        WHERE slug = $1 AND title_key LIKE 'hevy\\_%'`,
     [slug, title, `Importado de Hevy: ${title}`]
   );
+}
+
+/** Suma las series de trabajo por ejercicio de Reppy. Aquí van las llamadas a la API de Hevy. */
+async function aggregateWorkout(workout, apiKey) {
+  const byType = new Map(); // type -> { unit, count, volumeKg, weightedReps }
+  for (const ex of (workout.exercises || [])) {
+    if (isWarmupExercise(ex)) continue;
+    const type = await resolveExerciseType(ex, apiKey);
+    let bucket = byType.get(type);
+    if (!bucket) {
+      const { rows: [exercise] } = await query('SELECT unit FROM exercises WHERE slug = $1', [type]);
+      bucket = { unit: exercise?.unit || 'reps', count: 0, volumeKg: 0, weightedReps: 0 };
+      byType.set(type, bucket);
+    }
+    const positive = (value) => Math.max(0, Number(value) || 0);
+    for (const s of workingSets(ex)) {
+      if (isTimedExerciseUnit(bucket.unit)) {
+        bucket.count += positive(s.duration_seconds);
+      } else {
+        const reps = positive(s.reps);
+        const weight = positive(s.weight_kg);
+        bucket.count += reps;
+        bucket.volumeKg += reps * weight;
+        if (weight > 0) bucket.weightedReps += reps;
+      }
+    }
+  }
+  return byType;
 }
 
 /**
@@ -146,197 +172,75 @@ async function backfillCustomName(client, slug, templateId, hevyExercise, apiKey
 export async function ingestHevyWorkout(userId, workout, { apiKey = null } = {}) {
   if (!workout || !workout.id) throw new Error('Invalid workout payload');
 
-  // Idempotency guard — already imported?
-  const dup = await query('SELECT hevy_workout_id FROM hevy_imported_workouts WHERE hevy_workout_id = $1', [workout.id]);
-  if (dup.rows.length > 0) {
-    return { imported: false, skipped: true, reason: 'already_imported', workoutId: workout.id };
-  }
+  const skipped = { imported: false, skipped: true, reason: 'already_imported', workoutId: workout.id };
+  const known = await query('SELECT 1 FROM hevy_imported_workouts WHERE hevy_workout_id = $1', [workout.id]);
+  if (known.rowCount > 0) return skipped;
 
-  const workoutDate = getLocalDateString(workout.start_time || new Date());
+  const date = getLocalDateString(workout.start_time || new Date());
+  // Antes de abrir la transacción: puede preguntar a Hevy el nombre de cada ejercicio, y
+  // mientras esperaba tenía bloqueados al usuario y una conexión del pool.
+  const exercises = await aggregateWorkout(workout, apiKey);
 
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
+  const outcome = await withTransaction(async (client) => {
+    const user = await lockUserWithGear(client, userId);
 
-    // 1. Aggregate sets per resolved Reppy exercise_type.
-    const agg = new Map(); // type -> { reps, volumeKg, wRepSum, wWeightSum }
-    for (const ex of (workout.exercises || [])) {
-      if (isWarmupExercise(ex)) continue;
-      const { type } = await resolveExerciseType(client, ex, apiKey);
-      // Pull exercise meta to know how to count.
-      const metaRes = await client.query(
-        'SELECT unit, difficulty_multiplier, coin_multiplier, stat_type, primary_muscle_group FROM exercises WHERE slug = $1',
-        [type]
-      );
-      const meta = metaRes.rows[0] || {};
-      const unit = meta.unit || 'reps';
-      const diffMult = meta.difficulty_multiplier != null ? Number(meta.difficulty_multiplier) : null;
-      const coinMult = meta.coin_multiplier != null ? Number(meta.coin_multiplier) : null;
-      const exerciseStat = getExerciseCombatStat(meta);
-
-      let bucket = agg.get(type);
-      if (!bucket) {
-        bucket = { reps: 0, volumeKg: 0, wRepSum: 0, wWeightSum: 0, unit, diffMult, coinMult, exerciseStat };
-        agg.set(type, bucket);
-      }
-      for (const s of workingSets(ex)) {
-        if (isTimedExerciseUnit(unit)) {
-          bucket.reps += Math.max(0, Number(s.duration_seconds) || 0);
-        } else {
-          const r = Math.max(0, Number(s.reps) || 0);
-          const w = Math.max(0, Number(s.weight_kg) || 0);
-          bucket.reps += r;
-          bucket.volumeKg += r * w;
-          if (w > 0) { bucket.wRepSum += r; bucket.wWeightSum += r * w; }
-        }
-      }
-    }
-
-    // 2. Load augmented user (with gear) for damage.
-    const userResult = await client.query(`
-      SELECT u.*,
-             iHead.stats as head_stats, iWeapon.stats as weapon_stats,
-             iArmor.stats as armor_stats, iBoots.stats as boots_stats
-      FROM users u
-      LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
-      LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
-      LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
-      LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
-      WHERE u.id = $1
-    `, [userId]);
-    if (userResult.rows.length === 0) throw new Error('User not found');
-    const augmentedUser = augmentUserWithLevels(userResult.rows[0]);
-
-    // 3. Current boss (if any).
-    const bossRes = await client.query(
-      `SELECT id, current_hp, total_hp, name, image_url FROM boss_fights
-       WHERE status != 'defeated' ORDER BY order_index ASC LIMIT 1`
+    // La puerta: el aviso de Hevy y la sincronización manual pueden traer el mismo
+    // entrenamiento a la vez. Solo sigue quien consigue insertarlo.
+    const claim = await client.query(
+      `INSERT INTO hevy_imported_workouts (hevy_workout_id, user_id, workout_date)
+       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING hevy_workout_id`,
+      [workout.id, userId, date]
     );
-    const boss = bossRes.rows[0] || null;
+    if (claim.rowCount === 0) return null;
 
-    let totalReps = 0;
-    let totalVolumeKg = 0;
-    let totalDamage = 0;
-    let totalCoins = 0;
-    let bossKilled = false;
+    const logs = [];
     const byType = {};
-
-    for (const [type, b] of agg.entries()) {
-      if (b.reps <= 0) continue;
-      const addedWeight = b.wRepSum > 0 ? b.wWeightSum / b.wRepSum : 0;
-      const effectiveCount = getDamageCount(b.reps, b.unit);
-      const rewardCount = getRewardExerciseCount(b.reps, b.unit);
-
-      // Upsert the day's reps (aggregate by day/type, same contract as manual logging).
-      const repResult = await client.query(
-        `INSERT INTO reps (user_id, count, date, exercise_type, added_weight)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (user_id, date, exercise_type)
-         DO UPDATE SET count = reps.count + EXCLUDED.count,
-                       added_weight = GREATEST(reps.added_weight, EXCLUDED.added_weight)
-         RETURNING id`,
-        [userId, b.reps, workoutDate, type, addedWeight]
-      );
-
-      // Coins.
-      const earnedCoins = b.coinMult != null
-        ? Math.round(rewardCount * b.coinMult)
-        : getExerciseRewards(type, rewardCount).coins;
-      totalCoins += earnedCoins;
-
-      // Boss damage (x1).
-      let dmg = 0;
-      if (boss && !bossKilled) {
-        const dmgResult = calculateDamage(augmentedUser, effectiveCount, type, boss, false, false, b.diffMult, 0, b.exerciseStat);
-        dmg = dmgResult.totalDamage;
-        const upd = await client.query(
-          `UPDATE boss_fights
-             SET current_hp = GREATEST(0, current_hp - $1),
-                 status = CASE WHEN current_hp - $1 <= 0 THEN 'defeated' ELSE status END
-           WHERE id = $2 RETURNING current_hp`,
-          [dmg, boss.id]
-        );
-        await client.query(
-          `INSERT INTO event_participants (boss_fight_id, user_id, damage_dealt)
-           VALUES ($1, $2, $3)
-           ON CONFLICT (boss_fight_id, user_id)
-           DO UPDATE SET damage_dealt = event_participants.damage_dealt + EXCLUDED.damage_dealt`,
-          [boss.id, userId, dmg]
-        );
-        await client.query(
-          `UPDATE users SET daily_boss_damage = CASE
-             WHEN last_boss_damage_date = CURRENT_DATE THEN daily_boss_damage + $1 ELSE $1 END,
-             last_boss_damage_date = CURRENT_DATE WHERE id = $2`,
-          [dmg, userId]
-        );
-        await client.query(
-          `UPDATE reps SET boss_damage_dealt = COALESCE(boss_damage_dealt, 0) + $1, boss_fight_id = $2 WHERE id = $3`,
-          [dmg, boss.id, repResult.rows[0].id]
-        );
-        if (upd.rows[0].current_hp === 0) bossKilled = true;
-      }
-
-      // Missions.
-      if (!isTimedExerciseUnit(b.unit)) {
-        await updateMissionProgress(userId, 'reps', b.reps);
-      }
-      if (dmg > 0) await updateMissionProgress(userId, 'damage', dmg);
-
-      totalReps += isTimedExerciseUnit(b.unit) ? 0 : b.reps;
-      totalVolumeKg += b.volumeKg;
-      totalDamage += dmg;
-      byType[type] = { count: b.reps, unit: b.unit, addedWeight: Math.round(addedWeight * 10) / 10, volumeKg: Math.round(b.volumeKg), damage: dmg };
+    let volumeKg = 0;
+    for (const [type, b] of exercises) {
+      const count = Math.min(MAX_COUNT, Math.round(b.count));
+      if (count <= 0) continue;
+      const addedWeight = b.weightedReps > 0 ? Math.min(MAX_ADDED_WEIGHT, b.volumeKg / b.weightedReps) : 0;
+      const log = await recordSet(client, user, { exerciseType: type, count, date, addedWeight, weightBoostsDamage: false });
+      logs.push(log);
+      volumeKg += b.volumeKg;
+      byType[type] = { count, unit: b.unit, addedWeight: Math.round(addedWeight * 10) / 10, volumeKg: Math.round(b.volumeKg), damage: log.damage };
     }
 
-    // 4. Coins + cumulative kg volume.
-    if (totalCoins > 0) {
-      await client.query('UPDATE users SET reppy_coins = GREATEST(0, reppy_coins + $1) WHERE id = $2', [totalCoins, userId]);
-    }
     await client.query(
       'UPDATE users SET hevy_volume_kg = COALESCE(hevy_volume_kg, 0) + $1, hevy_last_sync = NOW() WHERE id = $2',
-      [Math.round(totalVolumeKg), userId]
+      [toInt(volumeKg), userId]
     );
-
-    // 4b. Use the Hevy workout title as the Reppy feed post title for that day.
-    const postTitle = (workout.title || '').trim() || 'Entrenamiento Hevy';
+    await client.query(
+      'UPDATE hevy_imported_workouts SET volume_kg = $2, counts = $3 WHERE hevy_workout_id = $1',
+      [workout.id, toInt(volumeKg), JSON.stringify(byType)]
+    );
+    // Use the Hevy workout title as the Reppy feed post title for that day.
     await client.query(
       `INSERT INTO daily_summaries (user_id, date, title)
        VALUES ($1, $2, $3)
        ON CONFLICT (user_id, date)
        DO UPDATE SET title = EXCLUDED.title`,
-      [userId, workoutDate, postTitle]
+      [userId, date, ((workout.title || '').trim() || 'Entrenamiento Hevy').slice(0, 255)]
     );
 
-    // 5. Idempotency ledger.
-    await client.query(
-      `INSERT INTO hevy_imported_workouts (hevy_workout_id, user_id, workout_date, volume_kg, counts)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [workout.id, userId, workoutDate, Math.round(totalVolumeKg), JSON.stringify(byType)]
-    );
+    return { user, logs, byType, volumeKg };
+  });
+  if (!outcome) return skipped;
 
-    if (bossKilled) syncBossHealth().catch(e => console.error('Boss sync error:', e));
+  const { user, logs, byType, volumeKg } = outcome;
+  await finishLog(user, logs, { date });
 
-    await client.query('COMMIT');
-
-    // 6. Recalculate absolute stats (XP/level/STR from volume, etc.).
-    await recalculateUserStats(userId);
-
-    return {
-      imported: true,
-      workoutId: workout.id,
-      title: workout.title,
-      date: workoutDate,
-      totalReps,
-      volumeKg: Math.round(totalVolumeKg),
-      damage: totalDamage,
-      coins: totalCoins,
-      bossKilled,
-      byType,
-    };
-  } catch (e) {
-    await client.query('ROLLBACK');
-    throw e;
-  } finally {
-    client.release();
-  }
+  const sum = (pick) => logs.reduce((total, log) => total + pick(log), 0);
+  return {
+    imported: true,
+    workoutId: workout.id,
+    title: workout.title,
+    date,
+    totalReps: sum(log => (log.timed ? 0 : log.count)),
+    volumeKg: Math.round(volumeKg),
+    damage: sum(log => log.damage),
+    coins: sum(log => log.coins),
+    bossKilled: logs.some(log => log.killedBoss),
+    byType,
+  };
 }

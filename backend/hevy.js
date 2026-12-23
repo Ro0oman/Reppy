@@ -36,7 +36,13 @@ async function importTodaysWorkouts(userId, apiKey) {
 
   const results = [];
   for (const w of todays) {
-    results.push(await ingestHevyWorkout(userId, w, { apiKey }));
+    try {
+      results.push(await ingestHevyWorkout(userId, w, { apiKey }));
+    } catch (e) {
+      // Uno que falle no impide importar los demás.
+      console.error(`[hevy] workout ${w.id} not imported:`, e);
+      results.push({ imported: false, workoutId: w.id, reason: 'error' });
+    }
   }
   const importedCount = results.filter(r => r.imported).length;
   return { found: todays.length, importedCount, results };
@@ -45,7 +51,7 @@ async function importTodaysWorkouts(userId, apiKey) {
 /** Connect a Hevy account: validate key, store encrypted, register webhook, import today's latest workout. */
 router.post('/connect', authenticate, async (req, res) => {
   const userId = req.user.id;
-  const apiKey = (req.body.apiKey || '').trim();
+  const apiKey = String(req.body?.apiKey ?? '').trim();
   if (!apiKey) return res.status(400).json({ message: 'Falta la API key de Hevy.' });
 
   try {
@@ -83,7 +89,7 @@ router.post('/connect', authenticate, async (req, res) => {
     return res.json({ connected: true, workoutCount: count, webhook, sync });
   } catch (e) {
     console.error('[hevy] connect error:', e);
-    return res.status(500).json({ message: 'Error al conectar con Hevy.', detail: e.message });
+    return res.status(500).json({ message: 'Error al conectar con Hevy.' });
   }
 });
 
@@ -121,7 +127,7 @@ router.post('/sync-today', authenticate, async (req, res) => {
     return res.json({ ...sync, totalReps, titles });
   } catch (e) {
     console.error('[hevy] sync-today error:', e);
-    return res.status(500).json({ message: 'Error al sincronizar con Hevy.', detail: e.message });
+    return res.status(500).json({ message: 'Error al sincronizar con Hevy.' });
   }
 });
 
@@ -148,7 +154,7 @@ router.post('/webhook', async (req, res) => {
   } catch (e) {
     console.error('[hevy] webhook error:', e);
     // Still 200 to avoid aggressive retries; cron safety-net will reconcile.
-    return res.status(200).json({ ok: false, error: e.message });
+    return res.status(200).json({ ok: false });
   }
 });
 

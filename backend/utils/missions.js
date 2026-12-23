@@ -1,5 +1,6 @@
 import { query } from '../db.js';
 import { createNotification } from './notifications.js';
+import { MAX_INT, toInt } from './input.js';
 
 /**
  * Aplica progreso a las misiones ACTIVAS y sin completar de un usuario.
@@ -17,15 +18,15 @@ import { createNotification } from './notifications.js';
  */
 export const updateMissions = async (userId, progress, { incremental = true } = {}) => {
   const entries = Object.entries(progress)
-    .map(([type, value]) => [type, Math.round(Number(value))])
-    .filter(([, value]) => Number.isFinite(value));
+    .filter(([, value]) => Number.isFinite(Number(value)))
+    .map(([type, value]) => [type, toInt(value)]);
   if (entries.length === 0) return;
 
   try {
     const { rows } = await query(`
       UPDATE user_missions um
-      SET current_value = CASE WHEN $4::boolean THEN COALESCE(um.current_value, 0) ELSE 0 END + p.value,
-          is_completed = CASE WHEN $4::boolean THEN COALESCE(um.current_value, 0) ELSE 0 END + p.value >= m.goal_value,
+      SET current_value = LEAST(${MAX_INT}, CASE WHEN $4::boolean THEN COALESCE(um.current_value, 0)::bigint ELSE 0 END + p.value),
+          is_completed = CASE WHEN $4::boolean THEN COALESCE(um.current_value, 0)::bigint ELSE 0 END + p.value >= m.goal_value,
           last_updated = CURRENT_TIMESTAMP
       FROM missions m
       JOIN unnest($2::text[], $3::int[]) AS p(goal_type, value) ON p.goal_type = m.goal_type

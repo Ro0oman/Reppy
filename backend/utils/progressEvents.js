@@ -1,50 +1,38 @@
 /**
- * Progress event bus — the single instrumentation seam for "the player did X".
+ * Bus de progreso: el único punto por el que pasa «el jugador ha hecho X».
  *
- * reps.js / training.js emit domain events here instead of calling
- * updateMissionProgress directly. Today the only subscriber is the daily/legacy
- * mission engine, so behaviour is unchanged; the campaign engine will register
- * additional subscribers (NPC quests, node kills, codex) via `onProgress` without
- * ever touching the rep-logging code again.
+ * Quien registra algo emite aquí sus eventos y no sabe quién los escucha. Hoy escuchan las
+ * misiones (integradas) y las misiones de campaña (utils/campaignQuests.js, con `onProgress`).
  *
- * Semantics match the old fire-and-forget contract: emit AFTER the main work,
- * and a failing subscriber is logged but never propagates (a broken quest hook
- * must not roll back a logged set).
+ * Emite SIEMPRE después del COMMIT: los suscriptores usan sus propias conexiones, y pedirlas
+ * con una transacción abierta puede agotar el pool y colgar el servidor. Un suscriptor que
+ * falle se anota en el log y no afecta a nadie más.
+ *
+ * @typedef {{type: string, value?: number, context?: object}} ProgressEvent
+ *   type: 'reps', 'damage', 'night_owl', 'boss_last_hit', 'campaign_kill'…
+ *   context: datos para suscriptores más finos (exercise_type, enemy_family, zone_slug…)
  */
-import { updateMissionProgress } from './missions.js';
+import { updateMissions } from './missions.js';
 
-/** @type {Array<(userId:string, type:string, value:number, context:object)=>Promise<void>|void>} */
+/** @type {Array<(userId: string, events: ProgressEvent[]) => Promise<void>|void>} */
 const subscribers = [];
 
-/**
- * Register an extra progress subscriber. Called at module-load time by campaign
- * code. Subscribers run after the built-in mission subscriber.
- */
+/** Registra un suscriptor. Se llama una vez, al cargar el módulo que escucha. */
 export function onProgress(fn) {
   if (typeof fn === 'function') subscribers.push(fn);
 }
 
-/**
- * Emit a progress event to every subscriber. Best-effort per subscriber.
- *
- * @param {string} userId
- * @param {string} type      e.g. 'reps', 'damage', 'night_owl', 'boss_last_hit'
- * @param {number} value     amount (incremental by default)
- * @param {object} [context] extra data for richer subscribers (enemy_family,
- *                           zone_slug, node_id, exercise_type, incremental=false…)
- */
-export async function emitProgress(userId, type, value = 1, context = {}) {
-  // Built-in subscriber: daily/legacy missions. Kept first so its behaviour is
-  // exactly what reps.js/training.js used to do inline.
-  try {
-    await updateMissionProgress(userId, type, value, context.incremental !== false);
-  } catch (e) {
-    console.error('[progress] mission subscriber error:', e);
-  }
+/** Emite de una vez todos los eventos de una misma acción. No lanza nunca. */
+export async function emitProgress(userId, events) {
+  if (events.length === 0) return;
+
+  const totals = {};
+  for (const { type, value = 1 } of events) totals[type] = (totals[type] || 0) + value;
+  await updateMissions(userId, totals);
 
   for (const fn of subscribers) {
     try {
-      await fn(userId, type, value, context);
+      await fn(userId, events);
     } catch (e) {
       console.error('[progress] subscriber error:', e);
     }

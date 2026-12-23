@@ -1,7 +1,8 @@
 import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
-import { augmentUserWithLevels } from './utils/stats.js';
+import { parseId } from './utils/input.js';
+import { getUserWithGear } from './utils/user.js';
 import {
   ensureActiveRun, getActiveRun, engageNode, loadGraphState, isNodeUnlocked, choosePath, prestige,
   markNpcNodeVisited,
@@ -10,24 +11,6 @@ import { prestigeEligibility, prestigeCoinMultiplier, GEAR_TYPES, CONSUMABLE_TYP
 import { getNpcWithQuests, acceptQuest, claimQuest } from './utils/campaignQuests.js';
 
 const router = express.Router();
-
-// Load + augment the current user (levels/gear folded in) for stat/requires checks.
-async function loadAugmentedUser(userId) {
-  const r = await query(
-    `SELECT u.*,
-            iHead.stats as head_stats, iWeapon.stats as weapon_stats,
-            iArmor.stats as armor_stats, iBoots.stats as boots_stats
-     FROM users u
-     LEFT JOIN items iHead ON u.equipped_head_id = iHead.id
-     LEFT JOIN items iWeapon ON u.equipped_weapon_id = iWeapon.id
-     LEFT JOIN items iArmor ON u.equipped_armor_id = iArmor.id
-     LEFT JOIN items iBoots ON u.equipped_boots_id = iBoots.id
-     WHERE u.id = $1`,
-    [userId]
-  );
-  if (!r.rows[0]) return null;
-  return augmentUserWithLevels(r.rows[0]);
-}
 
 // GET /status → the active run + the single engaged node (drives the battle view).
 router.get('/status', authenticate, async (req, res) => {
@@ -77,7 +60,7 @@ router.get('/status', authenticate, async (req, res) => {
 // GET /map → zones + nodes + edges with per-node status for the current run.
 router.get('/map', authenticate, async (req, res) => {
   try {
-    const user = await loadAugmentedUser(req.user.id);
+    const user = await getUserWithGear(req.user.id);
     if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     const payload = await withTransaction(async (client) => {
@@ -160,7 +143,7 @@ router.get('/map', authenticate, async (req, res) => {
 router.post('/choose-path', authenticate, async (req, res) => {
   const path = String(req.body?.path || '');
   try {
-    const user = await loadAugmentedUser(req.user.id);
+    const user = await getUserWithGear(req.user.id);
     if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     const result = await withTransaction(async (client) => choosePath(client, req.user.id, path, user));
@@ -275,10 +258,10 @@ router.get('/bestiary', authenticate, async (req, res) => {
 
 // POST /engage/:nodeId → make a node the active target (snapshots scaled HP).
 router.post('/engage/:nodeId', authenticate, async (req, res) => {
-  const nodeId = parseInt(req.params.nodeId, 10);
-  if (!Number.isInteger(nodeId)) return res.status(400).json({ message: 'Nodo inválido' });
+  const nodeId = parseId(req.params.nodeId);
+  if (!nodeId) return res.status(400).json({ message: 'Nodo inválido' });
   try {
-    const user = await loadAugmentedUser(req.user.id);
+    const user = await getUserWithGear(req.user.id);
     if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     const result = await withTransaction(async (client) => engageNode(client, req.user.id, nodeId, user));
@@ -292,7 +275,7 @@ router.post('/engage/:nodeId', authenticate, async (req, res) => {
 // GET /npcs/:slug → NPC dialogue + its quests, annotated with the run's state.
 router.get('/npcs/:slug', authenticate, async (req, res) => {
   try {
-    const user = await loadAugmentedUser(req.user.id);
+    const user = await getUserWithGear(req.user.id);
     if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     const payload = await withTransaction(async (client) => {
@@ -312,10 +295,10 @@ router.get('/npcs/:slug', authenticate, async (req, res) => {
 
 // POST /quests/:id/accept
 router.post('/quests/:id/accept', authenticate, async (req, res) => {
-  const questId = parseInt(req.params.id, 10);
-  if (!Number.isInteger(questId)) return res.status(400).json({ message: 'Misión inválida' });
+  const questId = parseId(req.params.id);
+  if (!questId) return res.status(400).json({ message: 'Misión inválida' });
   try {
-    const user = await loadAugmentedUser(req.user.id);
+    const user = await getUserWithGear(req.user.id);
     if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
 
     const result = await withTransaction(async (client) => {
@@ -332,8 +315,8 @@ router.post('/quests/:id/accept', authenticate, async (req, res) => {
 
 // POST /quests/:id/claim
 router.post('/quests/:id/claim', authenticate, async (req, res) => {
-  const questId = parseInt(req.params.id, 10);
-  if (!Number.isInteger(questId)) return res.status(400).json({ message: 'Misión inválida' });
+  const questId = parseId(req.params.id);
+  if (!questId) return res.status(400).json({ message: 'Misión inválida' });
   try {
     const result = await withTransaction(async (client) => {
       const run = await getActiveRun(client, req.user.id);
