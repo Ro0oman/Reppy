@@ -142,7 +142,7 @@ async function onClaim(q) {
     if (body.reward_coins) parts.push(`+${body.reward_coins} 🪙`);
     if (body.reward_gems) parts.push(`+${body.reward_gems} 💎`);
     notify.notify(`${i18n.t('quest_claimed')} ${parts.join('  ')}`.trim(), 'success');
-    authStore.fetchProfile();
+    authStore.fetchProfile(true).catch(() => {});
     if (npc.value) await load(npc.value.slug);
   } else {
     notify.notify(body.message || 'Error', 'error');

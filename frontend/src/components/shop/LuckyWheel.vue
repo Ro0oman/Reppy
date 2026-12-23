@@ -335,12 +335,13 @@ const getPrizeText = (prize) => {
 const spinWheel = async () => {
   if (spinning.value || !canSpin.value) return;
 
+  // Antes de pedirlo: con un ticket en el inventario, un doble clic gastaba dos giros.
+  spinning.value = true;
+  prizeResult.value = null;
   try {
     const res = await axios.post(isDaily.value ? '/api/roulette/daily-spin' : '/api/roulette/spin');
     const data = res.data;
 
-    spinning.value = true;
-    prizeResult.value = null;
     if (isDaily.value) rouletteStore.setDailySpun();
     else rouletteStore.setSpun();
     emit('spun', rouletteStore.variant);
@@ -391,6 +392,7 @@ const spinWheel = async () => {
     }, 4000);
 
   } catch (error) {
+    spinning.value = false;
     notificationStore.notify(error.response?.data?.message || i18n.t('x_wheel_error'), 'error');
   }
 };

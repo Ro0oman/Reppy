@@ -56,7 +56,7 @@
           </ul>
           <button type="button" class="h-12 w-full rounded-xl text-sm font-semibold active:scale-[0.99]"
             :class="isActive(preview) ? 'bg-foreground/[0.08] text-muted' : 'bg-primary-500 text-white'"
-            @click="use(preview)">{{ isActive(preview) ? i18n.t('inv_already_active') : i18n.t('sup_use') }}</button>
+            @click="use(preview)">{{ isActive(preview) ? i18n.t('inv_already_active') : i18n.t(isRouletteTicket(preview) ? 'sup_spin' : 'sup_use') }}</button>
           <button type="button" class="mt-1 h-10 w-full text-sm text-muted" @click="preview = null">{{ i18n.t('gear_not_now') }}</button>
         </div>
       </template>
@@ -120,6 +120,7 @@ import ActiveEffects from '@/components/ui/ActiveEffects.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { normalizeStats } from '@/composables/useItemUpgrade';
 import { rarityBorderClass, rarityLabel } from '@/utils/rarity';
+import { isRouletteTicket } from '@/utils/rouletteTicket';
 
 const props = defineProps({
   consumables: { type: Array, default: () => [] },
@@ -166,6 +167,7 @@ const statLabel = (key) => {
 };
 
 const effectRows = (item) => {
+  if (isRouletteTicket(item)) return [{ label: i18n.t('sup_wheel'), value: i18n.t('sup_wheel_spin') }];
   const st = normalizeStats(item.stats);
   const rows = [];
   const mult = st.multiplier || st.damage_multiplier;

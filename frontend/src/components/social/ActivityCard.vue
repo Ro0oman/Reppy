@@ -186,7 +186,7 @@
 
         <div v-if="authStore.isAuthenticated" class="mt-3 flex items-center gap-3">
           <AvatarFrame :src="authStore.user?.avatar_url" :size="32" class="shrink-0" />
-          <input v-model="commentText" :placeholder="i18n.t('ui_comment_placeholder')" :aria-label="i18n.t('ui_comment_placeholder')"
+          <input v-model="commentText" maxlength="1000" :placeholder="i18n.t('ui_comment_placeholder')" :aria-label="i18n.t('ui_comment_placeholder')"
                  class="h-10 min-w-0 flex-1 rounded-md border border-border bg-foreground/[0.04] px-3 text-sm text-foreground outline-none focus:border-primary-500/60"
                  @keyup.enter="submitComment" />
           <button type="button" class="shrink-0 text-sm font-semibold text-primary-500 disabled:text-muted disabled:opacity-60" :disabled="!commentText.trim() || submittingComment" @click="submitComment">
@@ -489,13 +489,8 @@ const sharePost = async () => {
   try {
     await navigator.clipboard.writeText(`${text} ${url}`);
     // Make the silent download explicit so the user knows an image was saved.
-    const copiedMsg = i18n.t('ui_link_copied') || (i18n.locale === 'es' ? 'Enlace copiado' : 'Link copied');
-    notificationStore.addNotification({
-      type: 'success',
-      message: file
-        ? (i18n.locale === 'es' ? `Imagen descargada · ${copiedMsg}` : `Image downloaded · ${copiedMsg}`)
-        : copiedMsg,
-    });
+    const copied = i18n.t('ui_link_copied');
+    notificationStore.notify(file ? i18n.t('feed_image_downloaded', { copied }) : copied, 'success');
   } catch (e) { logInfo('Copy failed', e); }
 };
 
@@ -550,8 +545,7 @@ const streakLabel = computed(() => {
 });
 
 const latestComment = computed(() => {
-    if (comments.value.length > 0) return comments.value[0];
-    return null;
+    return comments.value.at(-1) || null; // llegan del más antiguo al más nuevo
 });
 
 // Human-readable exercise name. Never leak a raw `hevy_<templateId>` slug from
@@ -608,7 +602,6 @@ const toggleLike = () => {
     return;
   }
   if (navigator.vibrate) navigator.vibrate(8);
-  if (!props.activity.user_has_liked) addFeedback('+5 CRÉDITOS', 'coins');
   emit('toggleLike');
 };
 
@@ -646,11 +639,11 @@ const submitComment = async () => {
         
         commentText.value = '';
         props.activity.comment_count = (Number(props.activity.comment_count) || 0) + 1;
-        addFeedback('+20 XP CARISMA', 'xp');
-        authStore.fetchProfile();
+        if (res.data.rewarded) addFeedback(i18n.t('feed_comment_reward'), 'xp');
+        authStore.fetchProfile(true).catch(() => {});
         emit('commentAdded');
     } catch (e) {
-        console.error('Error adding comment:', e);
+        notificationStore.notify(e.response?.data?.message || i18n.t('feed_comment_failed'), 'error');
     } finally {
         submittingComment.value = false;
     }

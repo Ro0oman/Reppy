@@ -17,12 +17,14 @@ import axios from 'axios';
 import ActivityCard from '@/components/social/ActivityCard.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
+import { useNotificationStore } from '@/stores/notification';
 
 const props = defineProps({ userId: { type: String, default: '' } });
 defineEmits(['view-profile']);
 
 const i18n = useI18nStore();
 const authStore = useAuthStore();
+const notificationStore = useNotificationStore();
 const router = useRouter();
 const posts = ref([]);
 const loading = ref(false);
@@ -50,9 +52,12 @@ const like = async (post) => {
     const res = await axios.post('/api/social-feed/like', { userId: post.user_id, date: post.date });
     post.user_has_liked = res.data.liked;
     post.like_count = Number(post.like_count) + (res.data.liked ? 1 : -1);
-    if (res.data.liked) authStore.fetchProfile();
+    if (res.data.rewarded) {
+      notificationStore.notify(i18n.t('feed_like_reward'), 'success');
+      authStore.fetchProfile(true).catch(() => {});
+    }
   } catch (error) {
-    console.error('Error liking:', error);
+    notificationStore.notify(error.response?.data?.message || i18n.t('feed_like_failed'), 'error');
   }
 };
 

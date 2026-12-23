@@ -519,7 +519,7 @@
                   @click="handleActivate(selectedItem); showItemModal = false"
                   :disabled="isPotionTypeActive(selectedItem)"
                   class="flex-1 py-5 rounded-[22px] bg-primary-500 text-white font-black text-sm uppercase tracking-[0.2em] transition-all shadow-2xl shadow-primary-500/20 active:scale-95 disabled:opacity-40 disabled:grayscale">
-                  {{ isPotionTypeActive(selectedItem) ? i18n.t('inv_already_active') : i18n.t('inv_activate_module') }} (x{{ selectedItem.quantity || 1 }})
+                  {{ getPrimaryActionLabel(selectedItem) }} (x{{ selectedItem.quantity || 1 }})
                 </button>
 
                 <!-- For Combat Gear ONLY (not consumable, not bundle, not customization items) -->
@@ -608,6 +608,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useShopStore } from '@/stores/shop';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { useRouletteStore } from '@/stores/roulette';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
 import ChestOpening from '@/components/shop/ChestOpening.vue';
@@ -623,6 +624,7 @@ import SupplyLoadout from '@/components/inventory/SupplyLoadout.vue';
 import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
 import { buildActiveBoosts } from '@/utils/activeBuffs';
 import { normalizeRarity, rarityBadgeClass, rarityBorderClass, rarityCssClass, rarityLabel as rarityLabelUtil } from '@/utils/rarity';
+import { isRouletteTicket } from '@/utils/rouletteTicket';
 
 const { playZip, playEquipBlip, playClickBlip } = useAudio();
 const authStore = useAuthStore();
@@ -631,6 +633,7 @@ const i18n = useI18nStore();
 const route = useRoute();
 const emit = defineEmits(['start', 'viewProfile']);
 const notificationStore = useNotificationStore();
+const rouletteStore = useRouletteStore();
 const inventory = computed(() => shopStore.inventory);
 const loading = computed(() => shopStore.loading);
 const totalInventoryItems = computed(() => inventory.value.length);
@@ -684,7 +687,7 @@ const fetchStats = async () => {
 watch(() => activePotions.value.length, (newLen, oldLen) => {
   if (newLen < oldLen) {
     fetchStats();
-    authStore.fetchProfile();
+    authStore.fetchProfile(true).catch(() => {});
   }
 });
 
@@ -1254,7 +1257,7 @@ const toggleEquip = async (item) => {
     }, 400);
 
     // Refresh stats to show immediate impact in Armory Dashboard
-    await authStore.fetchProfile();
+    await authStore.fetchProfile(true);
     await fetchStats();
     
     notificationStore.notify(alreadyEquipped ? (i18n.locale === 'es' ? 'Desequipado' : 'Unequipped') : (i18n.locale === 'es' ? 'Equipado' : 'Equipped'), 'success');
@@ -1311,15 +1314,16 @@ const onDragEnd = async () => {
 };
 
 const handleActivate = async (item) => {
+  if (isRouletteTicket(item)) return rouletteStore.openModal(); // se gasta al girar
   try {
     const realId = item.item_id || item.id;
     const res = await axios.post(`/api/shop/activate/${realId}`);
     notificationStore.notify(res.data.message, 'success');
     await fetchInventory();
-    await authStore.fetchProfile();
+    await authStore.fetchProfile(true);
     await fetchStats(); // Refresh combat stats for immediate feedback
   } catch (err) {
-    notificationStore.notify(err.response?.data?.message || 'Error al activar', 'error');
+    notificationStore.notify(err.response?.data?.message || i18n.t('inv_activate_failed'), 'error');
   }
 };
 
@@ -1347,6 +1351,7 @@ const isConsumableItem = (item) => item?.type === 'consumable' || item?.type ===
 const isPrimaryActionDisabled = (item) => isConsumableItem(item) && isPotionTypeActive(item);
 
 const getPrimaryActionLabel = (item) => {
+  if (isRouletteTicket(item)) return i18n.t('sup_spin');
   if (isConsumableItem(item)) {
     return isPotionTypeActive(item) ? i18n.t('inv_already_active') : i18n.t('inv_activate_module');
   }
@@ -1366,10 +1371,7 @@ const markCategorySeen = async (type) => {
   if (newItems.length === 0) return;
   
   try {
-    // Mark all as seen sequentially to be safe, though parallel is faster
     await Promise.all(newItems.map(item => markSeen(item)));
-    // After marking all as seen, refresh the main profile flag
-    await authStore.fetchProfile();
   } catch (e) {
     console.error('Error marking category as seen:', e);
   }
@@ -1392,10 +1394,11 @@ const getRarityLabel = (rarity) => rarityLabelUtil(rarity);
 const markSeen = async (item) => {
   if (!item.is_new) return;
   try { 
-    await axios.post(`/api/shop/mark-seen/${item.id}`); 
+    // `id` es la fila del inventario; la tienda identifica los objetos por `item_id`.
+    await axios.post(`/api/shop/mark-seen/${item.item_id || item.id}`); 
     item.is_new = false; 
     // Silently refresh profile to update navbar dot
-    authStore.fetchProfile();
+    authStore.fetchProfile(true).catch(() => {});
   } 
   catch (e) { console.error('Signalling error:', e); }
 };

@@ -2,10 +2,11 @@ import express from 'express';
 import { query } from './db.js';
 import { authenticate } from './middleware.js';
 import { autoGrantPendingChests } from './utils/bossRewards.js';
-import sharp from 'sharp';
-
-import { recalculateUserStats, getXPForLevel, augmentUserWithLevels } from './utils/stats.js';
+import { parseInteger, parseNumber, parseText, RequestError, sendError } from './utils/input.js';
+import { decodeDataUrl, toCoverDataUrl } from './utils/photoImage.js';
 import { prestigeSql } from './utils/prestige.js';
+import { imageLimiter } from './utils/rateLimiters.js';
+import { augmentUserWithLevels } from './utils/stats.js';
 
 const router = express.Router();
 
@@ -83,89 +84,74 @@ router.get('/me', authenticate, async (req, res) => {
   }
 });
 
-// Portada del perfil. `banner: null` la quita.
-router.post('/banner', authenticate, async (req, res) => {
-  const { banner } = req.body || {};
-  let value = null;
-  if (banner !== null) {
-    if (typeof banner !== 'string' || !banner.startsWith('data:image/')) {
-      return res.status(400).json({ message: 'Formato de imagen no válido' });
-    }
-    try {
-      const buffer = Buffer.from(banner.split(';base64,').pop(), 'base64');
-      const optimized = await sharp(buffer).resize(1200, 360, { fit: 'cover' }).webp({ quality: 70 }).toBuffer();
-      value = `data:image/webp;base64,${optimized.toString('base64')}`;
-    } catch (error) {
-      console.error('Banner processing failed:', error);
-      return res.status(400).json({ message: 'No se pudo procesar la imagen' });
-    }
-  }
+/** Recorta la imagen que manda el cliente en base64. Lanza un 400 si no es una imagen. */
+async function parseImage(raw, width, height) {
+  const image = decodeDataUrl(raw);
+  if (!image) throw new RequestError(400, 'Formato de imagen no válido');
   try {
+    return await toCoverDataUrl(image, width, height);
+  } catch (error) {
+    console.error('Image processing failed:', error.message);
+    throw new RequestError(400, 'No se pudo procesar la imagen');
+  }
+}
+
+// Portada del perfil. `banner: null` la quita.
+router.post('/banner', authenticate, imageLimiter, async (req, res) => {
+  try {
+    const banner = req.body?.banner;
+    const value = banner === null ? null : await parseImage(banner, 1200, 360);
     await query('UPDATE users SET banner_url = $1 WHERE id = $2', [value, req.user.id]);
     res.json({ banner_url: value });
   } catch (error) {
-    console.error('Error updating banner:', error);
-    res.status(500).json({ message: 'Error al guardar la portada' });
+    sendError(res, error, 'Error al guardar la portada');
   }
 });
 
+const THEMES = ['light', 'dark', 'system'];
+
+// Ajustes de PATCH /profile: cómo se valida cada uno (null = no vale) y qué se responde.
+const PROFILE_FIELDS = {
+  is_private: [(v) => (typeof v === 'boolean' ? v : null), 'is_private tiene que ser true o false'],
+  name: [(v) => parseText(v, { max: 50 }), 'El nombre tiene que tener entre 1 y 50 caracteres'],
+  daily_goal: [(v) => parseInteger(v, { max: 100_000 }), 'La meta diaria tiene que ser un número entre 0 y 100000'],
+  body_weight: [(v) => parseNumber(v, { min: 20, max: 500 }), 'El peso tiene que estar entre 20 y 500 kg'],
+  theme: [(v) => (THEMES.includes(v) ? v : null), 'Ese tema no existe'],
+};
+
 // Update user profile
 router.patch('/profile', authenticate, async (req, res) => {
-  const { is_private, name, daily_goal, body_weight, theme, ui_style, bio, profile_link } = req.body;
-  
   try {
-    // Dynamically build the update query
-    let updateFields = [];
-    let params = [];
-    let i = 1;
+    const body = req.body || {};
+    const { rows: [user] } = await query('SELECT * FROM users WHERE id = $1', [req.user.id]);
+    const changes = {};
 
-    if (is_private !== undefined) {
-      updateFields.push(`is_private = $${i++}`);
-      params.push(is_private);
+    for (const [field, [parse, message]] of Object.entries(PROFILE_FIELDS)) {
+      const raw = body[field];
+      // El formulario manda todos los ajustes. Lo que viene en blanco o no ha cambiado se deja
+      // como está: un nombre de Google muy largo, por ejemplo, no puede impedir guardar el resto.
+      if (raw === undefined || raw === null || raw === '' || String(raw) === String(user[field])) continue;
+      const value = parse(raw);
+      if (value === null) throw new RequestError(400, message);
+      changes[field] = value;
     }
-    if (name) {
-      updateFields.push(`name = $${i++}`);
-      params.push(name);
-    }
-    if (daily_goal !== undefined) {
-      updateFields.push(`daily_goal = $${i++}`);
-      params.push(daily_goal);
-    }
-    if (body_weight !== undefined) {
-      updateFields.push(`body_weight = $${i++}`);
-      params.push(body_weight);
-    }
-    if (theme) {
-      updateFields.push(`theme = $${i++}`);
-      params.push(theme);
-    }
-    if (ui_style && ['brasa', 'grafito', 'operative', 'aurora', 'vibe', 'classic'].includes(ui_style)) {
-      updateFields.push(`ui_style = $${i++}`);
-      params.push(ui_style);
+    if (['brasa', 'grafito', 'operative', 'aurora', 'vibe', 'classic'].includes(body.ui_style)) changes.ui_style = body.ui_style;
+    if (body.bio !== undefined) changes.bio = String(body.bio || '').trim().slice(0, 200) || null;
+    if (body.profile_link !== undefined) {
+      changes.profile_link = normalizeProfileLink(body.profile_link);
+      if (changes.profile_link === false) throw new RequestError(400, 'El enlace debe ser una dirección web válida');
     }
 
-    if (bio !== undefined) {
-      updateFields.push(`bio = $${i++}`);
-      params.push(String(bio || '').trim().slice(0, 200) || null);
-    }
-    if (profile_link !== undefined) {
-      const link = normalizeProfileLink(profile_link);
-      if (link === false) return res.status(400).json({ message: 'El enlace debe ser una dirección web válida' });
-      updateFields.push(`profile_link = $${i++}`);
-      params.push(link);
-    }
+    const fields = Object.keys(changes);
+    if (fields.length === 0) return res.json({ message: 'No changes provided', user: toSafeUser(user) });
 
-    if (updateFields.length === 0) return res.json({ message: 'No changes provided' });
-
-    params.push(req.user.id);
     const result = await query(
-      `UPDATE users SET ${updateFields.join(', ')} WHERE id = $${i} RETURNING *`,
-      params
+      `UPDATE users SET ${fields.map((field, i) => `${field} = $${i + 2}`).join(', ')} WHERE id = $1 RETURNING *`,
+      [req.user.id, ...Object.values(changes)]
     );
     res.json({ user: toSafeUser(result.rows[0]) });
   } catch (error) {
-    console.error('Error updating profile:', error);
-    res.status(500).json({ message: 'Error updating profile' });
+    sendError(res, error, 'Error al guardar el perfil');
   }
 });
 
@@ -194,70 +180,36 @@ router.patch('/onboarding', authenticate, async (req, res) => {
   }
 });
 
+const PRESET_AVATARS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 16, 17, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+  .map(i => `/img/avatars/avatar_${i}.webp`);
+
 // Update avatar (specifically) - Supporting both PATCH and POST
 const updateAvatar = async (req, res) => {
-  let { avatar_url, is_custom } = req.body;
-  
-  if (is_custom) {
-    // Basic safety check for base64 images
-    if (!avatar_url.startsWith('data:image/')) {
-      return res.status(400).json({ message: 'Invalid custom avatar format' });
-    }
-
-    try {
-      // Server-side compression/optimization to guarantee small size
-      const base64Data = avatar_url.split(';base64,').pop();
-      const buffer = Buffer.from(base64Data, 'base64');
-      
-      const optimizedBuffer = await sharp(buffer)
-        .resize(128, 128, { fit: 'cover' })
-        .webp({ quality: 70 })
-        .toBuffer();
-      
-      avatar_url = `data:image/webp;base64,${optimizedBuffer.toString('base64')}`;
-      
-      console.log(`[AVATAR] Optimized custom avatar. New size: ${Math.round(avatar_url.length / 1024)}KB`);
-    } catch (sharpError) {
-      console.error('Sharp optimization failed:', sharpError);
-      return res.status(400).json({ message: 'Failed to process image' });
-    }
-  } else {
-    // Only allow valid avatar paths
-    const validAvatars = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 16, 17, 27, 28, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].map(i => `/img/avatars/avatar_${i}.webp`);
-    
-    if (!validAvatars.includes(avatar_url)) {
-      return res.status(400).json({ message: 'Invalid avatar selection' });
-    }
-  }
-
   try {
+    const { avatar_url: avatar, is_custom: isCustom } = req.body || {};
+    if (!isCustom && !PRESET_AVATARS.includes(avatar)) throw new RequestError(400, 'Ese avatar no existe');
+
     const result = await query(
       'UPDATE users SET avatar_url = $1 WHERE id = $2 RETURNING *',
-      [avatar_url, req.user.id]
+      [isCustom ? await parseImage(avatar, 128, 128) : avatar, req.user.id]
     );
     res.json({ user: toSafeUser(result.rows[0]) });
   } catch (error) {
-    console.error('Error updating avatar:', error);
-    res.status(500).json({ message: 'Error updating avatar' });
+    sendError(res, error, 'Error al guardar el avatar');
   }
 };
 
-router.patch('/avatar', authenticate, updateAvatar);
-router.post('/avatar', authenticate, updateAvatar);
+router.patch('/avatar', authenticate, imageLimiter, updateAvatar);
+router.post('/avatar', authenticate, imageLimiter, updateAvatar);
 
-// Delete account (New requirement)
+// Delete account. Todo lo suyo se borra en cascada (ver las claves foráneas en schema.sql).
+// Una sola consulta: o se borra todo o no se borra nada.
 router.delete('/me', authenticate, async (req, res) => {
   try {
-    // Note: reps and friendships should have ON DELETE CASCADE in the DB
-    // but we can also manually clean them just in case.
-    await query('DELETE FROM reps WHERE user_id = $1', [req.user.id]);
-    await query('DELETE FROM friendships WHERE user_id_1 = $1 OR user_id_2 = $1', [req.user.id]);
     await query('DELETE FROM users WHERE id = $1', [req.user.id]);
-    
     res.json({ message: 'Account deleted successfully' });
   } catch (error) {
-    console.error('Error deleting account:', error);
-    res.status(500).json({ message: 'Error deleting account' });
+    sendError(res, error, 'Error al borrar la cuenta');
   }
 });
 
@@ -310,16 +262,7 @@ router.get('/inventory', authenticate, async (req, res) => {
       [req.user.id]
     );
     
-    // Parse stats if they are string
-    const items = result.rows.map(item => {
-      let parsedStats = item.stats;
-      if (typeof item.stats === 'string') {
-        try { parsedStats = JSON.parse(item.stats); } catch(e) { parsedStats = {}; }
-      }
-      return { ...item, stats: parsedStats || {}, owned: true, is_unlocked: true };
-    });
-    
-    res.json(items);
+    res.json(result.rows.map(item => ({ ...item, stats: item.stats || {}, owned: true, is_unlocked: true })));
   } catch (error) {
     console.error('Error fetching inventory:', error);
     res.status(500).json({ message: 'Error fetching inventory' });

@@ -651,18 +651,17 @@ const handleLike = async (activity) => {
         activity.user_has_liked = res.data.liked;
         activity.like_count = Number(activity.like_count) + (res.data.liked ? 1 : -1);
 
-        if (res.data.liked) {
-            notificationStore.notify('🔥 +5 CARISMA XP', 'success');
-            authStore.fetchProfile();
+        if (res.data.rewarded) {
+            notificationStore.notify(i18n.t('feed_like_reward'), 'success');
+            authStore.fetchProfile(true).catch(() => {});
         }
     } catch (e) {
-        console.error('Error liking:', e);
+        notificationStore.notify(e.response?.data?.message || i18n.t('feed_like_failed'), 'error');
     }
 };
 
-const handleComment = (activity) => {
+const handleComment = () => {
     notificationStore.notify(i18n.t('x_comment_saved'), 'success');
-    authStore.fetchProfile(); // Charisma XP update
 };
 
 

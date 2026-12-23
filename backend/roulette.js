@@ -2,6 +2,7 @@ import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate, optionalAuthenticate } from './middleware.js';
 import { economyLimiter } from './utils/rateLimiters.js';
+import { countTicketPurchase, getTicketPrice, TICKET_NAME, ticketPrice, TICKETS_TODAY } from './utils/rouletteTicket.js';
 
 // How often the free spin recharges. Used by /status and /spin so they can
 // never disagree on whether the user is still on cooldown.
@@ -100,27 +101,6 @@ async function grantPrize(client, userId, result) {
   return result;
 }
 
-// Helper to get current roulette ticket price
-async function getRouletteTicketPrice(userId, basePrice = 5) {
-  const userRes = await query('SELECT roulette_tickets_bought_today, last_roulette_ticket_bought_at FROM users WHERE id = $1', [userId]);
-  if (userRes.rows.length === 0) return basePrice;
-  
-  const user = userRes.rows[0];
-  let boughtToday = user.roulette_tickets_bought_today || 0;
-  const lastBought = user.last_roulette_ticket_bought_at;
-  
-  if (lastBought) {
-    const lastDate = new Date(lastBought).toDateString();
-    const today = new Date().toDateString();
-    if (lastDate !== today) {
-      boughtToday = 0;
-    }
-  }
-  
-  return basePrice * Math.pow(2, boughtToday);
-}
-
-
 const router = express.Router();
 
 // Get roulette status (can the user spin today?)
@@ -145,12 +125,12 @@ router.get('/status', optionalAuthenticate, async (req, res) => {
       SELECT quantity
       FROM user_items ui
       JOIN items i ON ui.item_id = i.id
-      WHERE ui.user_id = $1 AND i.name = 'Ticket de Ruleta'
-    `, [req.user.id]);
+      WHERE ui.user_id = $1 AND i.name = $2
+    `, [req.user.id, TICKET_NAME]);
 
     const ticketCount = ticketRes.rows.length > 0 ? ticketRes.rows[0].quantity : 0;
     const canSpin = !onCooldown || ticketCount > 0;
-    const extraSpinCost = await getRouletteTicketPrice(req.user.id);
+    const extraSpinCost = await getTicketPrice(req.user.id);
 
     res.json({
       canSpin,
@@ -195,8 +175,8 @@ router.post('/spin', authenticate, economyLimiter, async (req, res) => {
           SELECT ui.item_id
           FROM user_items ui
           JOIN items i ON ui.item_id = i.id
-          WHERE ui.user_id = $1 AND i.name = 'Ticket de Ruleta' AND ui.quantity > 0
-        `, [userId]);
+          WHERE ui.user_id = $1 AND i.name = $2 AND ui.quantity > 0
+        `, [userId, TICKET_NAME]);
 
         if (ticketRes.rowCount === 0) {
           return { status: 400, body: { message: 'La ruleta aún está recargándose. ¡Vuelve en unas horas o compra un Ticket de Ruleta para girar ya!' } };
@@ -237,7 +217,7 @@ router.post('/spin', authenticate, economyLimiter, async (req, res) => {
 
     if (result.status !== 200) return res.status(result.status).json(result.body);
 
-    result.body.extraSpinCost = await getRouletteTicketPrice(userId);
+    result.body.extraSpinCost = await getTicketPrice(userId);
     return res.json(result.body);
   } catch (error) {
     console.error('Error spinning roulette:', error);
@@ -256,19 +236,13 @@ router.post('/buy-and-spin', authenticate, economyLimiter, async (req, res) => {
       // transactions and read gems before deducting, so concurrent requests
       // could both pass the check, both spin, and overspend. Now they serialize.
       const lockRes = await client.query(
-        'SELECT reppy_gems, roulette_tickets_bought_today, last_roulette_ticket_bought_at FROM users WHERE id = $1 FOR UPDATE',
+        `SELECT reppy_gems, ${TICKETS_TODAY} AS tickets_today FROM users WHERE id = $1 FOR UPDATE`,
         [userId]
       );
       if (lockRes.rowCount === 0) return { status: 404, body: { message: 'User not found' } };
       const u = lockRes.rows[0];
 
-      // Same escalating-price rule as getRouletteTicketPrice, evaluated under lock.
-      let boughtToday = u.roulette_tickets_bought_today || 0;
-      if (u.last_roulette_ticket_bought_at) {
-        const lastDate = new Date(u.last_roulette_ticket_bought_at).toDateString();
-        if (lastDate !== new Date().toDateString()) boughtToday = 0;
-      }
-      const cost = 5 * Math.pow(2, boughtToday);
+      const cost = ticketPrice(u.tickets_today);
 
       if (u.reppy_gems < cost) {
         return { status: 400, body: { message: 'No tienes suficientes gemas para un giro extra' } };
@@ -286,15 +260,7 @@ router.post('/buy-and-spin', authenticate, economyLimiter, async (req, res) => {
         [userId, -cost]
       );
 
-      await client.query(`
-        UPDATE users
-        SET roulette_tickets_bought_today = CASE
-            WHEN last_roulette_ticket_bought_at::date = CURRENT_DATE THEN roulette_tickets_bought_today + 1
-            ELSE 1
-        END,
-        last_roulette_ticket_bought_at = CURRENT_TIMESTAMP
-        WHERE id = $1
-      `, [userId]);
+      await countTicketPurchase(client, userId);
 
       // Spin in the same transaction so the gems spent and the prize won commit
       // or roll back together.
@@ -314,7 +280,7 @@ router.post('/buy-and-spin', authenticate, economyLimiter, async (req, res) => {
 
     if (result.status !== 200) return res.status(result.status).json(result.body);
 
-    result.body.extraSpinCost = await getRouletteTicketPrice(userId);
+    result.body.extraSpinCost = await getTicketPrice(userId);
     return res.json(result.body);
   } catch (error) {
     console.error('Error in buy-and-spin:', error);

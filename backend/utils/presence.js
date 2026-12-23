@@ -32,8 +32,11 @@ export function presenceIdentity(row) {
  * @param {string|number} [key] sufijo estable para distinguir a varios anónimos
  */
 export function publicIdentity(row, viewerId, key = 'x') {
-  if (row.is_private === true && row.id !== viewerId) {
-    return { id: `anon-${key}`, name: ANONYMOUS_NAME, avatar_url: '' };
-  }
+  if (row.is_private === true && row.id !== viewerId) return anonymousIdentity(key);
   return { id: row.id, name: row.name, avatar_url: row.avatar_url || '' };
+}
+
+/** @param {string|number} [key] sufijo estable para distinguir a varios anónimos */
+export function anonymousIdentity(key = 'x') {
+  return { id: `anon-${key}`, name: ANONYMOUS_NAME, avatar_url: '' };
 }

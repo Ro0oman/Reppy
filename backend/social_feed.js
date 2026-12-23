@@ -1,17 +1,17 @@
 import express from 'express';
 import { query } from './db.js';
-import pool from './db.js';
 import { authenticate, optionalAuthenticate } from './middleware.js';
-import { createNotification } from './utils/notifications.js';
-import { recalculateUserStats } from './utils/stats.js';
-import { updateMissionProgress } from './utils/missions.js';
 import { getLocalDateString } from './utils/date.js';
-import { triggerFightCleanup } from './utils/pvp_cleanup.js';
+import { parseDay, parseId, parseText, RequestError, sendError } from './utils/input.js';
+import {
+  addComment, listComments, MAX_COMMENT_LENGTH, notifyComment, notifyLike, toggleLike,
+} from './utils/postInteractions.js';
+import { anonymousIdentity } from './utils/presence.js';
 import { prestigeSql } from './utils/prestige.js';
+import { triggerFightCleanup } from './utils/pvp_cleanup.js';
+import { getWeeklyRivalry } from './utils/rivalry.js';
 
 const router = express.Router();
-
-const SOCIAL_XP_DAILY_CAP = 200;
 
 /**
  * GET /api/social-feed/stats
@@ -19,79 +19,21 @@ const SOCIAL_XP_DAILY_CAP = 200;
  */
 router.get('/stats', optionalAuthenticate, async (req, res) => {
   try {
-    const [userCountRes, activeBossRes] = await Promise.all([
+    const [userCountRes, activeBossRes, rivalry] = await Promise.all([
       query('SELECT COUNT(*) as count FROM users'),
-      query(`SELECT name, status FROM boss_fights WHERE status = 'active' ORDER BY order_index ASC LIMIT 1`)
+      query(`SELECT name, status FROM boss_fights WHERE status = 'active' ORDER BY order_index ASC LIMIT 1`),
+      // Es un extra: si falla, el resto de la cabecera se enseña igual.
+      req.user ? getWeeklyRivalry(req.user.id).catch(err => console.error('[social stats] rivalry:', err)) : null,
     ]);
-
-    let rivalry = null;
-
-    // If authenticated, find the user just above them in the weekly ranking (FOMO trigger)
-    if (req.user) {
-      try {
-        const weekStart = new Date();
-        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-        const weekStartStr = weekStart.toISOString().slice(0, 10);
-
-        // Get current user's weekly reps
-        // Timed exercises (unit='seconds') store seconds in r.count and must not
-        // be summed as reps in the weekly ranking — same rule as the leaderboard.
-        const myWeekRes = await query(
-          `SELECT COALESCE(SUM(CASE WHEN COALESCE(e.unit, 'reps') = 'seconds' THEN 0 ELSE r.count END), 0)::int AS weekly_reps
-           FROM reps r
-           LEFT JOIN exercises e ON e.slug = r.exercise_type
-           WHERE r.user_id = $1 AND r.date >= $2`,
-          [req.user.id, weekStartStr]
-        );
-        const myWeeklyReps = parseInt(myWeekRes.rows[0]?.weekly_reps || 0);
-
-        // Get global rank + the person just above (the "rival")
-        const rivalRes = await query(
-          `WITH weekly AS (
-             SELECT u.id, u.name, u.avatar_url,
-                    COALESCE(SUM(CASE WHEN COALESCE(e.unit, 'reps') = 'seconds' THEN 0 ELSE r.count END), 0)::int AS weekly_reps,
-                    RANK() OVER (ORDER BY COALESCE(SUM(CASE WHEN COALESCE(e.unit, 'reps') = 'seconds' THEN 0 ELSE r.count END), 0) DESC) AS rank
-             FROM users u
-             LEFT JOIN reps r ON r.user_id = u.id AND r.date >= $2
-             LEFT JOIN exercises e ON e.slug = r.exercise_type
-             WHERE u.is_private = false
-             GROUP BY u.id, u.name, u.avatar_url
-           )
-           SELECT w.rank AS my_rank,
-                  r.name AS rival_name,
-                  r.rank AS rival_rank,
-                  (r.weekly_reps - $3)::int AS reps_diff
-           FROM weekly w
-           LEFT JOIN weekly r ON r.rank = w.rank - 1
-           WHERE w.id = $1`,
-          [req.user.id, weekStartStr, myWeeklyReps]
-        );
-
-        if (rivalRes.rows.length > 0) {
-          const row = rivalRes.rows[0];
-          rivalry = {
-            myRank: parseInt(row.my_rank),
-            myWeeklyReps,
-            rivalName: row.rival_name || null,
-            rivalRank: row.rival_rank ? parseInt(row.rival_rank) : null,
-            repsDiff: row.reps_diff ? parseInt(row.reps_diff) : null,
-          };
-        }
-      } catch (rivalErr) {
-        // Non-critical — don't fail the whole stats call
-        console.error('[social stats] rivalry calc error:', rivalErr.message);
-      }
-    }
 
     res.json({
       activeUsers: parseInt(userCountRes.rows[0].count),
       raidStatus: activeBossRes.rows.length > 0 ? 'ACTIVE' : 'IDLE',
       bossName: activeBossRes.rows.length > 0 ? activeBossRes.rows[0].name : null,
-      rivalry,
+      rivalry: rivalry || null,
     });
   } catch (error) {
-    console.error('Error fetching social stats:', error);
-    res.status(500).json({ message: 'Error fetching social stats' });
+    sendError(res, error, 'Error fetching social stats');
   }
 });
 
@@ -270,6 +212,28 @@ router.get('/personal-insight', authenticate, async (req, res) => {
     res.status(500).json({ message: 'Error fetching personal insight' });
   }
 });
+
+/**
+ * Las publicaciones de jefes caídos guardan los nombres del momento. Aquí se tapan los de quien
+ * tiene ahora el perfil privado (o ya ha borrado su cuenta).
+ */
+async function hidePrivateKillers(posts) {
+  const kills = posts.filter(post => post.post_type === 'boss_kill').map(post => post.pvp_data);
+  if (kills.length === 0) return;
+
+  const ids = kills.flatMap(kill => [kill.killer_id, ...(kill.top3 || []).map(player => player.id)]);
+  const { rows } = await query('SELECT id FROM users WHERE id = ANY($1) AND is_private IS NOT TRUE', [ids]);
+  const isPublic = new Set(rows.map(row => row.id));
+
+  for (const kill of kills) {
+    if (!isPublic.has(kill.killer_id)) {
+      const { id, name } = anonymousIdentity();
+      Object.assign(kill, { killer_id: id, killer_name: name });
+    }
+    kill.top3 = (kill.top3 || []).map((player, i) => (
+      isPublic.has(player.id) ? player : { ...player, ...anonymousIdentity(i + 1) }));
+  }
+}
 
 /**
  * GET /api/social/feed
@@ -579,8 +543,8 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
       ),
       boss_kill_feed AS (
         SELECT
-          bkp.killer_user_id           AS user_id,
-          bkp.killer_name              AS user_name,
+          NULL::varchar                AS user_id,
+          NULL::varchar                AS user_name,
           NULL                         AS avatar_url,
           NULL::int                    AS current_level,
           NULL::int                    AS total_reps,
@@ -701,6 +665,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
       ORDER BY f.created_at DESC
     `, params);
 
+    await hidePrivateKillers(feedRes.rows);
     res.json(feedRes.rows);
   } catch (error) {
     console.error('Error fetching social feed:', error);
@@ -708,305 +673,84 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
   }
 });
 
+/** Publicación a la que se refiere una petición. Lanza un 400 si falta algo. */
+function parsePost(ownerId, rawDate) {
+  const date = parseDay(rawDate);
+  if (!parseText(ownerId) || !date) throw new RequestError(400, 'Publicación inválida');
+  return { ownerId, date };
+}
+
 /**
- * POST /api/social/like
- * Toggles a like on a daily summary.
- * If the summary record doesn't exist, it creates one first.
+ * POST /api/social-feed/like
+ * Da o quita el me gusta a un entreno: { userId, date } → { liked, rewarded }.
  */
 router.post('/like', authenticate, async (req, res) => {
-  const { userId: TargetUserId, date } = req.body;
-  const myUserId = req.user.id;
-
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
-
-    // 1. Ensure summary exists
-    let summaryRes = await client.query(
-      'SELECT id FROM daily_summaries WHERE user_id = $1 AND date = $2',
-      [TargetUserId, date]
-    );
-
-    let summaryId;
-    if (summaryRes.rows.length === 0) {
-      const newSummary = await client.query(
-        'INSERT INTO daily_summaries (user_id, date) VALUES ($1, $2) RETURNING id',
-        [TargetUserId, date]
-      );
-      summaryId = newSummary.rows[0].id;
-    } else {
-      summaryId = summaryRes.rows[0].id;
-    }
-
-    // 2. Toggle Like
-    const existingLike = await client.query(
-      'SELECT 1 FROM summary_interactions WHERE summary_id = $1 AND user_id = $2 AND type = $3',
-      [summaryId, myUserId, 'LIKE']
-    );
-
-    if (existingLike.rows.length > 0) {
-      await client.query(
-        'DELETE FROM summary_interactions WHERE summary_id = $1 AND user_id = $2 AND type = $3',
-        [summaryId, myUserId, 'LIKE']
-      );
-      await client.query('COMMIT');
-      return res.json({ liked: false });
-    } else {
-      await client.query(
-        'INSERT INTO summary_interactions (summary_id, user_id, type) VALUES ($1, $2, $3)',
-        [summaryId, myUserId, 'LIKE']
-      );
-      // Check daily cap and unique reward eligibility
-      const dailyXpRes = await client.query(
-        `SELECT COALESCE(SUM(xp_amount), 0) as total 
-         FROM (
-           SELECT 5 as xp_amount FROM social_xp_rewards WHERE user_id = $1 AND action_type = 'LIKE' AND created_at > CURRENT_DATE
-           UNION ALL
-           SELECT 20 as xp_amount FROM social_xp_rewards WHERE user_id = $1 AND action_type = 'COMMENT' AND created_at > CURRENT_DATE
-         ) as daily_xp`,
-        [myUserId]
-      );
-      
-      const currentDailyXp = parseInt(dailyXpRes.rows[0].total);
-      
-      if (currentDailyXp < SOCIAL_XP_DAILY_CAP) {
-        // Try to record reward (will fail if already rewarded for this summary due to PK)
-        try {
-          await client.query(
-            'INSERT INTO social_xp_rewards (user_id, summary_id, action_type) VALUES ($1, $2, $3)',
-            [myUserId, summaryId, 'LIKE']
-          );
-          
-          // Reward Charisma XP to Liker
-          await client.query('UPDATE users SET cha_xp = cha_xp + 5 WHERE id = $1', [myUserId]);
-          
-          // Reward Reppy Coins to Author (Buff for interaction)
-          await client.query('UPDATE users SET reppy_coins = reppy_coins + 5 WHERE id = $1', [TargetUserId]);
-
-          // Mission: Social Likes
-          await updateMissionProgress(myUserId, 'social_likes', 1);
-
-          // Note: we'll recalculate after commit
-          await client.query('COMMIT');
-          await recalculateUserStats(myUserId);
-          await recalculateUserStats(TargetUserId);
-          
-          const cleanDate = typeof date === 'string' ? date.substring(0, 10) : date;
-          await createNotification(TargetUserId, 'LIKE', myUserId, 'le ha dado like a tu entrenamiento', cleanDate, TargetUserId);
-          
-          return res.json({ liked: true, rewarded: true });
-        } catch (e) {
-          // Already rewarded for this post, just commit the like but no XP
-          await client.query('COMMIT');
-          const cleanDate = typeof date === 'string' ? date.substring(0, 10) : date;
-          await createNotification(TargetUserId, 'LIKE', myUserId, 'le ha dado like a tu entrenamiento', cleanDate, TargetUserId);
-          return res.json({ liked: true, rewarded: false });
-        }
-      } else {
-        // Cap reached, no XP
-        await client.query('COMMIT');
-        return res.json({ liked: true, rewarded: false, cap_reached: true });
-      }
-    }
+    const { ownerId, date } = parsePost(req.body?.userId, req.body?.date);
+    const result = await toggleLike(req.user.id, ownerId, date);
+    if (result.liked) await notifyLike(req.user.id, ownerId, date);
+    res.json(result);
   } catch (error) {
-    if (client) await client.query('ROLLBACK');
-    console.error('Error toggling like:', error);
-    res.status(500).json({ message: 'Error toggling like' });
-  } finally {
-    client.release();
+    sendError(res, error, 'Error al guardar el me gusta');
   }
 });
 
 /**
- * POST /api/social/comment
- * Adds a comment to a daily summary.
+ * POST /api/social-feed/comment
+ * Publica un comentario: { targetUserId, date, content } → el comentario y si ha dado XP.
  */
 router.post('/comment', authenticate, async (req, res) => {
-  const { targetUserId, date, content } = req.body;
-  const myUserId = req.user.id;
-
-  if (!content || content.trim().length === 0) {
-    return res.status(400).json({ message: 'Comment cannot be empty' });
-  }
-
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
+    const { ownerId, date } = parsePost(req.body?.targetUserId, req.body?.date);
+    const content = parseText(req.body?.content, { max: MAX_COMMENT_LENGTH });
+    if (!content) throw new RequestError(400, `El comentario tiene que tener entre 1 y ${MAX_COMMENT_LENGTH} caracteres`);
 
-    // 1. Ensure summary exists
-    let summaryRes = await client.query(
-      'SELECT id FROM daily_summaries WHERE user_id = $1 AND date = $2',
-      [targetUserId, date]
-    );
-
-    let summaryId;
-    if (summaryRes.rows.length === 0) {
-      const newSummary = await client.query(
-        'INSERT INTO daily_summaries (user_id, date) VALUES ($1, $2) RETURNING id',
-        [targetUserId, date]
-      );
-      summaryId = newSummary.rows[0].id;
-    } else {
-      summaryId = summaryRes.rows[0].id;
-    }
-
-    // 2. Prevent duplicate comments (same user, same content, same summary, within 5 seconds)
-    const duplicateCheck = await client.query(
-      `SELECT 1 FROM summary_interactions 
-       WHERE summary_id = $1 AND user_id = $2 AND content = $3 AND type = 'COMMENT'
-       AND created_at > CURRENT_TIMESTAMP - INTERVAL '5 seconds'`,
-      [summaryId, myUserId, content]
-    );
-
-    if (duplicateCheck.rows.length > 0) {
-      await client.query('ROLLBACK');
-      return res.status(400).json({ message: 'DUPLICATE COMMENT' });
-    }
-
-    // 3. Insert Comment
-    const result = await client.query(
-      `INSERT INTO summary_interactions (summary_id, user_id, type, content) 
-       VALUES ($1, $2, 'COMMENT', $3) RETURNING *`,
-      [summaryId, myUserId, content]
-    );
-
-    // Auto-subscribe commenter and post owner to comment thread updates.
-    await client.query(
-      `INSERT INTO summary_comment_subscribers (summary_id, user_id)
-       VALUES ($1, $2), ($1, $3)
-       ON CONFLICT (summary_id, user_id) DO NOTHING`,
-      [summaryId, myUserId, targetUserId]
-    );
-
-    const userRes = await client.query('SELECT name FROM users WHERE id = $1', [myUserId]);
-    
-    // Check daily cap and unique reward eligibility for commenting
-    const dailyXpRes = await client.query(
-        `SELECT COALESCE(SUM(xp_amount), 0) as total 
-         FROM (
-           SELECT 5 as xp_amount FROM social_xp_rewards WHERE user_id = $1 AND action_type = 'LIKE' AND created_at > CURRENT_DATE
-           UNION ALL
-           SELECT 20 as xp_amount FROM social_xp_rewards WHERE user_id = $1 AND action_type = 'COMMENT' AND created_at > CURRENT_DATE
-         ) as daily_xp`,
-        [myUserId]
-    );
-    
-    const currentDailyXp = parseInt(dailyXpRes.rows[0].total);
-    let rewarded = false;
-
-    if (currentDailyXp < SOCIAL_XP_DAILY_CAP) {
-        try {
-            await client.query(
-                'INSERT INTO social_xp_rewards (user_id, summary_id, action_type) VALUES ($1, $2, $3)',
-                [myUserId, summaryId, 'COMMENT']
-            );
-            await client.query('UPDATE users SET cha_xp = cha_xp + 20 WHERE id = $1', [myUserId]);
-            rewarded = true;
-        } catch (e) {
-            // Already rewarded for this post's comments
-        }
-    }
-
-    await client.query('COMMIT');
-
-    if (rewarded) {
-        await recalculateUserStats(myUserId);
-    }
-
-    const cleanDate = typeof date === 'string' ? date.substring(0, 10) : date;
-
-    // Notify Owner (if not self)
-    if (targetUserId !== myUserId) {
-      await createNotification(
-        targetUserId,
-        'COMMENT',
-        myUserId,
-        'ha comentado en tu publicación',
-        cleanDate,
-        targetUserId
-      );
-    }
-
-    // Notify other subscribed users in the same thread (excluding actor and owner).
-    const subscribersRes = await query(
-      `SELECT user_id
-       FROM summary_comment_subscribers
-       WHERE summary_id = $1
-       AND user_id <> $2
-       AND user_id <> $3`,
-      [summaryId, myUserId, targetUserId]
-    );
-
-    for (const row of subscribersRes.rows) {
-      await createNotification(
-        row.user_id,
-        'COMMENT',
-        myUserId,
-        'ha respondido en una publicación que sigues',
-        cleanDate,
-        targetUserId
-      );
-    }
-
-    res.json({ 
-      ...result.rows[0], 
-      user_name: userRes.rows[0].name 
-    });
+    const comment = await addComment(req.user.id, ownerId, date, content);
+    await notifyComment(req.user.id, ownerId, date, comment.summary_id);
+    res.json(comment);
   } catch (error) {
-    if (client) await client.query('ROLLBACK');
-    console.error('Error adding comment:', error);
-    res.status(500).json({ message: 'Error adding comment' });
-  } finally {
-    client.release();
+    sendError(res, error, 'Error al publicar el comentario');
   }
 });
 
 /**
- * GET /api/social/comments/:summaryId
+ * GET /api/social-feed/comments/:summaryId
  */
 router.get('/comments/:summaryId', optionalAuthenticate, async (req, res) => {
   try {
-    const result = await query(
-      `SELECT c.*, u.name as user_name, u.avatar_url, b.css_value as border_css
-       FROM summary_interactions c
-       JOIN daily_summaries ds ON c.summary_id = ds.id
-       JOIN users owner ON ds.user_id = owner.id
-       JOIN users u ON c.user_id = u.id
-       LEFT JOIN items b ON u.equipped_border_id = b.id
-       WHERE c.summary_id = $1
-         AND c.type = 'COMMENT'
-         AND owner.is_private = false
-       ORDER BY c.created_at ASC`,
-      [req.params.summaryId]
-    );
-    res.json(result.rows);
+    const summaryId = parseId(req.params.summaryId);
+    if (!summaryId) throw new RequestError(400, 'Publicación inválida');
+    res.json(await listComments(summaryId, req.user?.id ?? null));
   } catch (error) {
-    console.error('Error fetching comments:', error);
-    res.status(500).json({ message: 'Error fetching comments' });
+    sendError(res, error, 'Error al cargar los comentarios');
   }
 });
 
 /**
- * PUT /api/social/summary
- * Allows a user to set title/description for their own summary on a specific date.
+ * PUT /api/social-feed/summary
+ * Título y descripción del entreno propio de un día (hoy si no se dice): { date, title, description }.
  */
 router.put('/summary', authenticate, async (req, res) => {
-  const { date, title, description } = req.body;
-  const userId = req.user.id;
-
   try {
+    const { date: rawDate, title: rawTitle, description: rawDescription } = req.body || {};
+    const date = rawDate ? parseDay(rawDate) : getLocalDateString();
+    const title = parseText(rawTitle ?? '', { min: 0, max: 255 });
+    const description = parseText(rawDescription ?? '', { min: 0, max: 2000 });
+    if (!date) throw new RequestError(400, 'Fecha inválida');
+    if (title === null) throw new RequestError(400, 'El título no puede pasar de 255 caracteres');
+    if (description === null) throw new RequestError(400, 'La descripción no puede pasar de 2000 caracteres');
+
     const result = await query(
       `INSERT INTO daily_summaries (user_id, date, title, description)
        VALUES ($1, $2, $3, $4)
-       ON CONFLICT (user_id, date) 
+       ON CONFLICT (user_id, date)
        DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description
        RETURNING *`,
-      [userId, date || getLocalDateString(), title, description]
+      [req.user.id, date, title, description]
     );
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating daily summary:', error);
-    res.status(500).json({ message: 'Error updating daily summary' });
+    sendError(res, error, 'Error al guardar el resumen');
   }
 });
 

@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useShopStore } from '@/stores/shop';
 import { useNotificationStore } from '@/stores/notification';
 import { useI18nStore } from '@/stores/i18n';
+import { isRouletteTicket } from '@/utils/rouletteTicket';
 
 // Shared potion/consumable logic for the inventory and the battle quick-access
 // strip: list owned consumables, know which buff types are already running,
@@ -18,10 +19,10 @@ export function usePotions() {
 
   const isEs = computed(() => i18n.locale !== 'en');
 
-  // Owned consumables (one card per stack).
+  // Owned consumables (one card per stack). Los tickets de ruleta no dan ningún efecto en combate.
   const consumables = computed(() =>
     (shopStore.inventory || []).filter(
-      (it) => it.type === 'consumable' || it.type === 'custom'
+      (it) => (it.type === 'consumable' || it.type === 'custom') && !isRouletteTicket(it)
     )
   );
 
@@ -93,10 +94,10 @@ export function usePotions() {
       const res = await axios.post(`/api/shop/activate/${realId}`);
       notificationStore.notify(res.data.message, 'success');
       await shopStore.fetchInventory(true);
-      await authStore.fetchProfile();
+      await authStore.fetchProfile(true);
       return true;
     } catch (err) {
-      notificationStore.notify(err.response?.data?.message || 'Error al activar', 'error');
+      notificationStore.notify(err.response?.data?.message || i18n.t('inv_activate_failed'), 'error');
       return false;
     }
   };

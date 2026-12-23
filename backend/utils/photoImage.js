@@ -2,6 +2,23 @@
 // manda el peso: se baja calidad y, si hace falta, tamaño hasta caber.
 import sharp from 'sharp';
 
+// Una foto de móvil ronda los 50 MP. Un fichero pequeño puede declarar muchísimos más y dejar
+// al servidor sin memoria al abrirlo, así que lo que pase de ahí se rechaza.
+const INPUT = { limitInputPixels: 50_000_000 };
+
+/** Bytes de una imagen en base64 («data:image/png;base64,…»), o null si no lo es. */
+export const decodeDataUrl = (value) => (
+  typeof value === 'string' && /^data:image\/[\w.+-]+;base64,/.test(value)
+    ? Buffer.from(value.slice(value.indexOf(',') + 1), 'base64')
+    : null
+);
+
+/** Recorta una imagen a `width`×`height` y la devuelve como data URL en WebP. */
+export const toCoverDataUrl = async (image, width, height) => {
+  const output = await sharp(image, INPUT).rotate().resize(width, height, { fit: 'cover' }).webp({ quality: 70 }).toBuffer();
+  return `data:image/webp;base64,${output.toString('base64')}`;
+};
+
 export const MAX_PHOTO_BYTES = 90 * 1024;
 const STEPS = [[1080, 60], [1080, 48], [960, 42], [800, 38], [640, 35]];
 export const THUMB_SIZE = 400;
@@ -11,7 +28,7 @@ export const compressPhoto = async (input) => {
   for (const [side, quality] of STEPS) {
     // rotate() aplica la orientación EXIF; al recodificar se descartan los
     // metadatos, incluida la ubicación GPS de las fotos del móvil.
-    output = await sharp(input)
+    output = await sharp(input, INPUT)
       .rotate()
       .resize(side, side, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality, effort: 5, smartSubsample: true })

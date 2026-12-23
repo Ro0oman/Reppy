@@ -27,6 +27,21 @@ export const parseInteger = (value, { min = 0, max = MAX_INT } = {}) => {
 /** Id numérico de una ruta (`/reps/:id`), o null si no es válido. */
 export const parseId = (value) => parseInteger(value, { min: 1 });
 
+/** Texto recortado de entre `min` y `max` caracteres, o null si no lo es. */
+export const parseText = (value, { min = 1, max = 255 } = {}) => {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  return text.length >= min && text.length <= max ? text : null;
+};
+
+/** Día «YYYY-MM-DD» que existe en el calendario (vale una fecha ISO con hora), o null. */
+export const parseDay = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T|$)/.test(value)) return null;
+  const day = value.slice(0, 10);
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day) ? day : null;
+};
+
 /** Error que la ruta puede enseñar tal cual al usuario, con su código HTTP. */
 export class RequestError extends Error {
   constructor(status, message, extra = {}) {

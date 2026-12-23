@@ -66,3 +66,13 @@ export const economyLimiter = rateLimit({
   keyGenerator: (req) => req.user?.id || req.ip,
   message: { code: 'ERR_RATE_LIMIT', message: 'Demasiadas peticiones. Espera un momento.' },
 });
+
+// Subir una imagen (avatar, portada o foto de entreno) obliga al servidor a recodificarla.
+export const imageLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 min
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id || req.ip,
+  message: { code: 'ERR_RATE_LIMIT', message: 'Demasiadas imágenes seguidas. Espera un momento.' },
+});

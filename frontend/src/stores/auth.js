@@ -96,7 +96,9 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async fetchProfile(force = false) {
-      // 1. If already fetching, return the existing promise
+      // Con `force` hace falta el perfil de DESPUÉS del cambio que se acaba de hacer: una petición
+      // que ya estaba en marcha puede traer el de antes, así que se espera y se pide otra.
+      if (this.fetchPromise && force) await this.fetchPromise.catch(() => {});
       if (this.fetchPromise) return this.fetchPromise;
 
       const now = Date.now();

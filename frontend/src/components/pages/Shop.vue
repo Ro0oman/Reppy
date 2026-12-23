@@ -708,6 +708,7 @@ import ChestIcon from '@/components/ui/ChestIcon.vue';
 import ChestOpening from '@/components/shop/ChestOpening.vue';
 import { getCombatScore, isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
 import { rarityBadgeClass, rarityGlowClass, rarityLabel as rarityLabelUtil, rarityRank } from '@/utils/rarity';
+import { isRouletteTicket } from '@/utils/rouletteTicket';
 
 const emit = defineEmits(['start', 'viewProfile']);
 const authStore = useAuthStore();
@@ -805,7 +806,7 @@ const purchaseChest = async (chest) => {
     ? (authStore.user?.reppy_coins || 0) >= required
     : (authStore.user?.reppy_gems || 0) >= required;
   if (!hasFunds) {
-    notificationStore.notify(i18n.locale === 'es' ? 'No tienes suficiente dinero' : 'Not enough funds', 'error');
+    notificationStore.notify(i18n.t('shop_no_funds'), 'error');
     return;
   }
   buying.value = true;
@@ -815,11 +816,10 @@ const purchaseChest = async (chest) => {
       if (typeof res.remaining_coins === 'number') authStore.user.reppy_coins = res.remaining_coins;
       if (typeof res.remaining_gems === 'number') authStore.user.reppy_gems = res.remaining_gems;
     }
-    notificationStore.notify(`Chest Acquired: ${chest.name}`, 'success');
-    await authStore.fetchProfile();
+    notificationStore.notify(i18n.t('shop_bought', { name: chest.name }), 'success');
     await openPurchasedChest(chest.id);
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Exchange failed', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('shop_buy_failed'), 'error');
   } finally {
     buying.value = false;
   }
@@ -835,20 +835,15 @@ const openPurchasedChest = async (type) => {
     chestReward.value = res.data?.reward || res.data;
     reelItems.value = res.data?.reel_items || [];
     showChestModal.value = true;
-    await authStore.fetchProfile();
+    await authStore.fetchProfile(true);
   } catch (error) {
-    notificationStore.notify(
-      i18n.locale === 'es'
-        ? 'Cofre comprado. No se pudo abrir automáticamente, puedes abrirlo desde Inventario.'
-        : 'Chest purchased. Auto-open failed, you can open it from Inventory.',
-      'warning'
-    );
+    notificationStore.notify(i18n.t('shop_chest_unopened'), 'warning');
   }
 };
 
 const closeChestModal = async () => {
   showChestModal.value = false;
-  await authStore.fetchProfile();
+  await authStore.fetchProfile(true);
   await shopStore.fetchInventory(true);
 };
 
@@ -857,14 +852,14 @@ const claimReward = async (deal) => {
   buying.value = true;
   try {
     const res = await shopStore.claimDailyReward(deal.id);
-    notificationStore.notify(`${res.type === 'coins' ? 'RC' : 'Gems'} claimed: ${res.amount}`, 'success');
+    notificationStore.notify(i18n.t(res.type === 'coins' ? 'shop_gift_coins' : 'shop_gift_gems', { n: res.amount }), 'success');
     if (authStore.user) {
       if (res.reppy_coins !== undefined) authStore.user.reppy_coins = res.reppy_coins;
       if (res.reppy_gems !== undefined) authStore.user.reppy_gems = res.reppy_gems;
     }
     await authStore.fetchProfile(true);
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Claim failed', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('shop_gift_failed'), 'error');
   } finally {
     buying.value = false;
   }
@@ -883,8 +878,8 @@ const filteredItems = computed(() => {
   return result.sort((a, b) => a.price - b.price);
 });
 
-const rouletteTicketItem = computed(() => items.value.find(item => item.name === 'Ticket de Ruleta'));
-const bundleItems = computed(() => filteredItems.value.filter(item => item.type === 'bundle' && item.name !== 'Ticket de Ruleta'));
+const rouletteTicketItem = computed(() => items.value.find(isRouletteTicket));
+const bundleItems = computed(() => filteredItems.value.filter(item => item.type === 'bundle'));
 const consumableItems = computed(() => items.value.filter(item => item.type === 'consumable'));
 const hasLegendaryDaily = computed(() => shopStore.dailyItems.some(item => rarityRank(item.rarity) >= rarityRank('legendary')));
 
@@ -937,11 +932,11 @@ watch([selectedCategory, activeTab], () => {
   currentPage.value = 1;
 });
 
-const checkShop = async () => {
+const checkShop = async (force = false) => {
   try {
-    await shopStore.fetchCosmetics();
+    await shopStore.fetchCosmetics(force);
   } catch (error) {
-    if (error.response?.status !== 401) notificationStore.notify('Armory sync failed', 'error');
+    if (error.response?.status !== 401) notificationStore.notify(i18n.t('shop_load_failed'), 'error');
   }
 };
 
@@ -954,7 +949,7 @@ const canAfford = (item) => {
 
 const tryOpenItemDetails = (item) => {
   if (!canAfford(item)) {
-    notificationStore.notify(i18n.locale === 'es' ? 'No tienes suficiente dinero' : 'Not enough funds', 'error');
+    notificationStore.notify(i18n.t('shop_no_funds'), 'error');
     return;
   }
   openItemDetails(item);
@@ -1033,11 +1028,11 @@ const buyItem = async (item) => {
   const price = item.discounted_price || item.price || 0;
   const gems = item.discounted_gems || item.price_gems || 0;
   if (price <= 0 && gems <= 0) {
-    notificationStore.notify(i18n.locale === 'es' ? 'Este objeto no está a la venta' : 'This item is not for sale', 'error');
+    notificationStore.notify(i18n.t('shop_not_for_sale'), 'error');
     return;
   }
   if (!canAfford(item)) {
-    notificationStore.notify(i18n.locale === 'es' ? 'No tienes suficiente dinero' : 'Not enough funds', 'error');
+    notificationStore.notify(i18n.t('shop_no_funds'), 'error');
     return;
   }
   buying.value = true;
@@ -1047,18 +1042,18 @@ const buyItem = async (item) => {
     item.owned = true;
     authStore.user.reppy_coins = res.data.remaining_coins;
     authStore.user.reppy_gems = res.data.remaining_gems;
-    notificationStore.notify(`Unit Acquired: ${item.name}`, 'success');
-    await checkShop();
+    notificationStore.notify(i18n.t('shop_bought', { name: item.name }), 'success');
+    await checkShop(true); // el ticket sube de precio con cada compra
     await shopStore.fetchDailyShop(true);
     await shopStore.fetchInventory(true); // SYNC INVENTORY
     
     // Auto-open roulette if it's a ticket
-    if (item.name === 'Ticket de Ruleta') {
+    if (isRouletteTicket(item)) {
       rouletteStore.checkStatus(true);
       rouletteStore.openModal();
     }
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Exchange failed', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('shop_buy_failed'), 'error');
   } finally {
     buying.value = false;
   }
@@ -1068,10 +1063,10 @@ const equipItem = async (item) => {
   try {
     const realId = item.item_id || item.id;
     await axios.post(`/api/shop/equip/${realId}?type=${item.type}`);
-    await authStore.fetchProfile();
-    notificationStore.notify(i18n.locale === 'es' ? `${item.name} equipado` : `${item.name} equipped`, 'success');
+    await authStore.fetchProfile(true);
+    notificationStore.notify(i18n.t('shop_equipped', { name: item.name }), 'success');
   } catch (error) {
-    notificationStore.notify(i18n.locale === 'es' ? 'Error al equipar' : 'Equip failed', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('shop_equip_failed'), 'error');
   }
 };
 
@@ -1079,10 +1074,11 @@ const refreshDailyShop = async () => {
   if (buying.value) return;
   try {
     buying.value = true;
-    await shopStore.refreshDailyShop();
-    notificationStore.notify(i18n.locale === 'es' ? 'Mercado Actualizado' : 'Market Refreshed', 'success');
+    const { remaining_gems } = await shopStore.refreshDailyShop();
+    if (authStore.user) authStore.user.reppy_gems = remaining_gems;
+    notificationStore.notify(i18n.t('shop_refreshed'), 'success');
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Refresh failed', 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('shop_refresh_failed'), 'error');
   } finally {
     buying.value = false;
   }

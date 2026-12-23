@@ -78,7 +78,7 @@ export function useRepLogger() {
       }
 
       // Refresh global user state to sync header level/XP/coins.
-      await authStore.fetchProfile();
+      await authStore.fetchProfile(true);
       markPushPromptEligible();
       return res.data;
     } catch (error) {

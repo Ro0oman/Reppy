@@ -500,7 +500,7 @@ const recordBlogRead = async () => {
     const response = await axios.post('/api/blog-tracking/read', { slug });
     if (response.data.isFirstRead) {
       notificationStore.notify(i18n.t('blog_xp_gained'), 'success');
-      await authStore.fetchProfile();
+      await authStore.fetchProfile(true);
     }
   } catch (error) {}
 };

@@ -1,109 +1,99 @@
-import { query } from '../db.js';
+// Ofertas del día: cada usuario tiene su lote de 6 huecos (5 objetos rebajados y un regalo),
+// que dura 24 horas.
+import { query, withTransaction } from '../db.js';
+import { TICKET_NAME } from './rouletteTicket.js';
+
+const SLOTS = 6;
+const DISCOUNT = 0.8;
+
+// Probabilidad relativa de cada rareza (10 si no está en la lista).
+const RARITY_WEIGHTS = { common: 20, rare: 30, especial: 30, legendary: 15, calistenico: 5, cosmico: 2 };
+const weightOf = (item) => RARITY_WEIGHTS[item.rarity] || 10;
+
+const discounted = (price) => Math.floor((price || 0) * DISCOUNT);
+const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+/** Saca un objeto de `pool` al azar según su rareza, para que no se repita en el lote. */
+function drawItem(pool) {
+  let roll = Math.random() * pool.reduce((sum, item) => sum + weightOf(item), 0);
+  const index = pool.findIndex((item) => (roll -= weightOf(item)) < 0);
+  const [item] = pool.splice(index === -1 ? pool.length - 1 : index, 1);
+  return {
+    item_id: item.id,
+    discounted_price: discounted(item.price),
+    discounted_gems: discounted(item.price_gems),
+    is_seasonal_deal: item.is_seasonal === true,
+  };
+}
+
+const drawReward = () => (Math.random() < 0.2
+  ? { reward_type: 'gems', reward_amount: randomInt(5, 9) }
+  : { reward_type: 'coins', reward_amount: randomInt(50, 200) });
 
 /**
- * Probabilities for each rarity
+ * Cambia el lote de ofertas de un usuario. Dentro de la transacción de quien llama y con la
+ * fila del usuario bloqueada: sin ese candado, dos pestañas creaban dos lotes (y dos regalos).
  */
-const RARITY_WEIGHTS = {
-  'common': 0,
-  'rare': 0,
-  'especial': 600,     // 60%
-  'legendary': 300,    // 30%
-  'calistenico': 100   // 10%
-};
+export async function rotateDailyShop(client, userId) {
+  // El ticket de ruleta no entra: su precio sube con cada compra y no puede llevar descuento.
+  const { rows: pool } = await client.query(
+    `SELECT id, price, price_gems, rarity, is_seasonal FROM items
+     WHERE type != 'bundle' AND is_customizable = false AND is_exclusive IS NOT TRUE AND name <> $1`,
+    [TICKET_NAME]
+  );
+  const deals = [];
+  while (deals.length < SLOTS - 1 && pool.length > 0) deals.push(drawItem(pool));
+  deals.splice(randomInt(0, deals.length), 0, drawReward());
+
+  await client.query('DELETE FROM daily_shop_items WHERE user_id IS NOT DISTINCT FROM $1', [userId]);
+  await client.query(
+    `INSERT INTO daily_shop_items (user_id, item_id, discounted_price, discounted_gems, is_seasonal_deal, reward_type, reward_amount)
+     SELECT $1, deal.* FROM jsonb_to_recordset($2::jsonb) AS deal(
+       item_id int, discounted_price int, discounted_gems int, is_seasonal_deal boolean, reward_type text, reward_amount int)`,
+    [userId, JSON.stringify(deals)]
+  );
+}
+
+const readDeals = async (q, userId) => (await q(
+  `SELECT d.*, i.name, i.description, i.rarity, i.type, i.image_url, i.svg_key, i.stats,
+          i.price AS item_price, i.price_gems AS item_price_gems,
+          CASE WHEN d.item_id IS NOT NULL
+            THEN EXISTS(SELECT 1 FROM user_items WHERE user_id = $1 AND item_id = i.id)
+            ELSE d.is_claimed END AS owned,
+          d.rotated_at + INTERVAL '24 hours' AS expires_at,
+          d.rotated_at + INTERVAL '24 hours' < NOW() AS expired
+   FROM daily_shop_items d
+   LEFT JOIN items i ON d.item_id = i.id
+   WHERE d.user_id = $1
+   ORDER BY d.id`,
+  [userId]
+)).rows;
+
+const isCurrent = (deals) => deals.length > 0 && !deals[0].expired;
+
+/** Ofertas vigentes de un usuario. Prepara un lote nuevo si no tenía o si ha caducado. */
+export async function getDailyDeals(userId) {
+  const deals = await readDeals(query, userId);
+  if (isCurrent(deals)) return deals;
+
+  return withTransaction(async (client) => {
+    const q = client.query.bind(client);
+    await q('SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+    const latest = await readDeals(q, userId); // otra pestaña ha podido adelantarse
+    if (isCurrent(latest)) return latest;
+    await rotateDailyShop(client, userId);
+    return readDeals(q, userId);
+  });
+}
 
 /**
- * Rotates the daily shop items
- * Selects 6 items with specific rarity rules
+ * Lo que cuesta una oferta. Si se creó cuando el objeto aún no tenía precio (0/0), se rebaja
+ * el precio actual: así nunca sale gratis por error.
+ * @param {{discounted_price: ?number, discounted_gems: ?number}} deal
+ * @param {{price: ?number, price_gems: ?number}} item
  */
-export const rotateDailyShop = async (userId = null) => {
-  try {
-    console.log('Rotating Daily Shop...');
-    
-    // 1. Fetch eligible items (exclude bundles and customizable)
-    const itemsRes = await query('SELECT id, price, price_gems, rarity, is_seasonal FROM items WHERE type != \'bundle\' AND is_customizable = false AND is_exclusive IS NOT TRUE');
-    const allItems = itemsRes.rows;
-    
-    if (allItems.length === 0) {
-      console.error('No items found to rotate');
-      return;
-    }
-
-    const RARITY_WEIGHTS = {
-      'common': 20,
-      'rare': 30,
-      'especial': 30,
-      'legendary': 15,
-      'calistenico': 5,
-      'cosmico': 2
-    };
-
-    const selectedItems = [];
-    const availablePool = [...allItems];
-    
-    // Determine if we should have a free reward (Always 1 per rotation)
-    const hasFreeReward = true;
-    const rewardSlot = Math.floor(Math.random() * 6);
-
-    for (let i = 0; i < 6; i++) {
-      if (i === rewardSlot) {
-        // Generate a free reward
-        const isGems = Math.random() < 0.2; // 20% gems, 80% coins
-        selectedItems.push({
-          is_reward: true,
-          reward_type: isGems ? 'gems' : 'coins',
-          reward_amount: isGems ? Math.floor(Math.random() * 5) + 5 : Math.floor(Math.random() * 151) + 50
-        });
-        continue;
-      }
-
-      if (availablePool.length === 0) break;
-
-      const totalWeight = availablePool.reduce((sum, item) => sum + (RARITY_WEIGHTS[item.rarity] || 10), 0);
-      let random = Math.random() * totalWeight;
-      
-      let selectedIndex = -1;
-      for (let j = 0; j < availablePool.length; j++) {
-        const weight = RARITY_WEIGHTS[availablePool[j].rarity] || 10;
-        if (random < weight) {
-          selectedIndex = j;
-          break;
-        }
-        random -= weight;
-      }
-
-      if (selectedIndex === -1) selectedIndex = availablePool.length - 1;
-      
-      const item = availablePool.splice(selectedIndex, 1)[0];
-      selectedItems.push(item);
-    }
-
-    // 3. Clear and Insert into DB
-    if (userId) {
-      await query('DELETE FROM daily_shop_items WHERE user_id = $1', [userId]);
-    } else {
-      await query('DELETE FROM daily_shop_items WHERE user_id IS NULL');
-    }
-    
-    for (const item of selectedItems) {
-      if (item.is_reward) {
-        await query(`
-          INSERT INTO daily_shop_items (reward_type, reward_amount, user_id, rotated_at)
-          VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-        `, [item.reward_type, item.reward_amount, userId]);
-      } else {
-        const discPrice = Math.max(0, Math.floor((item.price || 0) * 0.8));
-        const discGems = Math.max(0, Math.floor((item.price_gems || 0) * 0.8));
-        
-        await query(`
-          INSERT INTO daily_shop_items (item_id, discounted_price, discounted_gems, is_seasonal_deal, user_id, rotated_at)
-          VALUES ($1, $2, $3, $4, $5, CURRENT_TIMESTAMP)
-        `, [item.id, discPrice, discGems, item.is_seasonal, userId]);
-      }
-    }
-    
-    console.log(`Daily Shop rotated successfully for ${userId || 'SYSTEM'}. ${selectedItems.length} items added.`);
-  } catch (err) {
-    console.error('Failed to rotate daily shop:', err);
-    throw err;
-  }
-};
+export function dealPrice(deal, item) {
+  const coins = deal.discounted_price || 0;
+  const gems = deal.discounted_gems || 0;
+  return coins || gems ? { coins, gems } : { coins: discounted(item.price), gems: discounted(item.price_gems) };
+}
