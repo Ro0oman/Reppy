@@ -63,8 +63,15 @@ export const updateChallengeScores = async (userId, { reps = 0, damage = 0 }) =>
   }
 };
 
+/** Un reto que nadie contesta caduca: mientras sigue pendiente no pueden retarse otra vez. */
+const PENDING_DAYS = 7;
+
 export const resolveExpiredChallenges = async () => {
   try {
+    await query(
+      `UPDATE async_challenges SET status = 'cancelled', resolved_at = NOW()
+       WHERE status = 'pending' AND created_at < NOW() - make_interval(days => $1)`, [PENDING_DAYS]);
+
     // Resolve time-expired challenges
     const expired = await query(`
       SELECT id, challenger_id, challenged_id, challenger_score, challenged_score, reward_coins, reward_gems

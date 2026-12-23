@@ -300,7 +300,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
         FROM pvp_fights f
         JOIN users u1 ON f.challenger_id = u1.id
         JOIN users u2 ON f.challenged_id = u2.id
-        WHERE f.status != 'pending' AND u1.is_private = false AND u2.is_private = false ${othersFilter}
+        WHERE f.status IN ('active', 'completed') AND u1.is_private = false AND u2.is_private = false ${othersFilter}
 
         UNION ALL
         SELECT 'challenge'::text, ac.challenger_id,
@@ -462,6 +462,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
                 'challenged_id', f.challenged_id,
                 'challenger_name', u1.name,
                 'challenged_name', u2.name,
+                'challenged_avatar', u2.avatar_url,
                 'status', f.status,
                 'winner_id', f.winner_id,
                 'damage1', f.damage1,
@@ -471,6 +472,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
                 'max_hp', f.max_hp,
                 'started_at', f.started_at,
                 'time_limit', f.time_limit,
+                'seconds_left', CASE WHEN f.status = 'active' THEN GREATEST(0, CEIL(f.time_limit - EXTRACT(EPOCH FROM clock_timestamp() - f.started_at)))::int END,
                 'battlefield', f.battlefield
             ) as pvp_data
         FROM pvp_fights f
@@ -479,7 +481,7 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
         JOIN users u2 ON f.challenged_id = u2.id
         LEFT JOIN items b ON u1.equipped_border_id = b.id
         LEFT JOIN items t ON u1.equipped_title_id = t.id
-        WHERE f.status != 'pending'
+        WHERE f.status IN ('active', 'completed')
           AND u1.is_private = false
           AND u2.is_private = false
       ),

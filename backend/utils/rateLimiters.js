@@ -27,6 +27,18 @@ export const signupLimiter = rateLimit({
   message: { code: 'ERR_RATE_LIMIT', message: 'Demasiados registros desde esta red. Inténtalo de nuevo en unos minutos.' },
 });
 
+// Cambio de contraseña con la sesión abierta: frena a quien, con un móvil ajeno en la mano,
+// pruebe contraseñas para quedarse con la cuenta. Va por usuario y solo cuentan los fallos.
+export const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 min
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id || req.ip,
+  message: { code: 'ERR_RATE_LIMIT', message: 'Demasiados intentos. Inténtalo de nuevo en unos minutos.' },
+});
+
 // Google OAuth (login + first-time signup). Legit users hit this on every login,
 // so only FAILED verifications count (skipSuccessfulRequests) — that's the abuse
 // signal (invalid-token floods) without locking out real logins behind a shared

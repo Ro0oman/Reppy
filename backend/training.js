@@ -206,7 +206,7 @@ async function normalizeCustomPlanPayload(body = {}) {
   const allSlugs = new Set();
   const units = new Map();
   for (const block of rawBlocks) {
-    const slug = sanitizeText(block.exerciseType ?? block.exercise_type, 50);
+    const slug = sanitizeText(block.exerciseType ?? block.exercise_type, 80);
     if (slug) allSlugs.add(slug);
   }
   if (allSlugs.size > 0) {
@@ -220,7 +220,7 @@ async function normalizeCustomPlanPayload(body = {}) {
 
   const blocks = rawBlocks
     .map((block, blockIdx) => {
-      const exerciseType = sanitizeText(block.exerciseType ?? block.exercise_type, 50);
+      const exerciseType = sanitizeText(block.exerciseType ?? block.exercise_type, 80);
       if (!exerciseType) return null;
       return {
         orderIndex: blockIdx,

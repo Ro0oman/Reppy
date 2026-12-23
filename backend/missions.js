@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
+import { parseId } from './utils/input.js';
 import { updateMissionProgress } from './utils/missions.js';
 
 const router = express.Router();
@@ -150,7 +151,8 @@ router.get('/', authenticate, async (req, res) => {
 // Claim a completed mission
 router.post('/claim/:missionId', authenticate, async (req, res) => {
   const userId = req.user.id;
-  const missionId = req.params.missionId;
+  const missionId = parseId(req.params.missionId);
+  if (!missionId) return res.status(404).json({ message: 'Mission not found or not started' });
 
   try {
     const result = await withTransaction(async (client) => {

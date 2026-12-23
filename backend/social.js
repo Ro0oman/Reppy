@@ -1,9 +1,11 @@
 import express from 'express';
-import { query } from './db.js';
+import { query, withTransaction } from './db.js';
 import { authenticate, optionalAuthenticate } from './middleware.js';
+import { parseText, RequestError, sendError } from './utils/input.js';
 import { updateMissionProgress } from './utils/missions.js';
 import { createNotification } from './utils/notifications.js';
 import { prestigeSql } from './utils/prestige.js';
+import { findReachableUser } from './utils/user.js';
 
 const router = express.Router();
 
@@ -84,26 +86,24 @@ router.get('/sidebar', authenticate, async (req, res) => {
 
 // Add a friend
 router.post('/add', authenticate, async (req, res) => {
-  const { friendId } = req.body;
   const userId = req.user.id;
-
-  if (userId === friendId) return res.status(400).json({ message: 'Cannot add yourself' });
-
   try {
-    // Check if already friends
-    const existing = await query(
-      'SELECT * FROM friendships WHERE (user_id_1 = $1 AND user_id_2 = $2) OR (user_id_1 = $2 AND user_id_2 = $1)',
-      [userId, friendId]
-    );
+    const friendId = parseText(req.body?.friendId);
+    if (friendId === userId) throw new RequestError(400, 'No puedes añadirte a ti');
+    if (!friendId || !await findReachableUser(userId, friendId)) throw new RequestError(404, 'No encontramos a esa persona');
 
-    if (existing.rows.length > 0) {
-      return res.status(400).json({ message: 'Already friends' });
-    }
-
-    await query(
-      'INSERT INTO friendships (user_id_1, user_id_2) VALUES ($1, $2)',
-      [userId, friendId]
-    );
+    await withTransaction(async (client) => {
+      // Las dos filas y siempre en el mismo orden: si os añadís a la vez queda una sola amistad.
+      await client.query('SELECT 1 FROM users WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE', [[userId, friendId]]);
+      const { rowCount } = await client.query(
+        `INSERT INTO friendships (user_id_1, user_id_2)
+         SELECT $1::varchar, $2::varchar WHERE NOT EXISTS (
+           SELECT 1 FROM friendships
+           WHERE (user_id_1 = $1 AND user_id_2 = $2) OR (user_id_1 = $2 AND user_id_2 = $1))`,
+        [userId, friendId]
+      );
+      if (rowCount === 0) throw new RequestError(400, 'Ya sois amigos');
+    });
 
     // Avisa a la otra persona (no crítico: createNotification ya captura sus errores).
     await createNotification(friendId, 'FRIEND_ADDED', userId, 'te ha añadido como amigo');
@@ -117,8 +117,7 @@ router.post('/add', authenticate, async (req, res) => {
 
     res.json({ message: 'Friend added' });
   } catch (error) {
-    console.error('Error adding friend:', error);
-    res.status(500).json({ message: 'Error adding friend' });
+    sendError(res, error, 'No se ha podido añadir');
   }
 });
 

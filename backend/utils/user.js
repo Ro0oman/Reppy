@@ -20,7 +20,24 @@ export const getUserWithGear = async (userId) => {
 };
 
 /**
- * Lo mismo, dentro de una transacción y con la fila del usuario bloqueada hasta el final:
+ * La persona `otherId`, si `viewerId` puede dirigirse a ella (añadirla, retarla): tiene el
+ * perfil público o ya son amigos. Si no existe o es privada devuelve null en los dos casos,
+ * para que la respuesta no revele cuál de las dos es.
+ */
+export const findReachableUser = async (viewerId, otherId) => {
+  if (typeof otherId !== 'string') return null;
+  const { rows: [user] } = await query(
+    `SELECT u.id, u.name FROM users u
+     WHERE u.id = $2
+       AND (u.is_private IS NOT TRUE OR EXISTS (
+         SELECT 1 FROM friendships f
+         WHERE (f.user_id_1 = $1 AND f.user_id_2 = u.id) OR (f.user_id_1 = u.id AND f.user_id_2 = $1)))`,
+    [viewerId, otherId]);
+  return user || null;
+};
+
+/**
+ * Lo mismo que `getUserWithGear`, en una transacción y con la fila del usuario bloqueada:
  * dos registros a la vez de la misma persona se hacen uno detrás de otro.
  *
  * NO KEY UPDATE y no UPDATE: así no frena los INSERT de otras tablas que apuntan a users.

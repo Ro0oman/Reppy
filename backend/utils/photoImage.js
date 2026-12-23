@@ -13,11 +13,9 @@ export const decodeDataUrl = (value) => (
     : null
 );
 
-/** Recorta una imagen a `width`×`height` y la devuelve como data URL en WebP. */
-export const toCoverDataUrl = async (image, width, height) => {
-  const output = await sharp(image, INPUT).rotate().resize(width, height, { fit: 'cover' }).webp({ quality: 70 }).toBuffer();
-  return `data:image/webp;base64,${output.toString('base64')}`;
-};
+/** Recorta una imagen a `width`×`height` y la devuelve en WebP. */
+export const toCover = (image, width, height) =>
+  sharp(image, INPUT).rotate().resize(width, height, { fit: 'cover' }).webp({ quality: 75 }).toBuffer();
 
 export const MAX_PHOTO_BYTES = 90 * 1024;
 const STEPS = [[1080, 60], [1080, 48], [960, 42], [800, 38], [640, 35]];

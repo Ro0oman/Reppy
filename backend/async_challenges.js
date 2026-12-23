@@ -1,23 +1,37 @@
 import express from 'express';
-import { query } from './db.js';
+import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
 import { createNotification } from './utils/notifications.js';
 import { resolveExpiredChallenges } from './utils/challenges.js';
+import { parseId, parseInteger, RequestError, sendError } from './utils/input.js';
+import { economyLimiter } from './utils/rateLimiters.js';
+import { findReachableUser } from './utils/user.js';
 
 const router = express.Router();
 
 const VALID_GOAL_TYPES = ['reps', 'damage'];
+const GOAL = { min: 10, max: 100_000 };
+// Cada reto ganado da monedas y gemas. Sin tope, dos cuentas de la misma persona podían
+// retarse a 10 repeticiones una y otra vez.
+const MAX_PER_PAIR_AND_DAY = 3;
+/** Retos sin contestar que puede tener enviados una persona a la vez. */
+const MAX_PENDING_SENT = 10;
 
 const calcReward = (goalType, goalValue) => {
   if (goalType === 'reps') return {
     coins: Math.min(2000, Math.max(50,  Math.round(goalValue * 2))),
     gems:  Math.min(10,   Math.max(1,   Math.floor(goalValue / 100))),
   };
-  if (goalType === 'damage') return {
+  return {
     coins: Math.min(2000, Math.max(50,  Math.round(goalValue * 0.04))),
     gems:  Math.min(10,   Math.max(1,   Math.floor(goalValue / 5000))),
   };
-  return { coins: 75, gems: 1 };
+};
+
+const challengeId = (req) => {
+  const id = parseId(req.params.id);
+  if (!id) throw new RequestError(404, 'Reto no encontrado');
+  return id;
 };
 
 // GET /api/challenges — list my challenges (all statuses)
@@ -42,122 +56,84 @@ router.get('/', authenticate, async (req, res) => {
     `, [userId]);
 
     res.json(result.rows);
-  } catch (err) {
-    console.error('[CHALLENGES] GET error:', err);
-    res.status(500).json({ message: 'Error fetching challenges' });
+  } catch (error) {
+    sendError(res, error, 'Error al cargar los retos');
   }
 });
 
 // POST /api/challenges — create a challenge
-router.post('/', authenticate, async (req, res) => {
+router.post('/', authenticate, economyLimiter, async (req, res) => {
   const challengerId = req.user.id;
-  const { challengedId, goalType = 'reps', goalValue = 100 } = req.body;
-
-  // IDs de usuario son VARCHAR: comparar como strings. Un `id === Number(id)`
-  // es siempre false y dejaba pasar los auto-retos (grifo de monedas + gemas).
-  if (!challengedId || String(challengerId) === String(challengedId)) {
-    return res.status(400).json({ message: 'Invalid opponent' });
-  }
-  if (!VALID_GOAL_TYPES.includes(goalType)) {
-    return res.status(400).json({ message: 'Invalid goal type' });
-  }
-  if (goalValue < 10 || goalValue > 100000) {
-    return res.status(400).json({ message: 'Invalid goal value' });
-  }
-
   try {
-    // Prevent duplicate active/pending challenges between same pair
-    const existing = await query(`
-      SELECT id FROM async_challenges
-      WHERE status IN ('pending', 'active')
-        AND ((challenger_id = $1 AND challenged_id = $2) OR (challenger_id = $2 AND challenged_id = $1))
-    `, [challengerId, challengedId]);
-    if (existing.rows.length > 0) {
-      return res.status(409).json({ message: 'Ya existe un reto activo con ese jugador' });
-    }
+    const { challengedId, goalType = 'reps', goalValue = 100 } = req.body || {};
+    if (challengedId === challengerId) throw new RequestError(400, 'No puedes retarte a ti mismo');
+    if (!VALID_GOAL_TYPES.includes(goalType)) throw new RequestError(400, 'Ese tipo de reto no existe');
+    const goal = parseInteger(goalValue, GOAL);
+    if (goal === null) throw new RequestError(400, `La meta tiene que ser un número entre ${GOAL.min} y ${GOAL.max}`);
+    const rival = await findReachableUser(challengerId, challengedId);
+    if (!rival) throw new RequestError(404, 'Ese atleta no existe');
 
-    const { coins, gems } = calcReward(goalType, goalValue);
-    const result = await query(`
-      INSERT INTO async_challenges (challenger_id, challenged_id, goal_type, goal_value, reward_coins, reward_gems)
-      VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING *
-    `, [challengerId, challengedId, goalType, goalValue, coins, gems]);
+    const challenge = await withTransaction(async (client) => {
+      // Las dos filas, siempre en el mismo orden: dos retos cruzados a la vez no se duplican.
+      await client.query('SELECT 1 FROM users WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE', [[challengerId, rival.id]]);
+      const { rows: [{ open, recent, sent }] } = await client.query(
+        `SELECT COUNT(*) FILTER (WHERE between_us AND status IN ('pending', 'active'))::int AS open,
+                COUNT(*) FILTER (WHERE between_us AND created_at > NOW() - INTERVAL '24 hours')::int AS recent,
+                COUNT(*) FILTER (WHERE challenger_id = $1 AND status = 'pending')::int AS sent
+         FROM (SELECT *, $2 IN (challenger_id, challenged_id) AS between_us
+               FROM async_challenges WHERE $1 IN (challenger_id, challenged_id)) mine`,
+        [challengerId, rival.id]);
+      if (open > 0) throw new RequestError(409, 'Ya existe un reto activo con ese jugador');
+      if (recent >= MAX_PER_PAIR_AND_DAY) {
+        throw new RequestError(429, `Ya os habéis retado ${MAX_PER_PAIR_AND_DAY} veces en 24 horas. Prueba con otro rival.`);
+      }
+      if (sent >= MAX_PENDING_SENT) throw new RequestError(429, 'Tienes demasiados retos sin contestar. Cancela alguno antes de enviar más.');
 
-    const challenge = result.rows[0];
+      const { coins, gems } = calcReward(goalType, goal);
+      const { rows: [row] } = await client.query(
+        `INSERT INTO async_challenges (challenger_id, challenged_id, goal_type, goal_value, reward_coins, reward_gems)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING *`,
+        [challengerId, rival.id, goalType, goal, coins, gems]);
+      return row;
+    });
 
-    await createNotification(
-      challengedId,
-      'CHALLENGE_RECEIVED',
-      challengerId,
-      'te ha enviado un reto de 24h ⚔️',
-      challenge.id
-    );
-
+    await createNotification(rival.id, 'CHALLENGE_RECEIVED', challengerId, 'te ha enviado un reto de 24h ⚔️', challenge.id);
     res.status(201).json(challenge);
-  } catch (err) {
-    console.error('[CHALLENGES] POST error:', err);
-    res.status(500).json({ message: 'Error creating challenge' });
+  } catch (error) {
+    sendError(res, error, 'Error al enviar el reto');
   }
 });
 
-// POST /api/challenges/:id/accept
+// POST /api/challenges/:id/accept — las 24 horas empiezan a contar aquí.
 router.post('/:id/accept', authenticate, async (req, res) => {
   const userId = req.user.id;
-  const { id } = req.params;
-
   try {
-    const challengeRes = await query(
-      `SELECT * FROM async_challenges WHERE id = $1 AND challenged_id = $2 AND status = 'pending'`,
-      [id, userId]
-    );
-    if (!challengeRes.rows.length) {
-      return res.status(404).json({ message: 'Reto no encontrado o ya procesado' });
-    }
+    const { rows: [challenge] } = await query(
+      `UPDATE async_challenges SET status = 'active', expires_at = NOW() + INTERVAL '24 hours'
+       WHERE id = $1 AND challenged_id = $2 AND status = 'pending'
+       RETURNING *`, [challengeId(req), userId]);
+    if (!challenge) throw new RequestError(404, 'Reto no encontrado o ya contestado');
 
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const result = await query(`
-      UPDATE async_challenges
-      SET status = 'active', expires_at = $1
-      WHERE id = $2
-      RETURNING *
-    `, [expiresAt, id]);
-
-    const c = challengeRes.rows[0];
-    await createNotification(
-      c.challenger_id,
-      'CHALLENGE_ACCEPTED',
-      userId,
-      'ha aceptado tu reto. ¡Comienza en 24h! ⚔️',
-      Number(id)
-    );
-
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error('[CHALLENGES] accept error:', err);
-    res.status(500).json({ message: 'Error accepting challenge' });
+    await createNotification(challenge.challenger_id, 'CHALLENGE_ACCEPTED', userId, 'ha aceptado tu reto ⚔️ ¡Tenéis 24 horas!', challenge.id);
+    res.json(challenge);
+  } catch (error) {
+    sendError(res, error, 'Error al aceptar el reto');
   }
 });
 
-// POST /api/challenges/:id/decline
+// POST /api/challenges/:id/decline — lo rechaza quien lo recibe o lo cancela quien lo envió.
 router.post('/:id/decline', authenticate, async (req, res) => {
-  const userId = req.user.id;
-  const { id } = req.params;
-
   try {
-    const result = await query(`
-      UPDATE async_challenges
-      SET status = 'declined', resolved_at = NOW()
-      WHERE id = $1 AND challenged_id = $2 AND status = 'pending'
-      RETURNING *
-    `, [id, userId]);
-
-    if (!result.rows.length) {
-      return res.status(404).json({ message: 'Reto no encontrado' });
-    }
-    res.json({ message: 'Reto rechazado' });
-  } catch (err) {
-    console.error('[CHALLENGES] decline error:', err);
-    res.status(500).json({ message: 'Error declining challenge' });
+    const { rows: [challenge] } = await query(
+      `UPDATE async_challenges
+       SET status = CASE WHEN challenged_id = $2 THEN 'declined' ELSE 'cancelled' END, resolved_at = NOW()
+       WHERE id = $1 AND status = 'pending' AND (challenged_id = $2 OR challenger_id = $2)
+       RETURNING status`, [challengeId(req), req.user.id]);
+    if (!challenge) throw new RequestError(404, 'Reto no encontrado o ya contestado');
+    res.json(challenge);
+  } catch (error) {
+    sendError(res, error, 'Error al rechazar el reto');
   }
 });
 

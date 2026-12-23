@@ -1065,3 +1065,88 @@ BEGIN
     END;
   END LOOP;
 END $$;
+
+-- Ejercicios propios: quién los creó y cuándo (NULL = del catálogo o anteriores a esto).
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS created_by VARCHAR(255) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE exercises ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE;
+ALTER TABLE exercises ALTER COLUMN created_at SET DEFAULT CURRENT_TIMESTAMP;
+CREATE INDEX IF NOT EXISTS idx_exercises_created_by ON exercises(created_by) WHERE created_by IS NOT NULL;
+
+-- Al crear un ejercicio el cliente elegía su multiplicador de monedas y de daño, sin tope:
+-- con ×999 cada repetición daba 999 monedas. Los que ya existen vuelven a los valores del
+-- formulario (monedas ×1, dificultad entre 0,75 y 1,5).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE id = '2026-12-ejercicios-propios-sin-multiplicador') THEN
+    UPDATE exercises
+    SET coin_multiplier = 1,
+        difficulty_multiplier = LEAST(1.5, GREATEST(0.75, COALESCE(difficulty_multiplier, 1))),
+        unit = CASE WHEN unit = 'seconds' THEN 'seconds' ELSE 'reps' END,
+        description_key = 'ex_custom_desc'
+    WHERE description_key = 'Custom exercise created by user';
+    INSERT INTO app_migrations (id) VALUES ('2026-12-ejercicios-propios-sin-multiplicador');
+  END IF;
+END $$;
+
+-- La arena de un duelo puede ser la dirección de una imagen, y en 50 caracteres no cabía.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = current_schema() AND table_name = 'pvp_fights' AND column_name = 'battlefield'
+               AND character_maximum_length < 500) THEN
+    ALTER TABLE pvp_fights ALTER COLUMN battlefield TYPE VARCHAR(500);
+  END IF;
+END $$;
+
+-- Avatares y portadas que sube la gente. Iban en base64 dentro de `users`: cada fila del feed
+-- o del ranking cargaba con unos 4 KB por persona, `GET /users/me` pesaba 33 KB, y no cabían
+-- en Pusher (1 KB por persona conectada) ni en un aviso push (4 KB). Ahora `avatar_url` y
+-- `banner_url` guardan una dirección corta, /api/images/<token>, que el navegador cachea.
+CREATE TABLE IF NOT EXISTS user_images (
+    token VARCHAR(40) PRIMARY KEY,
+    user_id VARCHAR(255) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL, -- 'avatar' | 'banner'
+    mime VARCHAR(30) NOT NULL DEFAULT 'image/webp',
+    image BYTEA NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, kind)
+);
+
+-- Pasa las que ya había. No se pierde nada: son los mismos bytes en otra tabla. La que no se
+-- pueda leer se queda como está. En una BD ya migrada no encuentra ninguna y no hace nada.
+-- Para volver atrás: UPDATE users u SET avatar_url = 'data:' || i.mime || ';base64,' ||
+--   replace(encode(i.image, 'base64'), E'\n', '') FROM user_images i
+--   WHERE i.user_id = u.id AND i.kind = 'avatar';   (y lo mismo con banner_url)
+DO $$
+DECLARE
+  item RECORD;
+  new_token TEXT;
+BEGIN
+  FOR item IN
+    SELECT id, 'avatar' AS kind, avatar_url AS url FROM users WHERE avatar_url LIKE 'data:image/%'
+    UNION ALL
+    SELECT id, 'banner', banner_url FROM users WHERE banner_url LIKE 'data:image/%'
+  LOOP
+    BEGIN
+      IF item.url !~ '^data:image/(webp|png|jpeg|jpg|gif|avif);base64,' THEN CONTINUE; END IF;
+      new_token := gen_random_uuid()::text;
+      INSERT INTO user_images (token, user_id, kind, mime, image)
+      VALUES (new_token, item.id, item.kind, split_part(substr(item.url, 6), ';', 1),
+              decode(split_part(item.url, ',', 2), 'base64'))
+      ON CONFLICT (user_id, kind) DO UPDATE
+        SET token = EXCLUDED.token, mime = EXCLUDED.mime, image = EXCLUDED.image, created_at = CURRENT_TIMESTAMP;
+      IF item.kind = 'avatar' THEN
+        UPDATE users SET avatar_url = '/api/images/' || new_token WHERE id = item.id;
+      ELSE
+        UPDATE users SET banner_url = '/api/images/' || new_token WHERE id = item.id;
+      END IF;
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'No se pudo pasar % de %: %', item.kind, item.id, SQLERRM;
+    END;
+  END LOOP;
+END $$;
+
+-- El email se compara sin mayúsculas al entrar y al registrarse.
+CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
+-- Los seguidores se buscan por la segunda columna; el UNIQUE solo sirve para la primera.
+CREATE INDEX IF NOT EXISTS idx_friendships_user_2 ON friendships(user_id_2);

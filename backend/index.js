@@ -46,6 +46,7 @@ import referralRoutes from './referral.js';
 import hevyRoutes from './hevy.js';
 import featuresRoutes from './features.js';
 import photosRoutes from './photos.js';
+import imagesRoutes from './images.js';
 import getPusher from './pusher.js';
 import { updatePresence } from './socketManager.js';
 import { authenticate } from './middleware.js';
@@ -55,6 +56,7 @@ import { runReferralReminders } from './utils/referralReminders.js';
 import { runRivalReminders } from './utils/rivalReminders.js';
 import { runWinbackReminders } from './utils/winbackReminders.js';
 import { autoFinishExpiredFights } from './utils/pvp_cleanup.js';
+import { resolveExpiredChallenges } from './utils/challenges.js';
 import { sweepExpiredPacts } from './utils/campaignQuests.js';
 
 const app = express();
@@ -102,6 +104,10 @@ if (process.env.VERCEL !== '1') {
   // paths) covers this instead. See issue #263.
   cron.schedule('*/2 * * * *', () => {
     autoFinishExpiredFights().catch(err => console.error('[CRON] Error finishing expired fights:', err));
+  });
+  // Los retos de 24 h también acaban a su hora, no cuando alguien abre la lista.
+  cron.schedule('*/5 * * * *', () => {
+    resolveExpiredChallenges().catch(err => console.error('[CRON] Error resolving expired challenges:', err));
   });
   // Sweep expired dark-path pacts (fail + penalty) every 5 minutes.
   cron.schedule('*/5 * * * *', () => {
@@ -179,6 +185,7 @@ apiRouter.use('/notifications', notificationRoutes);
 apiRouter.use('/leaderboard', leaderboardRoutes);
 apiRouter.use('/users', usersRoutes);
 apiRouter.use('/photos', photosRoutes);
+apiRouter.use('/images', imagesRoutes);
 apiRouter.use('/shop', shopRoutes);
 apiRouter.use('/boss', bossRoutes);
 apiRouter.use('/profile', profileRoutes);

@@ -1,4 +1,46 @@
+import { query } from '../db.js';
 import { augmentUserWithLevels } from './stats.js';
+
+// Daño por repetición de cada ejercicio de duelo y repeticiones máximas por serie con el
+// AntiCheat puesto.
+const EXERCISES = {
+  pullups: { damage: 18, maxPerSet: 15 },
+  pushups: { damage: 8, maxPerSet: 40 },
+  dips: { damage: 14, maxPerSet: 25 },
+  legs: { damage: 10, maxPerSet: 50 },
+  muscleups: { damage: 35, maxPerSet: 10 },
+  weighted_pullups: { damage: 25, maxPerSet: 12 },
+};
+/** Ejercicios que admite un duelo (los elige PvpConfigModal.vue). */
+export const PVP_EXERCISES = Object.keys(EXERCISES);
+
+/** Segundos entre dos series de la misma persona. */
+const SET_COOLDOWN_SECONDS = 3;
+
+/**
+ * Un duelo tal como puede verlo `viewerId`, o null. Quienes pelean lo ven siempre; los demás,
+ * solo cuando ya ha empezado y si ninguno de los dos tiene el perfil privado.
+ *
+ * Sin `seed` (con ella se sabe qué series serán críticas) ni `state`. `seconds_left` lo calcula
+ * la base de datos: el reloj del móvil puede ir adelantado.
+ */
+export async function getVisibleFight(fightId, viewerId) {
+  const { rows: [fight] } = await query(
+    `SELECT f.id, f.challenger_id, f.challenged_id, f.status, f.hp1, f.hp2, f.max_hp, f.time_limit, f.battlefield,
+            f.allowed_exercises, f.anticheat_enabled, f.winner_id, f.damage1, f.damage2,
+            f.created_at, f.started_at, f.ended_at,
+            CASE WHEN f.status = 'active' THEN GREATEST(0, CEIL(f.time_limit - EXTRACT(EPOCH FROM clock_timestamp() - f.started_at)))::int END AS seconds_left,
+            u1.name AS challenger_name, u1.avatar_url AS challenger_avatar,
+            u2.name AS challenged_name, u2.avatar_url AS challenged_avatar
+     FROM pvp_fights f
+     JOIN users u1 ON f.challenger_id = u1.id
+     JOIN users u2 ON f.challenged_id = u2.id
+     WHERE f.id = $1
+       AND ($2 IN (f.challenger_id, f.challenged_id)
+            OR (f.status IN ('active', 'completed') AND u1.is_private IS NOT TRUE AND u2.is_private IS NOT TRUE))`,
+    [fightId, viewerId]);
+  return fight || null;
+}
 
 /**
  * Deterministic PRNG based on a seed (string or number)
@@ -26,47 +68,29 @@ function seededRandom(seed) {
  */
 export function calculatePvpDamage(user, exercise, reps, fight) {
   // 1. Basic Validation
-  const allowed = typeof fight.allowed_exercises === 'string' 
-    ? JSON.parse(fight.allowed_exercises) 
-    : fight.allowed_exercises || [];
-  
-  if (!allowed.includes(exercise)) {
-    return { error: `Ejercicio ${exercise} no permitido en este combate` };
-  }
+  const allowed = Array.isArray(fight.allowed_exercises) ? fight.allowed_exercises : [];
+  if (!allowed.includes(exercise)) return { error: 'Ese ejercicio no está permitido en este combate' };
+  const { damage: baseDmg, maxPerSet } = EXERCISES[exercise] || { damage: 10, maxPerSet: 50 };
 
   const flags = [];
   if (fight.anticheat_enabled) {
-    const limits = { pullups: 15, pushups: 40, dips: 25, muscleups: 10, weighted_pullups: 12 };
-    const limit = limits[exercise] || 50;
-    
-    if (reps > limit) {
-      return { error: `AntiCheat: Límite de ${exercise} superado (${limit} máx por set)` };
-    }
-    
+    if (reps > maxPerSet) return { error: `AntiCheat: máximo ${maxPerSet} repeticiones por serie en este ejercicio` };
     // Heuristic: Abnormal volume in a single set
-    if (reps > limit * 0.8) flags.push('high_volume_burst');
+    if (reps > maxPerSet * 0.8) flags.push('high_volume_burst');
   }
-
-  if (reps <= 0) return { damage: 0, isCrit: false, flags };
 
   // 2. Deterministic "Luck" Check
   const isChallenger = fight.challenger_id === user.id;
   const setIndex = isChallenger ? (fight.set_count1 || 0) : (fight.set_count2 || 0);
-  
+
   // Unique roll seed: fightSeed + userId + currentSetNumber
-  const rollSeed = `${fight.seed}_${user.id}_${setIndex}`;
-  const random = seededRandom(rollSeed);
-  const luckRoll = random();
+  const luckRoll = seededRandom(`${fight.seed}_${user.id}_${setIndex}`)();
 
   // 3. Damage Calculation Logic
   const augmentedUser = augmentUserWithLevels(user);
-  
-  const bases = { pullups: 18, pushups: 8, dips: 14, muscleups: 35, weighted_pullups: 25 };
-  const baseDmg = bases[exercise] || 10;
-
   const strBonus = (augmentedUser.str_lvl || 1) * 2;
   const agiBonus = (augmentedUser.agi_lvl || 1) * 0.5;
-  
+
   // Crit chance based on Dex: 1.5% per level, capped at 30%
   const critChance = (augmentedUser.dex_lvl || 1) * 1.5;
   const isCrit = (luckRoll * 100) < Math.min(30, critChance);
@@ -77,26 +101,11 @@ export function calculatePvpDamage(user, exercise, reps, fight) {
   return { damage, isCrit, flags };
 }
 
-/**
- * Verifies if a user can log a set (cooldown)
- * @param {number} userId 
- * @param {number} fightId 
- * @param {Object} client - DB Client
- */
-export async function checkPvpCooldown(userId, fightId, client) {
-  const lastSetRes = await client.query(
-    `SELECT created_at FROM pvp_events 
-     WHERE fight_id = $1 AND user_id = $2 AND type = 'set' 
-     ORDER BY created_at DESC LIMIT 1`,
-    [fightId, userId]
-  );
-
-  if (lastSetRes.rows.length > 0) {
-    const elapsed = Date.now() - new Date(lastSetRes.rows[0].created_at).getTime();
-    const cooldown = 3000; // 3 seconds minimum between sets to prevent macro spam
-    if (elapsed < cooldown) {
-      return { error: `Sistema de recuperación activo: espera ${Math.ceil((cooldown - elapsed) / 1000)}s` };
-    }
-  }
-  return { success: true };
+/** Segundos que le quedan a `userId` para poder apuntar otra serie (0 = ya puede). */
+export async function pvpCooldownLeft(client, fightId, userId) {
+  const { rows: [{ since }] } = await client.query(
+    `SELECT EXTRACT(EPOCH FROM clock_timestamp() - MAX(created_at))::float AS since
+     FROM pvp_events WHERE fight_id = $1 AND user_id = $2 AND type = 'set'`,
+    [fightId, userId]);
+  return since === null ? 0 : Math.max(0, Math.ceil(SET_COOLDOWN_SECONDS - since));
 }

@@ -1,6 +1,7 @@
 import express from 'express';
-import { query } from './db.js';
+import { query, withTransaction } from './db.js';
 import { authenticate, isAdmin } from './middleware.js';
+import { MAX_INT, parseInteger, RequestError, sendError } from './utils/input.js';
 import { runReferralReminders } from './utils/referralReminders.js';
 
 const router = express.Router();
@@ -17,7 +18,7 @@ router.post('/cosmetics', authenticate, isAdmin, async (req, res) => {
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    res.status(500).json({ message: 'Error creating cosmetic' });
+    sendError(res, error, 'Error creating cosmetic');
   }
 });
 
@@ -30,9 +31,10 @@ router.put('/cosmetics/:id', authenticate, isAdmin, async (req, res) => {
       'UPDATE items SET name=$1, description=$2, type=$3, price=$4, css_value=$5, is_seasonal=$6, rarity=$7 WHERE id=$8 RETURNING *',
       [name, description, type, price, css_value, is_seasonal || false, rarity || 'common', id]
     );
+    if (result.rowCount === 0) throw new RequestError(404, 'Cosmetic not found');
     res.json(result.rows[0]);
   } catch (error) {
-    res.status(500).json({ message: 'Error updating cosmetic' });
+    sendError(res, error, 'Error updating cosmetic');
   }
 });
 
@@ -43,7 +45,7 @@ router.delete('/cosmetics/:id', authenticate, isAdmin, async (req, res) => {
     await query('DELETE FROM items WHERE id = $1', [id]);
     res.json({ message: 'Cosmetic deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Error deleting cosmetic' });
+    sendError(res, error, 'Error deleting cosmetic');
   }
 });
 
@@ -55,7 +57,7 @@ router.get('/bosses', authenticate, isAdmin, async (req, res) => {
     const result = await query('SELECT * FROM boss_fights ORDER BY start_date DESC');
     res.json(result.rows);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching bosses' });
+    sendError(res, error, 'Error fetching bosses');
   }
 });
 
@@ -70,8 +72,7 @@ router.post('/bosses', authenticate, isAdmin, async (req, res) => {
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {
-    console.error('Error creating boss:', error);
-    res.status(500).json({ message: 'Error creating boss' });
+    sendError(res, error, 'Error creating boss');
   }
 });
 
@@ -116,8 +117,7 @@ router.put('/bosses/:id', authenticate, isAdmin, async (req, res) => {
     );
     res.json(result.rows[0]);
   } catch (error) {
-    console.error('Error updating boss:', error);
-    res.status(500).json({ message: 'Error updating boss', detail: error.message });
+    sendError(res, error, 'Error updating boss');
   }
 });
 
@@ -128,7 +128,7 @@ router.delete('/bosses/:id', authenticate, isAdmin, async (req, res) => {
     await query('DELETE FROM boss_fights WHERE id = $1', [id]);
     res.json({ message: 'Boss event deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Error deleting boss' });
+    sendError(res, error, 'Error deleting boss');
   }
 });
 
@@ -149,8 +149,8 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
       // Funnel: signup → first rep → mission claimed → D1 return
       query(`
         SELECT
-          COUNT(*)::int AS total_signups,
-          COUNT(DISTINCT r.user_id)::int AS users_with_reps,
+          (SELECT COUNT(*)::int FROM users) AS total_signups,
+          (SELECT COUNT(DISTINCT user_id)::int FROM reps) AS users_with_reps,
           (SELECT COUNT(DISTINCT user_id)::int FROM user_missions WHERE is_claimed = true) AS users_mission_claimed,
           (SELECT COUNT(DISTINCT u2.id)::int
            FROM users u2
@@ -161,8 +161,6 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
                  AND r2.date = DATE(u2.created_at AT TIME ZONE 'UTC') + 1
              )
           ) AS d1_returned
-        FROM users u
-        LEFT JOIN reps r ON r.user_id = u.id
       `),
 
       // D1 / D7 retention rates
@@ -183,7 +181,7 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
            WHERE u.created_at <= NOW() - INTERVAL '8 days'
              AND EXISTS (
                SELECT 1 FROM reps r WHERE r.user_id = u.id
-                 AND r.date BETWEEN DATE(u.created_at AT TIME ZONE 'UTC')
+                 AND r.date BETWEEN DATE(u.created_at AT TIME ZONE 'UTC') + 1
                                AND DATE(u.created_at AT TIME ZONE 'UTC') + 7
              )
           ) AS d7_retained
@@ -266,8 +264,7 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
       },
     });
   } catch (err) {
-    console.error('[ANALYTICS]', err);
-    res.status(500).json({ message: 'Error fetching analytics' });
+    sendError(res, err, 'Error fetching analytics');
   }
 });
 
@@ -290,8 +287,7 @@ router.post('/revoke-sessions', authenticate, isAdmin, async (req, res) => {
       token_version: result.rows[0].token_version,
     });
   } catch (error) {
-    console.error('Error revoking sessions:', error);
-    res.status(500).json({ message: 'Error revoking sessions' });
+    sendError(res, error, 'Error revoking sessions');
   }
 });
 
@@ -334,10 +330,14 @@ router.post('/give-item', authenticate, isAdmin, async (req, res) => {
 
     if (itemRes.rows.length === 0) return res.status(404).json({ message: `Item "${item_name}" not found even after seeding` });
     const item = itemRes.rows[0];
-    await query(`INSERT INTO user_items (user_id, item_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [user_id, item.id]);
+    const given = await query(
+      `INSERT INTO user_items (user_id, item_id) SELECT id, $2 FROM users WHERE id = $1
+       ON CONFLICT (user_id, item_id) DO UPDATE SET is_new = user_items.is_new RETURNING item_id`,
+      [user_id, item.id]);
+    if (given.rowCount === 0) throw new RequestError(404, 'User not found');
     res.json({ ok: true, item });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err, 'Error giving the item');
   }
 });
 
@@ -362,23 +362,30 @@ router.post('/update-cosmic-stats', authenticate, isAdmin, async (req, res) => {
 
 // Give gems/coins to a user by ID
 router.post('/give-currency', authenticate, isAdmin, async (req, res) => {
-  const { user_id, gems, coins } = req.body;
-  if (!user_id) return res.status(400).json({ message: 'user_id required' });
   try {
-    const gemAmount  = parseInt(gems  || 0, 10);
-    const coinAmount = parseInt(coins || 0, 10);
-    const result = await query(
-      `UPDATE users
-         SET reppy_gems  = reppy_gems  + $1,
-             reppy_coins = reppy_coins + $2
-       WHERE id = $3
-       RETURNING id, reppy_gems, reppy_coins`,
-      [gemAmount, coinAmount, user_id]
-    );
-    if (result.rows.length === 0) return res.status(404).json({ message: 'User not found' });
-    res.json({ ok: true, ...result.rows[0] });
+    const { user_id: userId } = req.body;
+    if (!userId) throw new RequestError(400, 'user_id required');
+    // En negativo, para quitar.
+    const [gems, coins] = [req.body.gems, req.body.coins].map(n => parseInteger(n || 0, { min: -MAX_INT }));
+    if (gems === null || coins === null) throw new RequestError(400, 'gems and coins must be whole numbers');
+
+    const balance = await withTransaction(async (client) => {
+      const { rows: [user] } = await client.query(
+        `UPDATE users SET reppy_gems = GREATEST(0, reppy_gems + $1), reppy_coins = GREATEST(0, reppy_coins + $2)
+         WHERE id = $3 RETURNING id, reppy_gems, reppy_coins`,
+        [gems, coins, userId]
+      );
+      if (!user) throw new RequestError(404, 'User not found');
+      if (gems !== 0) {
+        await client.query(
+          "INSERT INTO gem_transactions (user_id, amount, source, description) VALUES ($1, $2, 'admin', 'Ajuste desde administración')",
+          [userId, gems]);
+      }
+      return user;
+    });
+    res.json({ ok: true, ...balance });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err, 'Error updating the balance');
   }
 });
 
@@ -387,7 +394,7 @@ router.post('/send-referral-reminder', authenticate, isAdmin, async (req, res) =
     const count = await runReferralReminders();
     res.json({ message: `Referral reminder enviado a ${count} usuarios.` });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err, 'Error sending the reminders');
   }
 });
 

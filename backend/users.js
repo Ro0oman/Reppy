@@ -3,10 +3,10 @@ import { query } from './db.js';
 import { authenticate } from './middleware.js';
 import { autoGrantPendingChests } from './utils/bossRewards.js';
 import { parseInteger, parseNumber, parseText, RequestError, sendError } from './utils/input.js';
-import { decodeDataUrl, toCoverDataUrl } from './utils/photoImage.js';
 import { prestigeSql } from './utils/prestige.js';
 import { imageLimiter } from './utils/rateLimiters.js';
 import { augmentUserWithLevels } from './utils/stats.js';
+import { replaceUserImage, saveUserImage } from './utils/userImages.js';
 
 const router = express.Router();
 
@@ -84,25 +84,14 @@ router.get('/me', authenticate, async (req, res) => {
   }
 });
 
-/** Recorta la imagen que manda el cliente en base64. Lanza un 400 si no es una imagen. */
-async function parseImage(raw, width, height) {
-  const image = decodeDataUrl(raw);
-  if (!image) throw new RequestError(400, 'Formato de imagen no válido');
-  try {
-    return await toCoverDataUrl(image, width, height);
-  } catch (error) {
-    console.error('Image processing failed:', error.message);
-    throw new RequestError(400, 'No se pudo procesar la imagen');
-  }
-}
-
 // Portada del perfil. `banner: null` la quita.
 router.post('/banner', authenticate, imageLimiter, async (req, res) => {
   try {
     const banner = req.body?.banner;
-    const value = banner === null ? null : await parseImage(banner, 1200, 360);
-    await query('UPDATE users SET banner_url = $1 WHERE id = $2', [value, req.user.id]);
-    res.json({ banner_url: value });
+    const user = banner === null
+      ? await replaceUserImage(req.user.id, 'banner', null)
+      : await saveUserImage(req.user.id, 'banner', banner);
+    res.json({ banner_url: user.banner_url });
   } catch (error) {
     sendError(res, error, 'Error al guardar la portada');
   }
@@ -189,11 +178,10 @@ const updateAvatar = async (req, res) => {
     const { avatar_url: avatar, is_custom: isCustom } = req.body || {};
     if (!isCustom && !PRESET_AVATARS.includes(avatar)) throw new RequestError(400, 'Ese avatar no existe');
 
-    const result = await query(
-      'UPDATE users SET avatar_url = $1 WHERE id = $2 RETURNING *',
-      [isCustom ? await parseImage(avatar, 128, 128) : avatar, req.user.id]
-    );
-    res.json({ user: toSafeUser(result.rows[0]) });
+    const user = isCustom
+      ? await saveUserImage(req.user.id, 'avatar', avatar)
+      : await replaceUserImage(req.user.id, 'avatar', avatar);
+    res.json({ user: toSafeUser(user) });
   } catch (error) {
     sendError(res, error, 'Error al guardar el avatar');
   }
