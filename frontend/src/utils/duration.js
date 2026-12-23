@@ -26,3 +26,12 @@ export const formatDuration = (total) => {
   ].filter(([value]) => value > 0);
   return parts.length ? parts.map(([value, unit]) => `${value} ${unit}`).join(' ') : '0 s';
 };
+
+// Reloj: 65 -> «1:05», 3725 -> «1:02:05»
+export const formatClock = (total) => {
+  const s = Math.max(0, Math.floor(Number(total) || 0));
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+};

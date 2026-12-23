@@ -123,6 +123,7 @@ import FavoritesModal from '@/components/modals/FavoritesModal.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
 import { useExerciseUnits } from '@/composables/useExerciseUnits';
+import { exerciseName, exerciseText } from '@/utils/exerciseName';
 
 const i18n = useI18nStore();
 const authStore = useAuthStore();
@@ -249,10 +250,10 @@ const exercises = computed(() => {
       ...customFavorites.value.map(f => ({
         id: f.slug,
         icon: f.slug === 'muscleups' ? Zap : f.slug === 'weighted_pullups' ? Trophy : f.slug === 'pushups' ? Flame : f.slug === 'legs' ? '🦵' : Dumbbell,
-        fallbackEs: f.title_key.startsWith('ex_') ? i18n.t(f.title_key) : f.title_key,
-        fallbackEn: f.title_key.startsWith('ex_') ? i18n.t(f.title_key) : f.title_key,
-        hintEs: f.description_key,
-        hintEn: f.description_key,
+        fallbackEs: exerciseName(i18n.t, f.title_key, f.slug),
+        fallbackEn: exerciseName(i18n.t, f.title_key, f.slug),
+        hintEs: exerciseText(i18n.t, f.description_key),
+        hintEn: exerciseText(i18n.t, f.description_key),
       }))
     ];
   } else {

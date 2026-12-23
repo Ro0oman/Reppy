@@ -46,7 +46,7 @@ export function buildActiveBoosts(user, now, i18n) {
   for (const stat of STAT_KEYS) {
     const b = buffs[stat];
     if (b && b.expiry && new Date(b.expiry) > now) {
-      const statName = i18n.t(`stat_${stat}`);
+      const statName = i18n.t(`stat_name_${stat}`);
       boosts.push({
         type: stat,
         label: i18n.t('inv_stat_boost', { stat: statName }),

@@ -7,7 +7,8 @@ import { HAS_DB, startApi } from './helpers/api.mjs';
 const opts = { skip: !HAS_DB, timeout: 30000 };
 let api;
 
-before(async () => { if (HAS_DB) api = await startApi({ '/feed': 'social_feed.js' }); });
+// Las medallas se guardan un minuto: su test usa otra copia del módulo para no leer las de los demás.
+before(async () => { if (HAS_DB) api = await startApi({ '/feed': 'social_feed.js', '/feed-ranks': 'social_feed.js?ranks' }); });
 after(async () => { if (HAS_DB) await api.close(); });
 
 const today = async () => (await api.query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS day`)).rows[0].day;
@@ -112,6 +113,33 @@ test('una petición mal formada da 400, no 500', opts, async () => {
     'fecha del título': api.call('PUT', '/feed/summary', { as: author, body: { date: 'hoy', title: 'x' } }),
   };
   for (const [name, call] of Object.entries(calls)) assert.equal((await call).status, 400, name);
+});
+
+test('un aviso puede abrir un entreno antiguo, y uno privado solo lo abre su dueño', opts, async () => {
+  const id = await athlete('veterana', { date: '2024-03-05' });
+  for (const day of ['2024-03-06', '2024-03-07']) {
+    await api.query(`INSERT INTO reps (user_id, date, count, exercise_type) VALUES ($1, $2, 5, 'pullups')`, [id, day]);
+  }
+  const open = async (as) => (await api.call('GET', `/feed/feed?user=${id}&date=2024-03-05`, { as })).json.map(p => p.date.slice(0, 10));
+  assert.deepEqual(await open(), ['2024-03-05']);
+  assert.equal((await api.call('GET', `/feed/feed?user=${id}&date=ayer`)).json.length, 3, 'una fecha rota no filtra');
+
+  await api.query('UPDATE users SET is_private = TRUE WHERE id = $1', [id]);
+  assert.deepEqual(await open(), []);
+  assert.deepEqual(await open(id), ['2024-03-05']);
+});
+
+test('las medallas del feed son los tres mejores puestos de cada persona', opts, async () => {
+  const id = await api.user('medallista');
+  for (const [slug, count] of [['prueba_a', 10], ['prueba_b', 20], ['prueba_c', 30], ['prueba_d', 40]]) {
+    await api.query('INSERT INTO reps (user_id, date, count, exercise_type) VALUES ($1, CURRENT_DATE, $2, $3)', [id, count, slug]);
+  }
+  await athlete('sin_medallas', { count: 1 });
+  const rival = await api.user('rival_medallista');
+  await api.query(`INSERT INTO reps (user_id, date, count, exercise_type) VALUES ($1, CURRENT_DATE, 99, 'prueba_a')`, [rival]);
+
+  const { json } = await api.call('GET', `/feed-ranks/feed?user=${id}`);
+  assert.deepEqual(json[0].exercise_ranks, ['prueba_b', 'prueba_c', 'prueba_d'].map(slug => ({ exercise_type: slug, rank: 1 })));
 });
 
 test('el rival de la semana es quien va justo por delante, aunque haya empates', opts, async () => {

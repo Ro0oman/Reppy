@@ -1,9 +1,29 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
+import { detachPush } from '@/utils/pushService'
+
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+
+/** Marca de que la sesión se cortó sola, para que Login.vue lo explique. */
+export const SESSION_EXPIRED_KEY = 'reppy_session_expired';
+
+const storedUser = () => {
+  try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
+};
+
+/** Código de quien invitó, si se llegó por su enlace hace menos de un mes. */
+const pendingReferral = () => {
+  try {
+    const { code, expiry } = JSON.parse(localStorage.getItem('referral_pending'));
+    if (expiry > Date.now()) return { referral_code: code };
+  } catch { /* no hay ninguno */ }
+  localStorage.removeItem('referral_pending');
+  return {};
+};
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    user: (!import.meta.env.SSR && JSON.parse(localStorage.getItem('user'))) || null,
+    user: (!import.meta.env.SSR && storedUser()) || null,
     token: (!import.meta.env.SSR && localStorage.getItem('token')) || null,
     interceptorRegistered: false,
     lastFetch: 0,
@@ -12,74 +32,77 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isAuthenticated: (state) => !!state.token,
   },
-  actions: { 
+  actions: {
+    /** Pide la sesión al servidor. Si falla lanza un Error cuyo mensaje es una clave de i18n (`ERR_…`). */
+    async enter(path, data) {
+      try {
+        const { data: session } = await axios.post(`/api/auth/${path}`, data);
+        this.startSession(session);
+        return this.user;
+      } catch (error) {
+        console.error(`${path} failed:`, error);
+        throw new Error(error.response?.data?.code || (error.response ? 'ERR_SERVER' : 'ERR_NETWORK'));
+      }
+    },
+    login(data) {
+      return this.enter('login', data);
+    },
     async signup(data) {
-      try {
-        const payload = { ...data };
-        try {
-          const stored = JSON.parse(localStorage.getItem('referral_pending'));
-          if (stored && stored.expiry > Date.now()) {
-            payload.referral_code = stored.code;
-          } else {
-            localStorage.removeItem('referral_pending');
-          }
-        } catch (_) {}
-        const response = await axios.post('/api/auth/signup', payload);
-        localStorage.removeItem('referral_pending');
-        this.token = response.data.token;
-        this.user = response.data.user;
-        localStorage.setItem('token', this.token);
-        localStorage.setItem('user', JSON.stringify(this.user));
-        localStorage.setItem('reppy_last_visit', Date.now().toString());
-        axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`;
-        return this.user;
-      } catch (error) {
-        const errorCode = error.response?.data?.code || 'ERR_SERVER';
-        console.error('Signup failed:', errorCode);
-        throw new Error(errorCode);
-      }
+      const user = await this.enter('signup', { ...data, ...pendingReferral() });
+      localStorage.removeItem('referral_pending');
+      return user;
     },
-    async login(data) {
-      try {
-        const response = await axios.post('/api/auth/login', data);
-        this.token = response.data.token;
-        this.user = response.data.user;
-        localStorage.setItem('token', this.token);
-        localStorage.setItem('user', JSON.stringify(this.user));
-        localStorage.setItem('reppy_last_visit', Date.now().toString());
-        axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`;
-        return this.user;
-      } catch (error) {
-        const errorCode = error.response?.data?.code || 'ERR_SERVER';
-        console.error('Login failed:', errorCode);
-        throw new Error(errorCode);
-      }
+    async loginWithGoogle(token) {
+      const user = await this.enter('google', { token, ...pendingReferral() });
+      localStorage.removeItem('referral_pending');
+      return user;
     },
-    async loginWithGoogle(googleToken) {
-      try {
-        const payload = { token: googleToken };
-        try {
-          const stored = JSON.parse(localStorage.getItem('referral_pending'));
-          if (stored && stored.expiry > Date.now()) payload.referral_code = stored.code;
-          else localStorage.removeItem('referral_pending');
-        } catch (_) {}
-        const response = await axios.post('/api/auth/google', payload);
-        localStorage.removeItem('referral_pending');
-        
-        this.token = response.data.token;
-        this.user = response.data.user;
-        
-        localStorage.setItem('token', this.token);
-        localStorage.setItem('user', JSON.stringify(this.user));
-        localStorage.setItem('reppy_last_visit', Date.now().toString());
-        
-        axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`;
-        return this.user;
-      } catch (error) {
-        console.error('Login failed:', error);
-        throw error;
-      }
+    /** Cierra la sesión en los demás dispositivos; este sigue con el token nuevo. */
+    async changePassword(currentPassword, newPassword) {
+      const { data } = await axios.post('/api/auth/change-password', {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      this.startSession({ token: data.token, user: this.user });
     },
+
+    startSession({ token, user }) {
+      this.token = token;
+      this.user = user;
+      localStorage.setItem('token', token);
+      localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('reppy_last_visit', Date.now().toString());
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    },
+    endSession() {
+      this.token = null;
+      this.user = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      sessionStorage.removeItem('reppy_push_synced');
+      delete axios.defaults.headers.common['Authorization'];
+    },
+    /**
+     * Se sale recargando la página: así no queda en memoria nada de esta persona
+     * (inventario, avisos, socket…) para quien entre después.
+     */
+    async logout() {
+      await detachPush(this.token);
+      this.endSession();
+      window.location.assign('/');
+    },
+    async deleteAccount() {
+      await axios.delete('/api/users/me');
+      this.endSession();
+      window.location.assign('/');
+    },
+    /** El servidor ya no acepta la sesión. Al recargar, el router pide entrar si la página lo necesita. */
+    expireSession() {
+      this.endSession();
+      sessionStorage.setItem(SESSION_EXPIRED_KEY, '1');
+      window.location.reload();
+    },
+
     // Estado del onboarding en el servidor (users.onboarding_flags). Se aplica de
     // inmediato en local y se persiste con PATCH; si falla, la UI sigue igual y el
     // flag se reintenta la próxima vez que se pulse (no es crítico).
@@ -113,13 +136,13 @@ export const useAuthStore = defineStore('auth', {
           const oldLevel = this.user?.current_level;
           this.user = response.data;
           localStorage.setItem('user', JSON.stringify(this.user));
-          
+
           if (oldLevel && this.user.current_level > oldLevel) {
             const { useAudioStore } = await import('./audio');
             const audioStore = useAudioStore();
             audioStore.play('level_up');
           }
-          
+
           return this.user;
         } catch (error) {
           console.error('Fetch profile failed:', error);
@@ -131,91 +154,33 @@ export const useAuthStore = defineStore('auth', {
 
       return this.fetchPromise;
     },
-    async updateProfile(data) {
-      try {
-        const response = await axios.patch('/api/users/profile', data);
-        this.user = response.data;
-        localStorage.setItem('user', JSON.stringify(this.user));
-        return this.user;
-      } catch (error) {
-        console.error('Update profile failed:', error);
-        throw error;
-      }
-    },
-    async updateAvatar(avatarUrl) {
-      try {
-        const response = await axios.patch('/api/users/avatar', { avatar_url: avatarUrl });
-        this.user = response.data;
-        localStorage.setItem('user', JSON.stringify(this.user));
-        return this.user;
-      } catch (error) {
-        console.error('Update avatar failed:', error);
-        throw error;
-      }
-    },
-    async deleteAccount() {
-      try {
-        await axios.delete('/api/users/me');
-        this.logout();
-      } catch (error) {
-        console.error('Delete account failed:', error);
-        throw error;
-      }
-    },
-    logout() {
-      this.token = null;
-      this.user = null;
-      if (!import.meta.env.SSR) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-      }
-      delete axios.defaults.headers.common['Authorization'];
-    },
+
     init() {
       if (import.meta.env.SSR) return;
 
-      // 1. Check for stale session (> 30 days) to avoid cached component errors
-      const lastVisit = localStorage.getItem('reppy_last_visit');
-      const now = Date.now();
-      const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
-
-      if (lastVisit && this.token) {
-        const diff = now - parseInt(lastVisit);
-        if (diff > THIRTY_DAYS) {
-          console.warn('[AUTH_STORE] Stale session detected (>30d). Forcing logout and refresh...');
-          this.logout();
-          window.location.reload(); 
-          return;
-        }
+      // El token dura 30 días: pasado ese tiempo sin entrar, se empieza de cero.
+      const lastVisit = Number(localStorage.getItem('reppy_last_visit'));
+      if (this.token && lastVisit && Date.now() - lastVisit > THIRTY_DAYS) {
+        this.expireSession();
+        return;
       }
+      localStorage.setItem('reppy_last_visit', Date.now().toString());
 
-      // Update visit timestamp
-      localStorage.setItem('reppy_last_visit', now.toString());
-
-      // Setup global 401 interceptor if not already set
       if (!this.interceptorRegistered) {
-        axios.interceptors.response.use(
-          (response) => response,
-          (error) => {
-            const url = error.config?.url || '';
-            // Shop routes use 4xx for business logic (insufficient gems, item restrictions, etc.)
-            // Only trigger logout for auth/profile endpoints, not shop/social/etc.
-            const isShopOrBusinessRoute = url.includes('/api/shop') || url.includes('/api/social') || url.includes('/api/blog') || url.includes('/api/missions') || url.includes('/api/push');
-            if (!isShopOrBusinessRoute && error.response?.status === 401) {
-              console.warn('Session expired. Logging out...');
-              this.logout();
-              if (!import.meta.env.SSR) window.location.reload();
-            }
-            return Promise.reject(error);
-          }
-        );
+        axios.interceptors.response.use(undefined, (error) => {
+          // Un 401 cierra la sesión solo si es ESTA la que ha rechazado el servidor: entrar con una
+          // contraseña equivocada también responde 401, y una petición enviada con el token de
+          // antes puede contestar cuando ya hay otro.
+          const sent = error.config?.headers?.Authorization;
+          if (error.response?.status === 401 && this.token && sent === `Bearer ${this.token}`) this.expireSession();
+          return Promise.reject(error);
+        });
         this.interceptorRegistered = true;
       }
 
       if (this.token) {
         axios.defaults.headers.common['Authorization'] = `Bearer ${this.token}`;
-        // Verify session silently. Use .catch() to ignore 401 as it's handled by interceptor
-        this.fetchProfile().catch(() => {});
+        this.fetchProfile().catch(() => {}); // si la sesión ya no vale, lo resuelve el interceptor
       }
     }
   },

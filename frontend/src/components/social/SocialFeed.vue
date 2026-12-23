@@ -128,8 +128,13 @@
           <p class="text-xs font-medium text-muted/50">{{ i18n.t('x_feed_end') }}</p>
       </div>
 
+      <div v-if="failed" class="py-10 text-center">
+          <p class="text-sm text-muted">{{ i18n.t('feed_failed') }}</p>
+          <button type="button" class="os-command os-command--secondary mt-4" @click="fetchFeed">{{ i18n.t('pvp_retry') }}</button>
+      </div>
+
       <!-- Empty State -->
-      <div v-if="!loading && feedItems.length === 0" class="py-24 px-6 text-center bg-surface/5 rounded-3xl border border-dashed border-border/20">
+      <div v-if="!loading && !failed && feedItems.length === 0" class="py-24 px-6 text-center bg-surface/5 rounded-3xl border border-dashed border-border/20">
           <ZapOff class="w-12 h-12 text-muted/20 mx-auto mb-5" />
           <h3 class="text-xl font-semibold text-foreground tracking-tight mb-2">{{ i18n.t('x_feed_empty') }}</h3>
           <p class="text-sm text-muted max-w-xs mx-auto font-medium opacity-70">{{ i18n.t('x_feed_empty_hint') }}</p>
@@ -161,7 +166,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onUnmounted, reactive, watch } from 'vue';
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue';
 import axios from 'axios';
 import ActivityCard from '@/components/social/ActivityCard.vue';
 import ActivitySkeleton from '@/components/social/ActivitySkeleton.vue';
@@ -170,11 +175,11 @@ import PvpActivityCard from '@/components/social/PvpActivityCard.vue';
 import ChallengeActivityCard from '@/components/social/ChallengeActivityCard.vue';
 import BossKillCard from '@/components/social/BossKillCard.vue';
 import PvpConfigModal from '@/components/modals/PvpConfigModal.vue';
-import MiniActivityHeatmap from '@/components/training/MiniActivityHeatmap.vue';
-import { BarChart3, ChevronDown, Flame, Lock, Sparkles, Target, TrendingUp, Trophy, Zap, ZapOff, X } from 'lucide-vue-next';
+import { BarChart3, ChevronDown, Flame, Lock, Sparkles, Target, TrendingUp, Trophy, Zap, ZapOff } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useNotificationStore } from '@/stores/notification';
 import { useI18nStore } from '@/stores/i18n';
+import { exerciseName } from '@/utils/exerciseName';
 import { useRoute } from 'vue-router';
 
 const i18n = useI18nStore();
@@ -192,10 +197,10 @@ const route = useRoute();
 const activities = ref([]);
 const personalInsight = ref(null);
 const showPersonalInsightDetails = ref(false);
-const filter = ref(props.initialFilter);
 const page = ref(1);
 const loading = ref(false);
 const finished = ref(false);
+const failed = ref(false);
 const sentinel = ref(null);
 let observer = null;
 
@@ -224,11 +229,6 @@ const getFeedItemKey = (activity) => {
     return activity.summary_id || 'reps-' + activity.user_id + '-' + activity.date;
 };
 
-const safeTranslate = (key) => {
-    const translated = i18n.t(key);
-    return translated === key ? key : translated;
-};
-
 const signedNumber = (value) => {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return '';
     const numeric = Number(value);
@@ -245,8 +245,7 @@ const stablePick = (lines) => {
 
 const personalInsightExerciseLabel = computed(() => {
     const insight = personalInsight.value;
-    if (!insight) return '';
-    return safeTranslate(insight.titleKey || insight.exerciseType);
+    return insight ? exerciseName(i18n.t, insight.titleKey, insight.exerciseType) : '';
 });
 
 const personalInsightToneClass = computed(() => {
@@ -264,7 +263,7 @@ const personalInsightToneClass = computed(() => {
 const personalInsightStatusLabel = computed(() => {
     const type = personalInsight.value?.insightType;
     const labels = {
-        record: isEs.value ? 'Record' : 'Record',
+        record: isEs.value ? 'Récord' : 'Record',
         above_average: isEs.value ? 'Buff' : 'Buff',
         beat_previous: isEs.value ? 'Mejora' : 'Upgrade',
         trend_up: isEs.value ? 'Tendencia' : 'Trend',
@@ -279,7 +278,7 @@ const personalInsightTitle = computed(() => {
     if (!insight) return '';
     if (insight.insightType === 'record') {
         return isEs.value
-            ? `Nuevo record en ${personalInsightExerciseLabel.value}`
+            ? `Nuevo récord en ${personalInsightExerciseLabel.value}`
             : `New record in ${personalInsightExerciseLabel.value}`;
     }
     if (insight.insightType === 'above_average') {
@@ -289,7 +288,7 @@ const personalInsightTitle = computed(() => {
     }
     if (insight.insightType === 'beat_previous') {
         return isEs.value
-            ? `Mejor que tu ultimo intento en ${personalInsightExerciseLabel.value}`
+            ? `Mejor que tu último intento en ${personalInsightExerciseLabel.value}`
             : `Better than your last ${personalInsightExerciseLabel.value} run`;
     }
     if (insight.insightType === 'trend_up') {
@@ -307,35 +306,35 @@ const personalInsightBody = computed(() => {
     if (!insight) return '';
     if (insight.historyCount === 0) {
         return isEs.value
-            ? `Primer registro de ${personalInsightExerciseLabel.value}: ${insight.count} reps. El tutorial ya esta hecho; ahora empieza la build.`
+            ? `Primer registro de ${personalInsightExerciseLabel.value}: ${insight.count} reps. El tutorial ya está hecho; ahora empieza la build.`
             : `First ${personalInsightExerciseLabel.value} log: ${insight.count} reps. Tutorial cleared; now the build begins.`;
     }
     if (insight.insightType === 'record') {
         const previousBit = insight.previousDelta
-            ? (isEs.value ? ` Tambien son ${signedNumber(insight.previousDelta)} vs tu ultima sesion.` : ` That is also ${signedNumber(insight.previousDelta)} vs your last session.`)
+            ? (isEs.value ? ` También son ${signedNumber(insight.previousDelta)} vs tu última sesión.` : ` That is also ${signedNumber(insight.previousDelta)} vs your last session.`)
             : '';
         return isEs.value
             ? `Tu mejor marca anterior era ${insight.previousBest}. Hoy hiciste ${insight.count}.${previousBit} El boss acaba de mirar la barra de vida con miedo.`
             : `Your previous best was ${insight.previousBest}. Today you hit ${insight.count}.${previousBit} The boss just checked its health bar.`;
     }
     if (insight.insightType === 'above_average') {
-        const percent = insight.percentOverAverage ? ` (${insight.percentOverAverage}% mas)` : '';
+        const percent = insight.percentOverAverage ? ` (${insight.percentOverAverage}% más)` : '';
         return isEs.value
             ? `Hiciste ${insight.count} reps; tu media es ${insight.averageCount}. +${insight.delta}${percent} por encima de tu version habitual.`
             : `You hit ${insight.count} reps; your average is ${insight.averageCount}. +${insight.delta}${percent} above your usual self.`;
     }
     if (insight.insightType === 'beat_previous') {
         return isEs.value
-            ? `La media de este ejercicio sigue en ${insight.averageCount}, pero ganaste el duelo contra tu ultimo intento: ${insight.previousCount} -> ${insight.count}.`
+            ? `La media de este ejercicio sigue en ${insight.averageCount}, pero ganaste el duelo contra tu último intento: ${insight.previousCount} -> ${insight.count}.`
             : `Your average is still ${insight.averageCount}, but you beat your last run: ${insight.previousCount} -> ${insight.count}.`;
     }
     if (insight.insightType === 'trend_up') {
         return isEs.value
-            ? `No fue record, pero tu media de las ultimas ${insight.recentSample} sesiones era ${insight.recentAverage}. Hoy empujaste ${signedNumber(insight.recentDelta)} por encima de esa linea.`
+            ? `No fue récord, pero tu media de las últimas ${insight.recentSample} sesiones era ${insight.recentAverage}. Hoy empujaste ${signedNumber(insight.recentDelta)} por encima de esa linea.`
             : `Not a record, but your last ${insight.recentSample}-session average was ${insight.recentAverage}. Today you pushed ${signedNumber(insight.recentDelta)} above that line.`;
     }
     return isEs.value
-        ? `Hiciste ${insight.count} reps. Media: ${insight.averageCount}; mejor previa: ${insight.previousBest}. No todo progreso rompe records: algunos dias construyen la base.`
+        ? `Hiciste ${insight.count} reps. Media: ${insight.averageCount}; mejor previa: ${insight.previousBest}. No todo progreso rompe récords: algunos días construyen la base.`
         : `You hit ${insight.count} reps. Average: ${insight.averageCount}; previous best: ${insight.previousBest}. Not every gain breaks records; some days build the base.`;
 });
 
@@ -349,7 +348,7 @@ const personalInsightPostLine = computed(() => {
     }
     if (insight.insightType === 'record') {
         return isEs.value
-            ? `${insight.count} reps. Record anterior: ${insight.previousBest}.`
+            ? `${insight.count} reps. Récord anterior: ${insight.previousBest}.`
             : `${insight.count} reps. Previous record: ${insight.previousBest}.`;
     }
     if (insight.delta > 0) {
@@ -359,7 +358,7 @@ const personalInsightPostLine = computed(() => {
     }
     if (insight.previousDelta > 0) {
         return isEs.value
-            ? `${insight.count} reps, ${signedNumber(insight.previousDelta)} contra tu ultimo intento.`
+            ? `${insight.count} reps, ${signedNumber(insight.previousDelta)} contra tu último intento.`
             : `${insight.count} reps, ${signedNumber(insight.previousDelta)} against your last run.`;
     }
     return isEs.value
@@ -380,7 +379,7 @@ const personalInsightInlineStats = computed(() => {
 
     if (insight.isPersonalRecord) {
         stats.push({
-            label: isEs.value ? 'nuevo record' : 'new record',
+            label: isEs.value ? 'nuevo récord' : 'new record',
             icon: Trophy,
             class: 'chip-record',
         });
@@ -426,9 +425,9 @@ const personalInsightCoachLine = computed(() => {
     const lines = {
         record: isEs.value
             ? [
-                'El boss acaba de descubrir que tenias segunda fase.',
+                'El boss acaba de descubrir que tenías segunda fase.',
                 'Eso no fue una serie: fue un parche de poder aplicado en directo.',
-                'Tu yo anterior puso el record. Tu yo de hoy lo convirtio en tutorial.',
+                'Tu yo anterior puso el récord. Tu yo de hoy lo convirtió en tutorial.',
               ]
             : [
                 'The boss just learned you had a second phase.',
@@ -438,8 +437,8 @@ const personalInsightCoachLine = computed(() => {
         above_average: isEs.value
             ? [
                 'Tu version media acaba de perder el PvP contra ti.',
-                'La barra subio porque tu estandar subio.',
-                'No fue suerte: tu linea base se esta moviendo.',
+                'La barra subió porque tu estándar subió.',
+                'No fue suerte: tu línea base se está moviendo.',
               ]
             : [
                 'Your average self just lost the PvP against you.',
@@ -448,9 +447,9 @@ const personalInsightCoachLine = computed(() => {
               ],
         beat_previous: isEs.value
             ? [
-                'No fue record global; fue algo mejor: victoria contra tu ultimo intento.',
+                'No fue récord global; fue algo mejor: victoria contra tu último intento.',
                 'La build no siempre explota. A veces sube un punto y cambia todo.',
-                'Tu ultimo fantasma acaba de quedarse atras.',
+                'Tu último fantasma acaba de quedarse atrás.',
               ]
             : [
                 'Not an all-time record; something better: a win over your last attempt.',
@@ -459,9 +458,9 @@ const personalInsightCoachLine = computed(() => {
               ],
         trend_up: isEs.value
             ? [
-                'La curva apunta arriba. Si repites esto, el record empieza a temblar.',
-                'Tendencia verde: pequeno buff hoy, gran desbloqueo despues.',
-                'Tus ultimas sesiones ya estan avisando: viene subida.',
+                'La curva apunta arriba. Si repites esto, el récord empieza a temblar.',
+                'Tendencia verde: pequeño buff hoy, gran desbloqueo después.',
+                'Tus últimas sesiones ya están avisando: viene subida.',
               ]
             : [
                 'The curve points up. Repeat this and the record starts shaking.',
@@ -470,9 +469,9 @@ const personalInsightCoachLine = computed(() => {
               ],
         steady: isEs.value
             ? [
-                'Hoy no fue cinematica de record. Fue forja, y la forja cuenta.',
-                'Mantener la partida viva tambien es habilidad.',
-                'La constancia es el item legendario que no se ve hasta que miras atras.',
+                'Hoy no fue cinemática de récord. Fue forja, y la forja cuenta.',
+                'Mantener la partida viva también es habilidad.',
+                'La constancia es el ítem legendario que no se ve hasta que miras atrás.',
               ]
             : [
                 'Today was not a record cutscene. It was forging, and forging counts.',
@@ -483,7 +482,7 @@ const personalInsightCoachLine = computed(() => {
             ? [
                 'Primer dato guardado. Ahora tienes una sombra que superar.',
                 'Base creada. La siguiente carga ya tiene objetivo.',
-                'Tutorial completado: a partir de aqui todo suma build.',
+                'Tutorial completado: a partir de aquí todo suma build.',
               ]
             : [
                 'First data saved. Now you have a shadow to beat.',
@@ -499,7 +498,7 @@ const personalInsightMetrics = computed(() => {
     if (!insight) return [];
     return [
         {
-            label: isEs.value ? 'Ultimo' : 'Latest',
+            label: isEs.value ? 'Último' : 'Latest',
             value: insight.count,
             sub: personalInsightExerciseLabel.value,
             class: 'metric-primary',
@@ -566,7 +565,7 @@ const personalInsightChips = computed(() => {
 
     if (insight.recentDelta !== null && insight.recentDelta !== undefined && insight.recentSample >= 3) {
         chips.push({
-            text: `${signedNumber(insight.recentDelta)} ${isEs.value ? `vs ult. ${insight.recentSample}` : `vs last ${insight.recentSample}`}`,
+            text: `${signedNumber(insight.recentDelta)} ${isEs.value ? `vs últ. ${insight.recentSample}` : `vs last ${insight.recentSample}`}`,
             icon: BarChart3,
             class: insight.recentDelta > 0 ? 'chip-good' : 'chip-muted',
         });
@@ -613,31 +612,24 @@ const fetchPersonalInsight = async () => {
 const fetchFeed = async () => {
     if (loading.value || finished.value) return;
     loading.value = true;
+    failed.value = false;
     try {
-        const res = await axios.get('/api/social-feed/feed', {
-            params: { filter: filter.value, page: page.value }
+        const { data } = await axios.get('/api/social-feed/feed', {
+            params: { filter: props.initialFilter, page: page.value }
         });
-        
-        if (res.data.length < 10) finished.value = true;
-        
-        // Deduplicate or just append if pagination is strictly unique
-        activities.value.push(...res.data);
-        page.value++;
+        if (data.length < 10) finished.value = true;
 
-        // After fetching, check for highlights
-        checkAndScrollToHighlight();
+        // Si alguien publica entre página y página todo se desplaza y la siguiente repite entrenos.
+        const shown = new Set(activities.value.map(getFeedItemKey));
+        activities.value.push(...data.filter(activity => !shown.has(getFeedItemKey(activity))));
+        page.value++;
+        showLinkedPost();
     } catch (e) {
         console.error('Error fetching feed:', e);
+        failed.value = true;
     } finally {
         loading.value = false;
     }
-};
-
-const resetFeed = () => {
-    activities.value = [];
-    page.value = 1;
-    finished.value = false;
-    fetchFeed();
 };
 
 const handleLike = async (activity) => {
@@ -685,29 +677,33 @@ const isHighlighted = (activity) => {
            route.query.user === activity.user_id;
 };
 
-const checkAndScrollToHighlight = () => {
-    if (!route.query.date || !route.query.user) return;
+// Un aviso o un perfil enlazan a un entreno (?user=…&date=…) que puede ser de hace meses: si no
+// está entre los cargados se pide aparte y se enseña el primero.
+const showLinkedPost = async () => {
+    const { user, date } = route.query;
+    const target = user && date ? `${user} ${normalizeDate(date)}` : null;
+    if (!target || target === lastScrolledTarget.value) return;
+    lastScrolledTarget.value = target;
 
-    const qDate = normalizeDate(route.query.date);
-    const qUser = route.query.user;
-    const currentTarget = `${qUser}-${qDate}`;
-
-    // Avoid repeated scrolling to the same target
-    if (lastScrolledTarget.value === currentTarget) return;
+    if (!activities.value.some(isHighlighted)) {
+        try {
+            const { data } = await axios.get('/api/social-feed/feed', { params: { user, date: normalizeDate(date) } });
+            const post = data.find(isHighlighted);
+            if (!post) {
+                notificationStore.notify(i18n.t('feed_post_gone'), 'info');
+                return;
+            }
+            if (!activities.value.some(isHighlighted)) activities.value.unshift(post);
+        } catch (e) {
+            console.error('Error fetching the linked post:', e);
+            return;
+        }
+    }
 
     // Small delay to ensure DOM is rendered
     setTimeout(() => {
-        // Find activity by checking normalized dates
-        const activity = activities.value.find(a => normalizeDate(a.date) === qDate && a.user_id === qUser);
-        
-        if (activity) {
-            const id = `activity-${activity.user_id}-${activity.date}`;
-            const el = document.getElementById(id);
-            if (el) {
-                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                lastScrolledTarget.value = currentTarget; // Mark as done
-            }
-        }
+        const post = activities.value.find(isHighlighted);
+        if (post) document.getElementById(`activity-${post.user_id}-${post.date}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 500);
 };
 
@@ -726,9 +722,7 @@ onMounted(() => {
 });
 
 // Watch for route changes (deep-linking while already on the page)
-watch(() => route.query, () => {
-    checkAndScrollToHighlight();
-}, { deep: true });
+watch(() => route.query, showLinkedPost);
 
 watch(() => authStore.isAuthenticated, (isAuthenticated) => {
     if (isAuthenticated) {
@@ -737,13 +731,6 @@ watch(() => authStore.isAuthenticated, (isAuthenticated) => {
         personalInsight.value = null;
     }
 });
-
-// Also watch activities to ensure we scroll even if loading was slow
-watch(() => activities.value, (newVal) => {
-    if (newVal.length > 0 && route.query.date) {
-        checkAndScrollToHighlight();
-    }
-}, { deep: true });
 
 onUnmounted(() => {
     if (observer) observer.disconnect();

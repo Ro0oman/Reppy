@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import axios from 'axios';
 import { useI18nStore } from '@/stores/i18n';
+import { exerciseName } from '@/utils/exerciseName';
 
 // Catálogo slug -> unidad ('reps' | 'seconds'), pedido una sola vez.
 const units = ref({});
@@ -20,10 +21,6 @@ export function useExerciseUnits() {
   const reload = () => { request = null; return useExerciseUnits(); };
   const isTimed = (slug) => units.value[slug] === 'seconds';
   const i18n = useI18nStore();
-  const nameOf = (slug) => {
-    const title = titles.value[slug];
-    if (!title) return i18n.t(slug);
-    return title.startsWith('ex_') ? i18n.t(title) : title;
-  };
+  const nameOf = (slug) => exerciseName(i18n.t, titles.value[slug], slug);
   return { units, isTimed, nameOf, reload };
 }

@@ -171,7 +171,7 @@
                   {{ i18n.locale === 'es' ? 'Ejercicio estrella' : 'Star exercise' }}
                 </p>
                 <p class="text-sm font-bold text-amber-300 truncate">
-                  {{ exerciseLabel(weeklyData.starExercise) }}
+                  {{ nameOf(weeklyData.starExercise) }}
                   <span class="font-normal text-amber-400/60"> · {{ weeklyData.starCount.toLocaleString() }} reps</span>
                 </p>
               </div>
@@ -222,6 +222,7 @@
 import { computed, watch } from 'vue';
 import { X, Download, Share2 } from 'lucide-vue-next';
 import { useWeeklyShare } from '@/composables/useWeeklyShare';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { useI18nStore } from '@/stores/i18n';
 import { rarityColor } from '@/utils/rarity';
 
@@ -229,6 +230,7 @@ const props = defineProps({ open: Boolean });
 defineEmits(['close']);
 
 const i18n = useI18nStore();
+const { nameOf } = useExerciseUnits();
 const { fetchWeeklyData, share, generating, loading, weeklyData } = useWeeklyShare();
 
 watch(() => props.open, (val) => {
@@ -240,17 +242,6 @@ function formatWeek(start, end) {
   const s = new Date(start + 'T12:00:00').toLocaleDateString(undefined, opts);
   const e = new Date(end + 'T12:00:00').toLocaleDateString(undefined, opts);
   return `${s} – ${e}`;
-}
-
-function exerciseLabel(slug) {
-  const map = {
-    pullups: i18n.locale === 'es' ? 'Dominadas' : 'Pull-ups',
-    pushups: i18n.locale === 'es' ? 'Flexiones' : 'Push-ups',
-    squats:  i18n.locale === 'es' ? 'Sentadillas' : 'Squats',
-    dips:    i18n.locale === 'es' ? 'Fondos' : 'Dips',
-    situps:  i18n.locale === 'es' ? 'Abdominales' : 'Sit-ups',
-  };
-  return map[slug] || (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : '—');
 }
 
 // Esta tarjeta se rasteriza a imagen, así que necesita hex, no clases.

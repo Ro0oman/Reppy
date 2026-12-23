@@ -1,192 +1,126 @@
 <template>
-  <div 
-    class="relative overflow-hidden transition-all duration-300 hover:scale-[1.01]"
-    :class="[
-      'card-stats p-6 md:p-8 space-y-6',
-      activity.pvp_data?.status === 'active' ? 'border-primary-500/50 shadow-[0_0_40px_rgba(59,130,246,0.1)]' : 'border-white/5 opacity-90'
-    ]"
+  <div
+    class="relative overflow-hidden transition-all duration-300 hover:scale-[1.01] card-stats p-6 md:p-8 space-y-6"
+    :class="isLive ? 'border-primary-500/50 shadow-[0_0_40px_rgba(59,130,246,0.1)]' : 'border-white/5 opacity-90'"
   >
     <!-- Battlefield Background -->
     <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden opacity-30">
-        <!-- Preset Background Images -->
-        <div v-if="activity.pvp_data?.battlefield && presetImages[activity.pvp_data.battlefield]" class="absolute inset-0">
-           <img :src="presetImages[activity.pvp_data.battlefield]" class="w-full h-full object-cover" />
-           <div class="absolute inset-0 bg-background/40 backdrop-blur-[1px]"></div>
-        </div>
-        
-        <!-- Custom Background Image (URLs) -->
-        <div v-else-if="activity.pvp_data?.battlefield && activity.pvp_data.battlefield.startsWith('http')" class="absolute inset-0">
-           <img :src="activity.pvp_data.battlefield" class="w-full h-full object-cover mix-blend-overlay" />
-           <div class="absolute inset-0 bg-background/40 backdrop-blur-[2px]"></div>
-        </div>
+      <img :src="arenaImage(fight.battlefield)" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" @error="showDefaultArena" />
+      <div class="absolute inset-0 bg-background/40 backdrop-blur-[1px]"></div>
     </div>
-
-    <!-- Background Glow (Legacy fallback) -->
-    <div v-if="activity.pvp_data?.status === 'active'" class="absolute -top-24 -right-24 w-48 h-48 bg-primary-500/10 blur-[100px] pointer-events-none"></div>
+    <div v-if="isLive" class="absolute -top-24 -right-24 w-48 h-48 bg-primary-500/10 blur-[100px] pointer-events-none"></div>
 
     <!-- Header: Battle Status -->
-    <div class="flex items-center justify-between gap-4">
+    <div class="relative z-10 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div 
+        <div
           class="p-2.5 rounded-xl border"
-          :class="activity.pvp_data?.status === 'active' ? 'bg-primary-500/20 border-primary-500/30 text-primary-500 animate-pulse' : 'bg-white/5 border-white/10 text-muted'"
+          :class="isLive ? 'bg-primary-500/20 border-primary-500/30 text-primary-500 animate-pulse' : 'bg-white/5 border-white/10 text-muted'"
         >
           <Swords class="w-5 h-5" />
         </div>
         <div>
-          <h3 class="text-xs font-black text-white uppercase italic tracking-[0.2em]">{{ activity.title }}</h3>
+          <h3 class="text-xs font-black text-foreground uppercase italic tracking-[0.2em]">{{ i18n.t('ui_pvp_combat') }}</h3>
           <p class="text-xs font-bold text-muted uppercase tracking-widest mt-0.5">
-            {{ (activity.pvp_data?.status === 'active' && timeLeft > 0) ? 'COMBAT_PROTOCOL_RUNNING' : 'COMBAT_PROTOCOL_TERMINATED' }}
+            {{ i18n.t(isLive ? 'pvp_card_live' : fight.status === 'active' ? 'pvp_closing' : 'pvp_card_over') }}
           </p>
-
         </div>
       </div>
-      
+
       <!-- Timer (if active) -->
-      <div v-if="activity.pvp_data?.status === 'active'" class="px-3 py-1.5 bg-black/40 border border-primary-500/30 rounded-lg flex items-center gap-2">
-         <span class="w-1.5 h-1.5 rounded-full bg-primary-500 animate-ping"></span>
-         <span class="text-[10px] font-black text-white tabular-nums">{{ timeLeft }}s</span>
+      <div v-if="isLive" class="px-3 py-1.5 bg-black/40 border border-primary-500/30 rounded-lg flex items-center gap-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-primary-500 animate-ping"></span>
+        <span class="text-[10px] font-black text-white tabular-nums">{{ formatClock(secondsLeft) }}</span>
       </div>
     </div>
 
     <!-- VS Display -->
-    <div class="flex items-center justify-center gap-6 md:gap-12 py-4">
-       <!-- P1 -->
-       <div class="flex flex-col items-center gap-3 text-center transition-all duration-500" 
-            :class="{ 'scale-110 z-10': isWinner(activity.pvp_data?.challenger_id), 'opacity-40 grayscale': activity.pvp_data?.winner_id && !isWinner(activity.pvp_data?.challenger_id) }">
+    <div class="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8 py-4">
+      <template v-for="(fighter, index) in fighters" :key="fighter.id">
+        <span v-if="index === 1" class="text-2xl font-black italic text-foreground opacity-20">{{ i18n.t('pvp_vs') }}</span>
+        <div
+          class="flex flex-col items-center gap-3 min-w-0 text-center transition-all duration-500"
+          :class="{ 'scale-110 z-10': fighter.won, 'opacity-40 grayscale': fight.winner_id && !fighter.won }"
+        >
           <div class="relative">
-             <div v-if="isWinner(activity.pvp_data?.challenger_id)" class="absolute -inset-4 bg-amber-500/20 blur-xl rounded-full animate-pulse"></div>
-             <img :src="activity.avatar_url" 
-                  class="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 p-0.5 relative z-10 transition-all" 
-                  :class="isWinner(activity.pvp_data?.challenger_id) ? 'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.4)]' : 'border-white/10'" />
-             <div v-if="isWinner(activity.pvp_data?.challenger_id)" class="absolute -top-2 -right-2 p-1.5 bg-amber-500 rounded-full border-2 border-surface z-20 shadow-lg">
+            <div v-if="fighter.won" class="absolute -inset-4 bg-amber-500/20 blur-xl rounded-full animate-pulse"></div>
+            <UserAvatar
+              :src="fighter.avatar"
+              :name="fighter.name"
+              class="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 text-xl relative z-10 transition-all"
+              :class="fighter.won ? 'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.4)]' : 'border-white/10'"
+            />
+            <template v-if="fighter.won">
+              <div class="absolute -top-2 -right-2 p-1.5 bg-amber-500 rounded-full border-2 border-surface z-20 shadow-lg">
                 <Trophy class="w-4 h-4 text-black" />
-             </div>
-             <div v-if="isWinner(activity.pvp_data?.challenger_id)" class="absolute -bottom-2 inset-x-0 flex justify-center z-20">
-                <span class="px-2 py-0.5 bg-amber-500 text-[10px] font-black text-black uppercase rounded-full shadow-lg">WINNER</span>
-             </div>
+              </div>
+              <div class="absolute -bottom-2 inset-x-0 flex justify-center z-20">
+                <span class="px-2 py-0.5 bg-amber-500 text-[10px] font-black text-black uppercase rounded-full shadow-lg">{{ i18n.t('pvp_card_winner') }}</span>
+              </div>
+            </template>
           </div>
-          <span class="text-[10px] font-black text-white uppercase italic truncate max-w-[80px] mt-2">{{ activity.pvp_data?.challenger_name }}</span>
-       </div>
-
-       <div class="flex flex-col items-center gap-1">
-          <span class="text-2xl font-black italic text-white opacity-20">VS</span>
-       </div>
-
-       <!-- P2 -->
-       <div class="flex flex-col items-center gap-3 text-center transition-all duration-500"
-            :class="{ 'scale-110 z-10': isWinner(activity.pvp_data?.challenged_id), 'opacity-40 grayscale': activity.pvp_data?.winner_id && !isWinner(activity.pvp_data?.challenged_id) }">
-          <div class="relative">
-             <div v-if="isWinner(activity.pvp_data?.challenged_id)" class="absolute -inset-4 bg-amber-500/20 blur-xl rounded-full animate-pulse"></div>
-             <div class="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 p-0.5 bg-surface/80 flex items-center justify-center relative z-10 transition-all"
-                  :class="isWinner(activity.pvp_data?.challenged_id) ? 'border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.4)]' : 'border-white/10'">
-                <User class="w-8 h-8 text-muted/30" />
-             </div>
-             <div v-if="isWinner(activity.pvp_data?.challenged_id)" class="absolute -top-2 -right-2 p-1.5 bg-amber-500 rounded-full border-2 border-surface z-20 shadow-lg">
-                <Trophy class="w-4 h-4 text-black" />
-             </div>
-             <div v-if="isWinner(activity.pvp_data?.challenged_id)" class="absolute -bottom-2 inset-x-0 flex justify-center z-20">
-                <span class="px-2 py-0.5 bg-amber-500 text-[10px] font-black text-black uppercase rounded-full shadow-lg">WINNER</span>
-             </div>
-          </div>
-          <span class="text-[10px] font-black text-white uppercase italic truncate max-w-[80px] mt-2">{{ activity.pvp_data?.challenged_name }}</span>
-       </div>
+          <span class="text-[10px] font-black text-foreground uppercase italic truncate max-w-full mt-2">{{ fighter.name }}</span>
+        </div>
+      </template>
     </div>
 
     <!-- Health Bars & Damage Stats -->
-    <div class="grid grid-cols-2 gap-4">
-       <!-- HP P1 -->
-       <div class="space-y-1.5">
-          <div class="flex justify-between text-xs font-bold text-muted uppercase">
-             <span>{{ activity.pvp_data?.damage1 }} DMG</span>
-             <span>{{ Math.round(activity.pvp_data?.hp1) }} HP</span>
-          </div>
-          <div class="h-1.5 bg-black/40 rounded-full overflow-hidden">
-             <div 
-               class="h-full bg-emerald-500 transition-all duration-500"
-               :style="{ width: (activity.pvp_data?.hp1 / activity.pvp_data?.max_hp * 100) + '%' }"
-             ></div>
-          </div>
-       </div>
-       <!-- HP P2 -->
-       <div class="space-y-1.5">
-          <div class="flex justify-between text-xs font-bold text-muted uppercase">
-             <span>{{ Math.round(activity.pvp_data?.hp2) }} HP</span>
-             <span>{{ activity.pvp_data?.damage2 }} DMG</span>
-          </div>
-          <div class="h-1.5 bg-black/40 rounded-full overflow-hidden flex justify-end">
-             <div 
-               class="h-full bg-emerald-500 transition-all duration-500"
-               :style="{ width: (activity.pvp_data?.hp2 / activity.pvp_data?.max_hp * 100) + '%' }"
-             ></div>
-          </div>
-       </div>
+    <div class="relative z-10 grid grid-cols-2 gap-4">
+      <div v-for="(fighter, index) in fighters" :key="fighter.id" class="space-y-1.5">
+        <div class="flex justify-between text-xs font-bold text-muted uppercase" :class="{ 'flex-row-reverse': index === 1 }">
+          <span>{{ fighter.damage }} {{ i18n.t('pvp_damage') }}</span>
+          <span>{{ fighter.hp }} HP</span>
+        </div>
+        <div class="h-1.5 bg-black/40 rounded-full overflow-hidden flex" :class="{ 'justify-end': index === 1 }">
+          <div class="h-full bg-emerald-500 transition-all duration-500" :style="{ width: (fighter.hp / fight.max_hp * 100) + '%' }"></div>
+        </div>
+      </div>
     </div>
 
-    <!-- Footer: Info & Action -->
-    <div class="pt-4 border-t border-white/5 flex items-center justify-between relative z-10">
-       <div class="flex items-center gap-3">
-          <div class="flex items-center gap-2">
-             <div class="w-1.5 h-1.5 rounded-full" :class="(activity.pvp_data?.status === 'active' && timeLeft > 0) ? 'bg-emerald-500 animate-pulse' : 'bg-white/20'"></div>
-             <span class="text-xs font-bold text-muted uppercase tracking-[0.2em]">
-                {{ (activity.pvp_data?.status === 'active' && timeLeft > 0) ? 'LIVE_COMBAT_FEED' : 'COMBAT_FINISHED' }}
-             </span>
-          </div>
-       </div>
-
-       <button 
-         @click="$router.push({ name: 'pvp', params: { id: activity.pvp_data?.id } })"
-         class="px-5 py-2 bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all flex items-center gap-2"
-       >
-         {{ activity.pvp_data?.status === 'active' ? 'ENTER_ARENA ⚔' : 'VIEW_REPORT 📊' }}
-       </button>
+    <!-- Footer: Action -->
+    <div class="pt-4 border-t border-white/5 flex justify-end relative z-10">
+      <button
+        @click="$router.push({ name: 'pvp', params: { id: fight.id } })"
+        class="px-5 py-2 bg-foreground/[0.05] hover:bg-foreground/10 text-foreground border border-border rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all"
+      >
+        {{ i18n.t(!isLive ? 'pvp_card_result' : isParticipant ? 'pvp_card_enter' : 'pvp_card_watch') }}
+      </button>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
-import { Swords, User, Trophy, Zap } from 'lucide-vue-next';
+import { computed, onMounted } from 'vue';
+import { Swords, Trophy } from 'lucide-vue-next';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { useCountdown } from '@/composables/useCountdown';
+import { useAuthStore } from '@/stores/auth';
+import { useI18nStore } from '@/stores/i18n';
+import { formatClock } from '@/utils/duration';
+import { arenaImage, showDefaultArena } from '@/utils/pvpArenas';
 
 const props = defineProps({
-  activity: Object
+  activity: { type: Object, required: true }
 });
 
-const presetImages = {
-  'Default Reppy': '/images/pvp/default.webp',
-  'Dark Arena': '/images/pvp/dark_arena.webp',
-  'Neon Gym': '/images/pvp/neon_gym.webp',
-  'Forest Temple': '/images/pvp/forest_temple.webp',
-  'Steel Dungeon': '/images/pvp/steel_dungeon.webp'
-};
+const i18n = useI18nStore();
+const authStore = useAuthStore();
+const { secondsLeft, start } = useCountdown();
 
-const timeLeft = ref(0);
-let timer = null;
+const fight = computed(() => props.activity.pvp_data);
+const isLive = computed(() => fight.value.status === 'active' && secondsLeft.value > 0);
+const isParticipant = computed(() => [fight.value.challenger_id, fight.value.challenged_id].includes(authStore.user?.id));
 
-const startTimer = () => {
-    if (!props.activity.pvp_data?.started_at) return;
-    const start = new Date(props.activity.pvp_data.started_at);
-    const limit = props.activity.pvp_data.time_limit;
-    
-    const update = () => {
-        const elapsed = Math.floor((new Date() - start) / 1000);
-        timeLeft.value = Math.max(0, limit - elapsed);
-    };
-    
-    update();
-    timer = setInterval(update, 1000);
-};
-
-const isWinner = (uid) => props.activity.pvp_data?.winner_id === uid;
+const fighters = computed(() => {
+  const f = fight.value;
+  return [
+    { id: f.challenger_id, name: f.challenger_name, avatar: props.activity.avatar_url, damage: f.damage1, hp: f.hp1 },
+    { id: f.challenged_id, name: f.challenged_name, avatar: f.challenged_avatar, damage: f.damage2, hp: f.hp2 },
+  ].map(fighter => ({ ...fighter, won: Boolean(f.winner_id) && f.winner_id === fighter.id }));
+});
 
 onMounted(() => {
-    if (props.activity.pvp_data?.status === 'active') {
-        startTimer();
-    }
-});
-
-onUnmounted(() => {
-    if (timer) clearInterval(timer);
+  if (fight.value.status === 'active') start(fight.value.seconds_left || 0);
 });
 </script>
 

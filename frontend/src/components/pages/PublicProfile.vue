@@ -86,7 +86,7 @@
           <p class="text-xs font-black tracking-widest uppercase text-amber-400/60">
             {{ locale === 'es' ? 'Ejercicio favorito' : 'Favourite exercise' }}
           </p>
-          <p class="text-xl font-black text-amber-300">{{ exerciseName(profile.stats.favExercise) }}</p>
+          <p class="text-xl font-black text-amber-300">{{ nameOf(profile.stats.favExercise) }}</p>
         </div>
         <div v-if="profile.user.weapon_name" class="rounded-2xl border border-border/30 bg-surface/10 p-4 space-y-2">
           <p class="text-xs font-black tracking-widest uppercase text-muted/70">
@@ -118,7 +118,7 @@
             :key="ex.type"
             class="flex items-center gap-3"
           >
-            <p class="w-28 text-xs font-bold text-foreground/70 truncate shrink-0">{{ exerciseName(ex.type) }}</p>
+            <p class="w-28 text-xs font-bold text-foreground/70 truncate shrink-0">{{ nameOf(ex.type) }}</p>
             <div class="flex-1 h-1.5 bg-border/30 rounded-full overflow-hidden">
               <div
                 class="h-full bg-primary-500 rounded-full"
@@ -174,6 +174,7 @@ import axios from 'axios';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import Heatmap from '@/components/training/Heatmap.vue';
+import { exerciseName } from '@/utils/exerciseName';
 import { rarityColor, rarityLabel } from '@/utils/rarity';
 
 const props = defineProps({ username: { type: String, required: true } });
@@ -192,11 +193,7 @@ const globalRank = ref(null);
 
 // Color y etiqueta salen de @/utils/rarity (importados abajo).
 
-const EXERCISE_NAMES = {
-  es: { pullups: 'Dominadas', pushups: 'Flexiones', dips: 'Fondos', muscleups: 'Muscle-Ups', weighted_pullups: 'Dom. con Lastre', squats: 'Sentadillas', situps: 'Abdominales' },
-  en: { pullups: 'Pull-ups', pushups: 'Push-ups', dips: 'Dips', muscleups: 'Muscle-Ups', weighted_pullups: 'Weighted Pull-ups', squats: 'Squats', situps: 'Sit-ups' },
-};
-function exerciseName(slug) { return (EXERCISE_NAMES[locale.value] || EXERCISE_NAMES.es)[slug] || (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : '—'); }
+const nameOf = (slug) => exerciseName(i18n.t, profile.value?.titles?.[slug], slug);
 
 const attributes = computed(() => {
   if (!profile.value) return [];
@@ -253,8 +250,8 @@ function updateMeta() {
     ? `${u.name} — Atleta Reppy Nv.${u.current_level} | ${s.totalReps.toLocaleString()} reps`
     : `${u.name} — Reppy Athlete Lv.${u.current_level} | ${s.totalReps.toLocaleString()} reps`;
   const description = isEs
-    ? `Perfil de ${u.name} en Reppy: ${s.totalReps.toLocaleString()} repeticiones totales, racha de ${s.streak} días, nivel ${u.current_level}. Ejercicio favorito: ${exerciseName(s.favExercise)}.`
-    : `${u.name}'s Reppy profile: ${s.totalReps.toLocaleString()} total reps, ${s.streak}-day streak, level ${u.current_level}. Favourite: ${exerciseName(s.favExercise)}.`;
+    ? `Perfil de ${u.name} en Reppy: ${s.totalReps.toLocaleString()} repeticiones totales, racha de ${s.streak} días, nivel ${u.current_level}. Ejercicio favorito: ${nameOf(s.favExercise)}.`
+    : `${u.name}'s Reppy profile: ${s.totalReps.toLocaleString()} total reps, ${s.streak}-day streak, level ${u.current_level}. Favourite: ${nameOf(s.favExercise)}.`;
   const url = `https://reppy.romandev.app${route.path}`;
 
   document.title = title;

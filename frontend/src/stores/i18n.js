@@ -58,9 +58,10 @@ export const useI18nStore = defineStore('i18n', {
       
       let text = this.messages[this.locale][key] || key;
       
-      // Basic parameter replacement if needed (e.g. {name})
+      // Basic parameter replacement if needed (e.g. {name}). No con `replace`: un nombre con «$&»
+      // se interpretaría como un patrón.
       Object.keys(params).forEach(p => {
-        text = text.replace(new RegExp(`{${p}}`, 'g'), params[p]);
+        text = text.split(`{${p}}`).join(params[p]);
       });
       
       return text;

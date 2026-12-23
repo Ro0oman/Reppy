@@ -680,10 +680,8 @@ rarityGlowClass(selectedItem.rarity)
 
     <!-- Chest Opening Modal -->
     <ChestOpening
-      v-if="showChestModal"
-      :show="showChestModal"
-      :reward="chestReward"
-      :reel-items="reelItems"
+      v-if="openedChest"
+      :reward="openedChest"
       @close="closeChestModal"
     />
 
@@ -706,6 +704,7 @@ import ItemIcon from '@/components/ui/ItemIcon.vue';
 import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
 import ChestIcon from '@/components/ui/ChestIcon.vue';
 import ChestOpening from '@/components/shop/ChestOpening.vue';
+import { CHEST_KINDS, useChests } from '@/composables/useChests';
 import { getCombatScore, isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
 import { rarityBadgeClass, rarityGlowClass, rarityLabel as rarityLabelUtil, rarityRank } from '@/utils/rarity';
 import { isRouletteTicket } from '@/utils/rouletteTicket';
@@ -729,9 +728,7 @@ const selectedItem = ref(null);
 const selectedBundleItems = ref([]);
 const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
 let countdownTimer = null;
-const showChestModal = ref(false);
-const chestReward = ref(null);
-const reelItems = ref([]);
+const { openedChest, openChest } = useChests();
 
 const statLabels = {
   str: i18n.t('stat_name_str'),
@@ -827,22 +824,14 @@ const purchaseChest = async (chest) => {
 
 const openPurchasedChest = async (type) => {
   try {
-    let endpoint = '/api/boss/open-chest';
-    if (type === 'epic') endpoint = '/api/boss/open-epic-chest';
-    if (type === 'legendary') endpoint = '/api/boss/open-legendary-chest';
-
-    const res = await axios.post(endpoint);
-    chestReward.value = res.data?.reward || res.data;
-    reelItems.value = res.data?.reel_items || [];
-    showChestModal.value = true;
-    await authStore.fetchProfile(true);
+    await openChest(CHEST_KINDS.includes(type) ? type : 'normal');
   } catch (error) {
     notificationStore.notify(i18n.t('shop_chest_unopened'), 'warning');
   }
 };
 
 const closeChestModal = async () => {
-  showChestModal.value = false;
+  openedChest.value = null;
   await authStore.fetchProfile(true);
   await shopStore.fetchInventory(true);
 };

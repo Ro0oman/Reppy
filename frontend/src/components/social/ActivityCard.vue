@@ -326,6 +326,7 @@ import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import PhotoCarousel from '@/components/social/PhotoCarousel.vue';
 import EditWorkoutModal from '@/components/training/EditWorkoutModal.vue';
 import { formatDuration, workoutSeconds } from '@/utils/duration';
+import { exerciseName } from '@/utils/exerciseName';
 import { isDeveloper } from '@/utils/developers';
 import { aggregateMuscleActivation } from '@/utils/muscleMap';
 import { buildMuscleShareImage } from '@/composables/useMuscleShare';
@@ -529,7 +530,7 @@ const rankingBadges = computed(() => {
             if (badges.length < 3) {
                 badges.push({
                     icon: Medal,
-                    text: i18n.t('ui_rank_exercise', { rank: r.rank, exercise: i18n.t(r.exercise_type) }),
+                    text: i18n.t('ui_rank_exercise', { rank: r.rank, exercise: exerciseLabel(props.activity.exercises?.find(ex => ex.exercise_type === r.exercise_type) || r) }),
                     class: 'bg-primary-500/10 text-primary-500 border-primary-500/20'
                 });
             }
@@ -540,23 +541,14 @@ const rankingBadges = computed(() => {
 
 const streakLabel = computed(() => {
     const days = Number(props.activity.real_streak) || 0;
-    const label = i18n.locale === 'es' ? 'dias de racha' : 'day streak';
-    return `${days} ${label}`;
+    return i18n.t('community_streak', { n: days });
 });
 
 const latestComment = computed(() => {
     return comments.value.at(-1) || null; // llegan del más antiguo al más nuevo
 });
 
-// Human-readable exercise name. Never leak a raw `hevy_<templateId>` slug from
-// unmapped Hevy imports (issue #294) — show a generic label instead.
-const exerciseLabel = (ex) => {
-    const looksLikeHevySlug = (s) => typeof s === 'string' && /^hevy_/i.test(s);
-    const tk = ex.title_key;
-    if (tk && !looksLikeHevySlug(tk)) return tk.startsWith('ex_') ? i18n.t(tk) : tk;
-    if (looksLikeHevySlug(tk) || looksLikeHevySlug(ex.exercise_type)) return i18n.t('ex_imported_generic');
-    return i18n.t(ex.exercise_type) || ex.exercise_type;
-};
+const exerciseLabel = (ex) => exerciseName(i18n.t, ex.title_key, ex.exercise_type);
 
 const getAttributeName = (type) => {
     const types = {

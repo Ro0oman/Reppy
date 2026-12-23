@@ -140,7 +140,7 @@ router.delete('/remove/:friendId', authenticate, async (req, res) => {
 router.get('/list', authenticate, async (req, res) => {
   try {
     const result = await query(
-      `SELECT u.id, u.name, u.avatar_url, u.total_reps,
+      `SELECT u.id, u.name, u.avatar_url, u.total_reps, u.current_level,
               b.css_value as border_css,
               ${prestigeSql('u')},
               a.css_value as avatar_css

@@ -88,6 +88,7 @@ import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
 import { exerciseSeconds, formatDuration } from '@/utils/duration';
+import { exerciseName } from '@/utils/exerciseName';
 
 const props = defineProps({
   // Una fila por día y ejercicio: count, unit y el daño registrado.
@@ -151,13 +152,6 @@ const recent = computed(() => {
 });
 const critDays = computed(() => new Set(recent.value.filter(r => r.crit).map(r => r.date)).size);
 
-const exerciseName = (r) => {
-  const key = r.title_key || r.exercise_type;
-  if (/^hevy_/i.test(key)) return i18n.t('ex_imported_generic');
-  if (key.startsWith('ex_')) return i18n.t(key);
-  return r.title_key ? r.title_key : i18n.t(key);
-};
-
 const split = computed(() => {
   let entries;
   if (metric.value === 'types') {
@@ -170,7 +164,7 @@ const split = computed(() => {
   } else {
     const map = new Map();
     for (const r of recent.value) {
-      const entry = map.get(r.exercise_type) || [r.exercise_type, exerciseName(r), 0];
+      const entry = map.get(r.exercise_type) || [r.exercise_type, exerciseName(i18n.t, r.title_key, r.exercise_type), 0];
       entry[2] += VALUE.damage(r);
       map.set(r.exercise_type, entry);
     }

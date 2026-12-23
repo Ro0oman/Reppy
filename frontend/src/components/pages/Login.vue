@@ -120,7 +120,7 @@
 import { ref, reactive, watch, onMounted } from 'vue';
 import { GoogleSignInButton } from 'vue3-google-signin';
 import { useRouter, useRoute } from 'vue-router';
-import { useAuthStore } from '@/stores/auth';
+import { SESSION_EXPIRED_KEY, useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 import { ChevronLeft, Loader2, AlertCircle } from 'lucide-vue-next';
@@ -137,9 +137,9 @@ onMounted(() => {
     mode.value = 'signup';
   }
 
-  if (route.query.expired === '1') {
+  if (sessionStorage.getItem(SESSION_EXPIRED_KEY)) {
+    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
     notificationStore.notify(i18n.t('session_expired'), 'info');
-    router.replace({ query: route.query.mode === 'signup' ? { mode: 'signup' } : {} });
   }
 
   if (route.query.ref) {
@@ -165,6 +165,13 @@ watch(() => route.query.mode, (nextMode) => {
   else if (nextMode === 'login') mode.value = 'login';
 });
 
+/** A la página que pidió entrar (`?next=`, siempre de la propia app) o a Entrenar. */
+const goToApp = () => {
+  const { next } = route.query;
+  const inApp = typeof next === 'string' && /^\/(?!\/)/.test(next);
+  router.push(inApp ? next : `/${i18n.locale}/dashboard`);
+};
+
 const handleSubmit = async () => {
   loading.value = true;
   errorMessage.value = '';
@@ -174,24 +181,22 @@ const handleSubmit = async () => {
     } else {
       await authStore.login({ email: form.email, password: form.password });
     }
-    router.push(`/${i18n.locale}/dashboard`);
+    goToApp();
   } catch (error) { errorMessage.value = error.message; }
   finally { loading.value = false; }
 };
 
 const handleLoginSuccess = async (response) => {
-  try { 
+  errorMessage.value = '';
+  try {
     await authStore.loginWithGoogle(response.credential);
-    router.push(`/${i18n.locale}/dashboard`);
-  }
-  catch (error) {
-    console.error('Google link failed:', error);
-    errorMessage.value = 'login_google_error';
+    goToApp();
+  } catch (error) {
+    errorMessage.value = error.message === 'ERR_SERVER' ? 'login_google_error' : error.message;
   }
 };
 
 const handleLoginError = () => {
-  console.error('Google Auth failed');
   errorMessage.value = 'login_google_error';
 };
 

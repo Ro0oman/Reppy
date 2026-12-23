@@ -225,6 +225,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 import { useTrainingStore } from '@/stores/training';
+import { formatClock } from '@/utils/duration';
 import { markPushPromptEligible } from '@/utils/pushEligibility.js';
 
 const props = defineProps({
@@ -324,13 +325,6 @@ watch(sessionOpen, (open) => {
   document.body.style.overflow = open ? 'hidden' : '';
 });
 
-const formatClock = (total) => {
-  const s = Math.max(0, Number(total) || 0);
-  const h = Math.floor(s / 3600);
-  const mm = String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-};
 const elapsedLabel = computed(() => formatClock(elapsedSeconds.value));
 
 const createSetLogs = () => {

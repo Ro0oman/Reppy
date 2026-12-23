@@ -5,10 +5,15 @@
       <p class="text-[10px] font-black text-muted uppercase tracking-[0.4em] mt-8">{{ i18nStore.t('profile_decrypting') }}</p>
     </div>
     
+    <div v-else-if="notFound" class="py-32 text-center">
+      <h1 class="text-xl font-bold text-foreground">{{ i18nStore.t('profile_not_found') }}</h1>
+      <p class="mt-2 text-sm text-muted">{{ i18nStore.t('profile_not_found_desc') }}</p>
+    </div>
+
     <template v-else>
 
       <ProfileHeader :user="user" :social="social" :is-own="isOwnProfile"
-        @edit="showSettingsModal = true" @logout="handleLogout" @zoom="showZoom = true"
+        @edit="showSettingsModal = true" @logout="authStore.logout()" @zoom="showZoom = !!user.avatar_url"
         @change-avatar="showAvatarSelector = true" @banner="user.banner_url = $event" @level="showRpg = true" @customize="showCustomize = true" />
 
       <!-- Progreso hacia el próximo prestigio (solo en tu perfil) -->
@@ -25,12 +30,12 @@
           <button @click="challengingUser = user"
             class="inline-flex items-center gap-2 rounded-xl bg-primary-500 hover:bg-primary-600 px-4 py-2.5 text-sm font-bold text-white active:scale-95 transition-all shadow-lg shadow-primary-500/20">
             <Swords class="w-4 h-4" />
-            {{ i18nStore.t('pvp_challenge_btn') || 'Retar' }}
+            {{ i18nStore.t('pvp_challenge_btn') }}
           </button>
           <button @click="comparingUser = user"
             class="tap-card inline-flex items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-4 py-2.5 text-sm font-semibold text-muted hover:text-foreground transition-all">
             <BarChart3 class="w-4 h-4" />
-            {{ i18nStore.t('ui_compare') || 'Comparar' }}
+            {{ i18nStore.t('ui_compare') }}
           </button>
         </template>
       </div>
@@ -102,7 +107,7 @@
                 <component :is="getIconForType(item.type)" class="w-4 h-4 text-primary-500/70" />
               </div>
               <div>
-                <p class="text-sm font-semibold text-foreground">{{ i18nStore.t(item.type)||item }}</p>
+                <p class="text-sm font-semibold text-foreground">{{ exerciseName(i18nStore.t, titles[item.type], item.type) }}</p>
                 <p class="text-xs text-muted tabular-nums">{{ item.unit === 'seconds' ? formatDuration(item.count) : `${item.count} ${i18nStore.t('ui_reps')}` }}</p>
               </div>
             </div>
@@ -148,7 +153,7 @@
     <!-- RPG Info Modal (The Codex) -->
     <CodexModal :show="showInfoModal" :initial-tab="codexTab" @close="showInfoModal = false" />
     <!-- Issue 88: Settings Modal -->
-    <SettingsModal :show="showSettingsModal" :initial-data="settingsForm" @close="showSettingsModal = false" @updated="onProfileUpdated" />
+    <SettingsModal :show="showSettingsModal" :initial-data="settingsForm" @close="showSettingsModal = false" @updated="onProfileUpdated" @imported="fetchProfile" />
 
     <!-- PvP and Comparison Modals -->
     <Teleport to="body">
@@ -184,8 +189,8 @@
                    <Camera class="w-8 h-8 text-primary-500" />
                 </div>
                 <div class="text-center">
-                   <p class="text-xs font-black text-foreground uppercase tracking-widest">{{ i18nStore.t('ui_upload_custom') || 'SUBIR AVATAR PERSONALIZADO' }}</p>
-                   <p class="text-xs font-bold text-muted uppercase tracking-widest mt-1 opacity-60">{{ i18nStore.t('ui_compressed_info') || 'Se comprimirá automáticamente para optimizar carga' }}</p>
+                   <p class="text-xs font-black text-foreground uppercase tracking-widest">{{ i18nStore.t('ui_upload_custom') }}</p>
+                   <p class="text-xs font-bold text-muted uppercase tracking-widest mt-1 opacity-60">{{ i18nStore.t('ui_compressed_info') }}</p>
                 </div>
                 <input type="file" ref="fileInput" hidden accept="image/*" @change="handleCustomAvatar" />
              </div>
@@ -261,6 +266,7 @@ import PvpConfigModal from '@/components/modals/PvpConfigModal.vue';
 import UserCompareModal from '@/components/modals/UserCompareModal.vue';
 import axios from 'axios';
 import { formatDuration } from '@/utils/duration';
+import { exerciseName } from '@/utils/exerciseName';
 import { Moon, Sun, Monitor } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -291,8 +297,9 @@ onUnmounted(() => {
 const stats = ref({});
 const heatmapData = ref([]);
 const social = ref({ workouts: 0, followers: 0, following: 0 });
-const transactions = ref([]);
+const titles = ref({}); // slug → nombre de los ejercicios de este perfil
 const loading = ref(true);
+const notFound = ref(false);
 const activeExercise = ref('all');
 const showInfoModal = ref(false);
 const showRpg = ref(false);
@@ -348,18 +355,13 @@ const handleCustomAvatar = async (event) => {
         notificationStore.notify(i18nStore.t('profile_updated'), 'success');
         showAvatarSelector.value = false;
       } catch (err) {
-        notificationStore.notify('Error uploading avatar', 'error');
+        notificationStore.notify(err.response?.data?.message || i18nStore.t('profile_avatar_failed'), 'error');
       }
     };
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
 };
-
-// Pagination State
-const transactionsPage = ref(1);
-const hasMoreTransactions = ref(true);
-const loadingMore = ref(false);
 
 const getIconForType = (type) => {
   const icons = {
@@ -406,7 +408,7 @@ const getAttrColor = (lvl) => {
 
 const isOwnProfile = computed(() => !!authStore.user?.id && (!props.userId || props.userId === authStore.user.id));
 
-const settingsForm = ref({ name: '', daily_goal: 0, body_weight: 0 });
+const settingsForm = ref({});
 
 const selectAvatar = async (url) => {
   try {
@@ -417,7 +419,7 @@ const selectAvatar = async (url) => {
     notificationStore.notify(i18nStore.t('profile_updated'), 'success');
     showAvatarSelector.value = false;
   } catch (err) {
-    notificationStore.notify('Error updating avatar protocol', 'error');
+    notificationStore.notify(err.response?.data?.message || i18nStore.t('profile_avatar_failed'), 'error');
   }
 };
 
@@ -431,74 +433,46 @@ const getClassLabel = (i) => {
   return classes[i-1] || 'Recruit';
 };
 
+/** Lo que se edita en Ajustes. */
+const editable = (u) => ({
+  name: u.name,
+  daily_goal: u.daily_goal,
+  bio: u.bio || '',
+  profile_link: u.profile_link || '',
+  is_private: u.is_private === true,
+});
+
 const onProfileUpdated = (updatedUser) => {
   user.value = { ...user.value, ...updatedUser };
-  settingsForm.value = { 
-    name: updatedUser.name, 
-    daily_goal: updatedUser.daily_goal, 
-    body_weight: updatedUser.body_weight,
-    bio: updatedUser.bio || '',
-    profile_link: updatedUser.profile_link || ''
-  };
-};
-
-const handleLogout = () => {
-    authStore.logout();
-    window.location.href = '/';
+  settingsForm.value = editable(updatedUser);
 };
 
 const fetchProfile = async () => {
   loading.value = true;
-  transactionsPage.value = 1;
-  hasMoreTransactions.value = true;
+  notFound.value = false;
   try {
     const targetId = props.userId || authStore.user?.id;
     if (!targetId) {
       router.push({ name: 'login', params: { lang: i18nStore.locale } });
       return;
     }
-    const res = await axios.get(`/api/profile/${targetId}`, {
-      params: { type: activeExercise.value }
-    });
-    user.value = res.data.user;
-    stats.value = res.data.stats;
-    heatmapData.value = res.data.heatmap.map(row => ({ ...row, title_key: res.data.titles?.[row.exercise_type] }));
-    social.value = res.data.social || social.value;
-    transactions.value = res.data.transactions || [];
-    
-    // Check if there might be more based on default limit (20)
-    hasMoreTransactions.value = (res.data.transactions || []).length === 20;
+    const { data } = await axios.get(`/api/profile/${targetId}`, { params: { type: activeExercise.value } });
+    user.value = data.user;
+    stats.value = data.stats;
+    titles.value = data.titles || {};
+    heatmapData.value = data.heatmap.map(row => ({ ...row, title_key: titles.value[row.exercise_type] }));
+    social.value = data.social || social.value;
 
     if (isOwnProfile.value) {
-      settingsForm.value = { name: user.value.name, daily_goal: user.value.daily_goal, body_weight: user.value.body_weight, bio: user.value.bio || '', profile_link: user.value.profile_link || '' };
+      settingsForm.value = editable(user.value);
       // Sync global header
       await authStore.fetchProfile();
     }
-  } catch (err) { notificationStore.notify('Profile sync failed', 'error'); }
-  finally { loading.value = false; }
-};
-
-const fetchMoreTransactions = async () => {
-  if (loadingMore.value || !hasMoreTransactions.value) return;
-  loadingMore.value = true;
-  try {
-    const targetId = props.userId || authStore.user?.id;
-    const nextPage = transactionsPage.value + 1;
-    const res = await axios.get(`/api/profile/${targetId}/transactions`, {
-      params: { page: nextPage, limit: 20 }
-    });
-    
-    if (res.data.transactions && res.data.transactions.length > 0) {
-      transactions.value.push(...res.data.transactions);
-      transactionsPage.value = nextPage;
-      hasMoreTransactions.value = res.data.hasMore;
-    } else {
-      hasMoreTransactions.value = false;
-    }
   } catch (err) {
-    notificationStore.notify('Error loading more transactions', 'error');
+    if (err.response?.status === 404) notFound.value = true;
+    else notificationStore.notify(i18nStore.t('profile_load_failed'), 'error');
   } finally {
-    loadingMore.value = false;
+    loading.value = false;
   }
 };
 

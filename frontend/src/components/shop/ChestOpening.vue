@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="show" class="cursor-pointer fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4 bg-black/95 backdrop-blur-lg animate-in overflow-y-auto" @click="handleGlobalClick">
+    <div class="cursor-pointer fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-4 bg-black/95 backdrop-blur-lg animate-in overflow-y-auto" @click="handleGlobalClick">
       <!-- Main Container (Clash Royale Style) -->
       <div v-if="clashMode" key="clash" class="relative w-full max-w-4xl flex flex-col items-center justify-center min-h-[100dvh]">
         <!-- Close Button -->
@@ -90,8 +90,11 @@
                  <h2 class="text-4xl md:text-6xl font-bold text-white   tracking-tighter leading-none mb-6 drop-shadow-2xl">
                     {{ activeReward.type === 'coins' ? `+${activeReward.amount}` : activeReward.data.name }}
                  </h2>
-                 <p class="text-zinc-500 text-[11px] md:text-sm font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">
-                    {{ activeReward.message || activeReward.data?.description }}
+                 <p v-if="activeReward.note" class="text-primary-400 text-[11px] md:text-sm font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">
+                    {{ noteLabel(activeReward) }}
+                 </p>
+                 <p v-if="activeReward.type === 'item'" class="mt-2 text-zinc-500 text-[11px] md:text-sm font-bold uppercase tracking-widest max-w-xs mx-auto leading-relaxed">
+                    {{ activeReward.data.description }}
                  </p>
               </div>
               
@@ -124,7 +127,7 @@
                     <p class="text-sm font-black text-white uppercase italic leading-none mb-2">
                        {{ r.type === 'coins' ? '+' + r.amount : r.data.name }}
                     </p>
-                    <p class="text-xs font-bold text-zinc-500 uppercase tracking-widest">{{ r.type === 'coins' ? r.message : getRarityLabel(r.data.rarity) }}</p>
+                    <p class="text-xs font-bold text-zinc-500 uppercase tracking-widest">{{ r.type === 'coins' ? noteLabel(r) : getRarityLabel(r.data.rarity) }}</p>
                  </div>
               </div>
            </div>
@@ -137,8 +140,8 @@
 
       </div>
 
-      <!-- Legacy CS:GO Style (for Level Chests or simple rewards) -->
-      <div v-else key="legacy" class="relative w-full max-w-4xl min-h-[100dvh] md:min-h-0 bg-steel-grey/40 border-x md:border border-white/10 rounded-none md:rounded-2xl shadow-[0_0_100px_hsl(var(--primary) / 0.1)] flex flex-col group overflow-hidden" @click.stop>
+      <!-- Ruleta de objetos (cofre de batalla) -->
+      <div v-else key="reel" class="relative w-full max-w-4xl min-h-[100dvh] md:min-h-0 bg-steel-grey/40 border-x md:border border-white/10 rounded-none md:rounded-2xl shadow-[0_0_100px_hsl(var(--primary) / 0.1)] flex flex-col group overflow-hidden" @click.stop>
         <!-- Close Button (Post-Animation) -->
         <button v-if="finished" @click="close" 
           class="absolute top-6 right-6 md:top-8 md:right-8 z-50 p-3 md:p-4 bg-white/5 hover:bg-white/10 rounded-2xl transition-all hover:rotate-90">
@@ -198,9 +201,10 @@
              <h3 class="text-3xl md:text-5xl font-bold text-industrial text-white  tracking-tighter  leading-none px-4">
                {{ reward.item ? reward.item.name : i18n.t('chest_coins_reward', { n: reward.coins }) }}
              </h3>
-             <p class="text-zinc-500 text-[10px] md:text-sm font-bold uppercase tracking-widest leading-relaxed px-6 md:px-8">
-               {{ reward.message }}
+             <p v-if="reward.item" class="text-zinc-500 text-[10px] md:text-sm font-bold uppercase tracking-widest leading-relaxed px-6 md:px-8">
+               {{ reward.item.description }}
              </p>
+             <p v-for="extra in extras" :key="extra" class="text-sm md:text-lg font-black text-yellow-400">{{ extra }}</p>
           </div>
           <button @click="close" class="btn-reppy !px-12 md:!px-16 !py-4 md:!py-5 !text-base md:!text-lg shadow-2xl mb-8 md:mb-0">
             {{ i18n.t('x_chest_collect') }}
@@ -225,25 +229,28 @@ import { useI18nStore } from '@/stores/i18n';
 const i18n = useI18nStore();
 const { playChest, playClickBlip, playLevelUp } = useAudio();
 const props = defineProps({
-  show: Boolean,
-  reward: Object,
-  reelItems: Array
+  // Lo que devuelve useChests: { chest, item, coins, rewards, reelItems }.
+  reward: { type: Object, required: true }
 });
 
 const emit = defineEmits(['close']);
 
-// Clash Royale Mode State
-const clashMode = computed(() => props.reward?.rewards && props.reward.rewards.length > 0);
+// El cofre de batalla se abre con la ruleta de objetos; los demás, carta a carta.
+const clashMode = computed(() => props.reward.chest !== 'level');
 const currentRevealIndex = ref(-1);
 const activeReward = computed(() => (clashMode.value && currentRevealIndex.value >= 0) ? props.reward.rewards[currentRevealIndex.value] : null);
-const isLegendaryChest = computed(() => {
-  if (!clashMode.value) return false;
-  // If the rewards contain a guaranteed legendary at the start or are from the legendary endpoint
-  return props.reward.rewards.some(r => r.message === 'LEGENDARIO GARANTIZADO' || r.message === 'Oro Legendario');
-});
-const isEpicChest = computed(() => {
-  if (!clashMode.value) return false;
-  return props.reward.rewards.some(r => r.message === 'EPICO GARANTIZADO' || r.message === 'Oro Épico');
+const isLegendaryChest = computed(() => props.reward.chest === 'legendary');
+const isEpicChest = computed(() => props.reward.chest === 'epic');
+
+/** Por qué ha salido eso (`note` en backend/utils/chests.js). */
+const noteLabel = (reward) => reward.note ? i18n.t(`chest_note_${reward.note}`) : '';
+
+/** En la ruleta, lo que ha salido además del objeto principal. */
+const extras = computed(() => {
+  const { item, coins, rewards } = props.reward;
+  if (!item) return [];
+  const others = rewards.filter(r => r.type === 'item' && r.data.id !== item.id).map(r => `+ ${r.data.name}`);
+  return [...others, i18n.t('chest_coins_reward', { n: coins })];
 });
 
 const isLegendaryReward = computed(() => {
@@ -255,24 +262,20 @@ const isLegendaryReward = computed(() => {
 const clickedFlash = ref(false);
 const isShaking = ref(false);
 
-// Legacy Reel State
+// Ruleta
 const reelRef = ref(null);
 const localReel = ref([]);
-const legacyFinished = ref(false);
+const reelFinished = ref(false);
 const translateX = ref(0);
 const winningIndex = 32;
 
 const finished = computed(() => {
   if (clashMode.value) return currentRevealIndex.value >= props.reward.rewards.length;
-  return legacyFinished.value;
+  return reelFinished.value;
 });
 
-onMounted(async () => {
-  if (props.show) {
-    if (!clashMode.value) {
-      startLegacyAnimation();
-    }
-  }
+onMounted(() => {
+  if (!clashMode.value) startReel();
 });
 
 const handleGlobalClick = () => {
@@ -325,36 +328,29 @@ const revealNext = () => {
   }
 };
 
-const startLegacyAnimation = async () => {
-  legacyFinished.value = false;
-  const items = [...props.reelItems];
-  while (items.length < 60) items.push(...props.reelItems);
-  
-  localReel.value = items.slice(0, winningIndex);
-  if (props.reward.item) {
-    localReel.value.push(props.reward.item);
-  } else {
-    localReel.value.push({ name: i18n.t('shop_reppy_coins'), type: 'coins', is_seasonal: false });
-  }
-  localReel.value.push(...items.slice(winningIndex, 65));
+const startReel = async () => {
+  const coins = { name: i18n.t('shop_reppy_coins'), type: 'coins' };
+  // Sin objetos que enseñar pasan monedas: repetir una lista vacía hasta 60 no acababa nunca.
+  const source = props.reward.reelItems?.length ? props.reward.reelItems : [coins];
+  const items = Array.from({ length: 65 }, (_, i) => source[i % source.length]);
+  localReel.value = [...items.slice(0, winningIndex), props.reward.item || coins, ...items.slice(winningIndex)];
 
   await nextTick();
   translateX.value = 0;
 
   setTimeout(() => {
-    const reelContainer = document.querySelector('.relative.py-10, .relative.py-16'); 
-    if (!reelContainer) return;
-    
-    const containerWidth = reelContainer.offsetWidth;
+    const container = reelRef.value?.parentElement;
+    if (!container) return;
+
     const isMobile = window.innerWidth < 768;
     const itemWidth = isMobile ? 140 : 188;
-    
-    const stopOffset = (Math.random() * 0.4 + 0.3) * itemWidth; 
-    const midX = (containerWidth / 2) - (winningIndex * itemWidth) - (itemWidth / 2) - stopOffset;
-    translateX.value = midX;
+
+    // La aguja para sobre el premio, en un punto distinto cada vez y nunca en el borde.
+    const stopAt = winningIndex + 0.3 + Math.random() * 0.4;
+    translateX.value = container.offsetWidth / 2 - stopAt * itemWidth;
 
     setTimeout(() => {
-      legacyFinished.value = true;
+      reelFinished.value = true;
       playChest();
       confetti({
         particleCount: isMobile ? 100 : 200,

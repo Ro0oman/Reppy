@@ -13,8 +13,8 @@
             <Swords class="w-6 h-6 text-primary-500" />
           </div>
           <div>
-            <h2 class="text-xl font-black text-white italic uppercase tracking-tighter">{{ i18n.t('pvp_config_title') || 'BATTLE_CONFIG_SYSTEM' }}</h2>
-            <p class="text-[10px] font-bold text-muted uppercase tracking-[0.2em] mt-1">{{ i18n.t('ui_pvp_config') }} vs {{ target?.user_name || target?.name || 'Operative' }}</p>
+            <h2 class="text-xl font-black text-white italic uppercase tracking-tighter">{{ i18n.t('pvp_config_title') }}</h2>
+            <p class="text-[10px] font-bold text-muted uppercase tracking-[0.2em] mt-1">{{ i18n.t('pvp_vs') }} {{ target?.user_name || target?.name }}</p>
           </div>
         </div>
         <button @click="$emit('close')" class="p-2 hover:bg-white/5 rounded-xl transition-all">
@@ -29,12 +29,13 @@
            <img 
              :src="currentBgUrl" 
              class="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" 
-             @error="(e) => e.target.src = '/images/pvp/default.webp'"
+             alt=""
+             @error="showDefaultArena"
            />
            <div class="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
            <div class="absolute bottom-4 left-6">
               <span class="text-xs font-black text-primary-500 uppercase tracking-[0.4em] block mb-1">{{ i18n.t('pvp_field_preview') }}</span>
-              <span class="text-xs font-black text-white uppercase italic tracking-widest">{{ form.customBattlefield ? 'CUSTOM_ARENA' : form.battlefield }}</span>
+              <span class="text-xs font-black text-white uppercase italic tracking-widest">{{ form.customBattlefield ? i18n.t('pvp_custom_bg') : form.battlefield }}</span>
            </div>
         </div>
 
@@ -43,7 +44,7 @@
           <label class="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em]">{{ i18n.t('pvp_select_battlefield') }}</label>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
              <button 
-               v-for="bg in battlefields" 
+               v-for="bg in ARENAS"
                :key="bg"
                @click="form.battlefield = bg; form.customBattlefield = ''"
                class="p-4 rounded-2xl border transition-all text-center group relative overflow-hidden"
@@ -109,7 +110,7 @@
               <div v-if="form.isCustomTime" class="mt-4 animate-in slide-in-from-top-2 duration-200">
                 <div class="flex items-center gap-4 bg-black/40 border border-white/10 rounded-xl px-4 py-2">
                   <input 
-                    v-model="form.customTimeMinutes" 
+                    v-model.number="form.customTimeMinutes"
                     type="range" 
                     min="1" 
                     max="30" 
@@ -136,7 +137,7 @@
                <span class="text-[10px] font-black uppercase italic">{{ i18n.t(ex) }}</span>
              </button>
           </div>
-          <p v-if="form.allowedExercises.length === 0" class="text-xs text-red-500 font-bold uppercase tracking-widest animate-pulse">Minimun 1 exercise required</p>
+          <p v-if="form.allowedExercises.length === 0" class="text-xs text-red-500 font-bold uppercase tracking-widest animate-pulse">{{ i18n.t('pvp_min_exercise') }}</p>
         </div>
 
         <!-- AntiCheat -->
@@ -152,7 +153,10 @@
            </div>
            <button 
              @click="form.anticheatEnabled = !form.anticheatEnabled"
-             class="w-12 h-6 rounded-full relative transition-all"
+             role="switch"
+             :aria-checked="form.anticheatEnabled"
+             :aria-label="i18n.t('pvp_anticheat')"
+             class="shrink-0 w-12 h-6 rounded-full relative transition-all"
              :class="form.anticheatEnabled ? 'bg-primary-500' : 'bg-white/10'"
            >
              <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition-all" :class="form.anticheatEnabled ? 'right-1' : 'left-1'"></div>
@@ -178,11 +182,12 @@
 
 <script setup>
 import { reactive, ref, computed } from 'vue';
-import { X, Swords, ShieldCheck, Loader2, ArrowBigUp, Shield, Footprints, Image as ImageIcon } from 'lucide-vue-next';
+import { X, Swords, ShieldCheck, Loader2, ArrowBigUp, Shield, Footprints } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
 import axios from 'axios';
 import { useRouter } from 'vue-router';
 import { useNotificationStore } from '@/stores/notification';
+import { ARENAS, DEFAULT_ARENA, arenaImage, showDefaultArena } from '@/utils/pvpArenas';
 
 const props = defineProps({
   show: Boolean,
@@ -195,14 +200,6 @@ const router = useRouter();
 const notificationStore = useNotificationStore();
 
 const loading = ref(false);
-const battlefields = ['Default Reppy', 'Dark Arena', 'Neon Gym', 'Forest Temple', 'Steel Dungeon'];
-const presetImages = {
-  'Default Reppy': '/images/pvp/default.webp',
-  'Dark Arena': '/images/pvp/dark_arena.webp',
-  'Neon Gym': '/images/pvp/neon_gym.webp',
-  'Forest Temple': '/images/pvp/forest_temple.webp',
-  'Steel Dungeon': '/images/pvp/steel_dungeon.webp'
-};
 const durations = [
   { val: 60, label: '1 min' },
   { val: 300, label: '5 min' },
@@ -215,18 +212,13 @@ const form = reactive({
   timeLimit: 60,
   customTimeMinutes: 1,
   isCustomTime: false,
-  battlefield: 'Default Reppy',
+  battlefield: DEFAULT_ARENA,
   customBattlefield: '',
   allowedExercises: ['pullups', 'pushups'],
   anticheatEnabled: true
 });
 
-const currentBgUrl = computed(() => {
-  if (form.customBattlefield && form.customBattlefield.startsWith('http')) {
-    return form.customBattlefield;
-  }
-  return presetImages[form.battlefield] || presetImages['Default Reppy'];
-});
+const currentBgUrl = computed(() => arenaImage(form.customBattlefield || form.battlefield));
 
 const toggleExercise = (ex) => {
   const idx = form.allowedExercises.indexOf(ex);
@@ -244,20 +236,20 @@ const getExIcon = (ex) => {
 const initChallenge = async () => {
   loading.value = true;
   try {
-    const finalTimeLimit = form.isCustomTime ? form.customTimeMinutes * 60 : form.timeLimit;
-    const finalBattlefield = form.customBattlefield || form.battlefield;
-
     const res = await axios.post('/api/pvp/challenge', {
       challengedId: props.target.user_id || props.target.id,
-      ...form,
-      timeLimit: finalTimeLimit,
-      battlefield: finalBattlefield
+      maxHp: form.maxHp,
+      timeLimit: form.isCustomTime ? form.customTimeMinutes * 60 : form.timeLimit,
+      battlefield: form.customBattlefield || form.battlefield || DEFAULT_ARENA,
+      allowedExercises: form.allowedExercises,
+      anticheatEnabled: form.anticheatEnabled
     });
     notificationStore.notify(i18n.t('pvp_challenge_sent'), 'success');
     emit('close');
     router.push({ name: 'pvp', params: { id: res.data.id } });
   } catch (e) {
-    notificationStore.notify(i18n.t('pvp_error_init'), 'error');
+    // El servidor dice por qué: ya hay un duelo entre los dos, demasiados retos sin contestar…
+    notificationStore.notify(e.response?.data?.message || i18n.t('pvp_challenge_failed'), 'error');
   } finally {
     loading.value = false;
   }

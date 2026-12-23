@@ -183,8 +183,8 @@
           </div>
 
           <!-- Modules (Compact Chests) -->
-          <div v-if="authStore.user?.level_chests > 0 || authStore.user?.boss_chests > 0 || authStore.user?.legendary_chests > 0" class="hidden lg:block space-y-2">
-            <div v-if="authStore.user?.legendary_chests > 0" @click="handleOpenLegendaryChest"
+          <div v-if="hasAnyChest" class="hidden lg:block space-y-2">
+            <div v-if="authStore.user?.legendary_chests > 0" @click="handleOpenChest('legendary')"
                  class="flex items-center justify-between p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 group cursor-pointer hover:bg-amber-500/20 transition-all">
               <div class="flex items-center gap-3">
                 <Trophy class="w-5 h-5 text-amber-500" />
@@ -192,7 +192,7 @@
               </div>
               <Sparkles class="w-4 h-4 text-amber-500 animate-pulse" />
             </div>
-            <div v-if="authStore.user?.epic_chests > 0" @click="handleOpenEpicChest"
+            <div v-if="authStore.user?.epic_chests > 0" @click="handleOpenChest('epic')"
                  class="flex items-center justify-between p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 group cursor-pointer hover:bg-purple-500/20 transition-all">
               <div class="flex items-center gap-3">
                 <Archive class="w-5 h-5 text-purple-500" />
@@ -200,7 +200,7 @@
               </div>
               <Sparkles class="w-4 h-4 text-purple-500 animate-pulse" />
             </div>
-            <div v-if="authStore.user?.level_chests > 0" @click="handleOpenLevelChest"
+            <div v-if="authStore.user?.level_chests > 0" @click="handleOpenChest('level')"
                  class="flex items-center justify-between p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 group cursor-pointer hover:bg-cyan-500/20 transition-all">
               <div class="flex items-center gap-3">
                 <TrendingUp class="w-5 h-5 text-cyan-500" />
@@ -208,7 +208,7 @@
               </div>
               <ChevronRight class="w-4 h-4 text-cyan-500" />
             </div>
-            <div v-if="authStore.user?.boss_chests > 0" @click="handleOpenChest"
+            <div v-if="authStore.user?.boss_chests > 0" @click="handleOpenChest('normal')"
                  class="flex items-center justify-between p-4 rounded-2xl bg-primary-500/10 border border-primary-500/20 group cursor-pointer hover:bg-primary-500/20 transition-all">
               <div class="flex items-center gap-3">
                 <Archive class="w-5 h-5 text-primary-500" />
@@ -409,13 +409,7 @@
 
 
     <!-- Chest Opening Modal Overlay -->
-    <ChestOpening 
-      v-if="showChestModal" 
-      :show="showChestModal" 
-      :reward="chestReward" 
-      :reel-items="reelItems" 
-      @close="closeChestModal" 
-    />
+    <ChestOpening v-if="openedChest" :reward="openedChest" @close="closeChestModal" />
 
 
     <!-- Item Details Modal (Issue #135) -->
@@ -617,6 +611,7 @@ import CompareModal from '@/components/modals/CompareModal.vue';
 import ActiveEffects from '@/components/ui/ActiveEffects.vue';
 import axios from 'axios';
 import { useAudio } from '@/composables/useAudio';
+import { CHEST_KINDS, useChests } from '@/composables/useChests';
 import { isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
 import ItemIcon from '@/components/ui/ItemIcon.vue';
 import GearLoadout from '@/components/inventory/GearLoadout.vue';
@@ -764,13 +759,13 @@ const chestCards = computed(() => {
   const u = authStore.user || {};
   const defs = [
     { id: 'legendary', count: u.legendary_chests || 0, label: i18n.t('inv_vault_legendary'), rarity: i18n.t('rarity_legendary'), icon: Trophy,
-      cardClass: 'border-amber-500/30 bg-amber-500/5', iconClass: 'text-amber-400', rarityClass: 'text-amber-400 border-amber-500/40', open: handleOpenLegendaryChest },
+      cardClass: 'border-amber-500/30 bg-amber-500/5', iconClass: 'text-amber-400', rarityClass: 'text-amber-400 border-amber-500/40', open: () => handleOpenChest('legendary') },
     { id: 'epic', count: u.epic_chests || 0, label: i18n.t('inv_vault_epic'), rarity: i18n.t('rarity_special'), icon: Archive,
-      cardClass: 'border-purple-500/30 bg-purple-500/5', iconClass: 'text-purple-400', rarityClass: 'text-purple-400 border-purple-500/40', open: handleOpenEpicChest },
+      cardClass: 'border-purple-500/30 bg-purple-500/5', iconClass: 'text-purple-400', rarityClass: 'text-purple-400 border-purple-500/40', open: () => handleOpenChest('epic') },
     { id: 'level', count: u.level_chests || 0, label: i18n.t('inv_vault_evolution'), rarity: i18n.t('rarity_rare'), icon: TrendingUp,
-      cardClass: 'border-cyan-500/30 bg-cyan-500/5', iconClass: 'text-cyan-400', rarityClass: 'text-cyan-400 border-cyan-500/40', open: handleOpenLevelChest },
+      cardClass: 'border-cyan-500/30 bg-cyan-500/5', iconClass: 'text-cyan-400', rarityClass: 'text-cyan-400 border-cyan-500/40', open: () => handleOpenChest('level') },
     { id: 'boss', count: u.boss_chests || 0, label: i18n.t('inv_vault_decrypted'), rarity: i18n.t('rarity_common'), icon: Gift,
-      cardClass: 'border-primary-500/30 bg-primary-500/5', iconClass: 'text-primary-400', rarityClass: 'text-primary-400 border-primary-500/40', open: handleOpenChest },
+      cardClass: 'border-primary-500/30 bg-primary-500/5', iconClass: 'text-primary-400', rarityClass: 'text-primary-400 border-primary-500/40', open: () => handleOpenChest('normal') },
   ];
   return defs.filter(c => c.count > 0);
 });
@@ -1077,13 +1072,10 @@ const rpgStats = computed(() => [
   }
 ]);
 
-const showChestModal = ref(false);
-const openingChest = ref(false);
-const chestReward = ref(null);
-const reelItems = ref([]);
+const { openedChest, chestCount, openChest } = useChests();
 
 // Scroll lock when modal is active
-watch([selectedStat, showChestModal], ([newStat, newChest]) => {
+watch([selectedStat, openedChest], ([newStat, newChest]) => {
   if (newStat || newChest) {
     document.body.style.overflow = 'hidden';
   } else {
@@ -1091,84 +1083,16 @@ watch([selectedStat, showChestModal], ([newStat, newChest]) => {
   }
 });
 
-// Tras abrir un cofre el contador de la UI se actualiza al instante y se recarga el
-// perfil con force: fetchProfile() sin force devuelve la copia en caché durante 10 s,
-// y un contador desfasado deja pulsar «Abrir» otra vez y recibir un 400.
-const spendChest = (field) => {
-  if (authStore.user && authStore.user[field] > 0) authStore.user[field] -= 1;
-  authStore.fetchProfile(true).catch(() => {});
-};
-const resyncChests = () => { authStore.fetchProfile(true).catch(() => {}); };
-
-const handleOpenChest = async () => {
-  if (openingChest.value || authStore.user.boss_chests <= 0) return;
-  openingChest.value = true;
+const handleOpenChest = async (kind) => {
   try {
-    const res = await axios.post('/api/boss/open-chest');
-    chestReward.value = res.data;
-    reelItems.value = res.data.reel_items;
-    showChestModal.value = true;
-    spendChest('boss_chests');
+    await openChest(kind);
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Error al abrir cofre', 'error');
-    resyncChests();
-  } finally {
-    openingChest.value = false;
+    notificationStore.notify(error.response?.data?.message || i18n.t('chest_open_failed'), 'error');
   }
-};
-
-const handleOpenLegendaryChest = async () => {
-  if (openingChest.value || authStore.user.legendary_chests <= 0) return;
-  openingChest.value = true;
-  try {
-    const res = await axios.post('/api/boss/open-legendary-chest');
-    chestReward.value = res.data;
-    reelItems.value = res.data.reel_items;
-    showChestModal.value = true;
-    spendChest('legendary_chests');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Error al abrir cofre legendario', 'error');
-    resyncChests();
-  } finally {
-    openingChest.value = false;
-  }
-};
-
-const handleOpenEpicChest = async () => {
-  if (openingChest.value || authStore.user.epic_chests <= 0) return;
-  openingChest.value = true;
-  try {
-    const res = await axios.post('/api/boss/open-epic-chest');
-    chestReward.value = res.data;
-    reelItems.value = res.data.reel_items;
-    showChestModal.value = true;
-    spendChest('epic_chests');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || 'Error al abrir cofre épico', 'error');
-    resyncChests();
-  } finally {
-    openingChest.value = false;
-  }
-};
-
-const handleOpenLevelChest = async () => {
-  if (openingChest.value) return;
-  openingChest.value = true;
-  try {
-    const res = await axios.post('/api/boss/open-level-chest');
-    chestReward.value = res.data.reward;
-    reelItems.value = res.data.reel_items;
-    showChestModal.value = true;
-    spendChest('level_chests');
-  } catch (err) {
-    notificationStore.notify(err.response?.data?.message || 'Error al abrir cofre', 'error');
-    resyncChests();
-  }
-  finally { openingChest.value = false; }
 };
 
 const closeChestModal = async () => {
-  showChestModal.value = false;
+  openedChest.value = null;
   await fetchInventory();
   await authStore.fetchProfile(true);
 };
@@ -1339,11 +1263,9 @@ const totalChestCount = computed(() => {
 
 const hasAnyChest = computed(() => totalChestCount.value > 0);
 
-const openBestChest = async () => {
-  if (authStore.user?.legendary_chests > 0) return handleOpenLegendaryChest();
-  if (authStore.user?.epic_chests > 0) return handleOpenEpicChest();
-  if (authStore.user?.level_chests > 0) return handleOpenLevelChest();
-  if (authStore.user?.boss_chests > 0) return handleOpenChest();
+const openBestChest = () => {
+  const best = CHEST_KINDS.find(kind => chestCount(kind) > 0);
+  if (best) return handleOpenChest(best);
 };
 
 const isConsumableItem = (item) => item?.type === 'consumable' || item?.type === 'custom';

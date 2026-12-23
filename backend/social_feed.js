@@ -235,6 +235,39 @@ async function hidePrivateKillers(posts) {
   }
 }
 
+// Top 10 histórico de cada ejercicio. Recorre todas las reps que hay: se guarda un minuto en vez
+// de calcularlo cada vez que alguien abre el feed.
+const RANKS_TTL_MS = 60 * 1000;
+let exerciseRanks = null;
+let ranksExpireAt = 0;
+
+/** @returns {Promise<Map<string, {exercise_type: string, rank: number}[]>>} los tres mejores puestos de cada persona */
+function getExerciseRanks() {
+  if (exerciseRanks && Date.now() < ranksExpireAt) return exerciseRanks;
+  ranksExpireAt = Date.now() + RANKS_TTL_MS;
+  exerciseRanks = query(`
+    SELECT user_id, exercise_type, rank FROM (
+      SELECT exercise_type, user_id, RANK() OVER (PARTITION BY exercise_type ORDER BY SUM(count) DESC)::int AS rank
+      FROM reps
+      GROUP BY exercise_type, user_id
+    ) all_ranks
+    WHERE rank <= 10
+    ORDER BY rank, exercise_type
+  `).then(({ rows }) => {
+    const byUser = new Map();
+    for (const { user_id: userId, ...place } of rows) {
+      const places = byUser.get(userId) || [];
+      if (places.length < 3) byUser.set(userId, [...places, place]);
+    }
+    return byUser;
+  }).catch((error) => {
+    console.error('Error fetching exercise ranks:', error);
+    ranksExpireAt = 0; // la próxima vez se vuelve a pedir; el feed sale sin las medallas
+    return new Map();
+  });
+  return exerciseRanks;
+}
+
 /**
  * GET /api/social/feed
  * Returns the activity feed (daily summaries of reps).
@@ -281,6 +314,12 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
     if (profileUser) {
       whereClause = 'WHERE (u.is_private = false OR u.id = $1) AND u.id = $3';
       params.push(profileUser);
+      // `&date=AAAA-MM-DD`: solo ese entreno (el que enlaza un aviso, que puede ser de hace meses).
+      const day = parseDay(req.query.date);
+      if (day) {
+        whereClause += ' AND r.date = $4';
+        params.push(day);
+      }
     }
     const othersFilter = profileUser ? 'AND false' : '';
 
@@ -318,17 +357,6 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
 
         ORDER BY created_at DESC
         LIMIT ${limit} OFFSET $2
-      ),
-      exercise_rankings AS MATERIALIZED (
-        -- Global per-exercise leaderboard, computed once per request (was a
-        -- full-table window scan re-run for every feed row).
-        SELECT exercise_type, user_id, rank FROM (
-          SELECT exercise_type, user_id,
-                 RANK() OVER (PARTITION BY exercise_type ORDER BY SUM(count) DESC) AS rank
-          FROM reps
-          GROUP BY exercise_type, user_id
-        ) all_ranks
-        WHERE rank <= 10
       ),
       daily_stats AS (
         SELECT
@@ -654,21 +682,14 @@ router.get('/feed', optionalAuthenticate, async (req, res) => {
             JOIN daily_stats ds ON ds.user_id = f.user_id AND ds.date = (sc.streak_date - INTERVAL '1 day')::date
           )
           SELECT COUNT(*) FROM streak_calc
-        ), 0) as real_streak,
-        (
-          SELECT JSON_AGG(r_stats) FROM (
-            SELECT exercise_type, rank
-            FROM exercise_rankings er
-            WHERE er.user_id = f.user_id
-            LIMIT 3
-          ) r_stats
-        ) as exercise_ranks
+        ), 0) as real_streak
       FROM feed_base f
       ORDER BY f.created_at DESC
     `, params);
 
     await hidePrivateKillers(feedRes.rows);
-    res.json(feedRes.rows);
+    const ranks = await getExerciseRanks();
+    res.json(feedRes.rows.map(row => ({ ...row, exercise_ranks: ranks.get(row.user_id) || null })));
   } catch (error) {
     console.error('Error fetching social feed:', error);
     res.status(500).json({ message: 'Error fetching social feed' });

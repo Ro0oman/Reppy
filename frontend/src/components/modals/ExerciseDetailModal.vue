@@ -25,7 +25,7 @@
           </div>
           <div>
             <h3 class="text-2xl font-black text-foreground uppercase tracking-tight leading-none">
-              {{ exercise.title_key?.startsWith('ex_') ? i18n.t(exercise.title_key) : exercise.title_key || exercise.slug }}
+              {{ exerciseName(i18n.t, exercise.title_key, exercise.slug) }}
             </h3>
             <p class="text-[10px] font-black uppercase tracking-[0.2em] text-primary-500 mt-1">
               {{ i18n.locale === 'es' ? 'Unidad' : 'Unit' }}: {{ unitText }}
@@ -40,7 +40,7 @@
               {{ i18n.locale === 'es' ? 'Descripcion' : 'Description' }}
             </p>
             <p class="text-xs font-semibold leading-relaxed text-foreground/80">
-              {{ exercise.description_key }}
+              {{ exerciseText(i18n.t, exercise.description_key) }}
             </p>
           </div>
 
@@ -109,6 +109,7 @@ import { computed, ref, watch } from 'vue';
 import { X, Activity, TrendingUp, Loader2 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
+import { exerciseName, exerciseText } from '@/utils/exerciseName';
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },

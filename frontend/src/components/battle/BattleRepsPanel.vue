@@ -93,6 +93,7 @@ import FavoritesModal from '@/components/modals/FavoritesModal.vue';
 import DurationInput from '@/components/training/DurationInput.vue';
 import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { formatDuration } from '@/utils/duration';
+import { exerciseName } from '@/utils/exerciseName';
 
 const props = defineProps({
   loading: { type: Boolean, default: false },
@@ -135,7 +136,7 @@ const exercises = computed(() => {
     return customFavorites.value.slice(0, 8).map((f) => ({
       id: f.slug,
       icon: iconForSlug(f.slug),
-      label: f.title_key?.startsWith('ex_') ? i18n.t(f.title_key) : f.title_key,
+      label: exerciseName(i18n.t, f.title_key, f.slug),
     }));
   }
   return defaultExercises;

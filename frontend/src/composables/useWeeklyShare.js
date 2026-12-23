@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import axios from 'axios';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { useNotificationStore } from '@/stores/notification';
 import { useI18nStore } from '@/stores/i18n';
 
@@ -30,17 +31,6 @@ function setShadow(ctx, blur = 0, color = 'rgba(0,0,0,0.9)') {
 
 function fmtNumber(n) {
   return Number(n || 0).toLocaleString();
-}
-
-function exerciseLabel(slug, locale) {
-  const map = {
-    pullups: locale === 'es' ? 'Dominadas' : 'Pull-ups',
-    pushups: locale === 'es' ? 'Flexiones' : 'Push-ups',
-    squats:  locale === 'es' ? 'Sentadillas' : 'Squats',
-    dips:    locale === 'es' ? 'Fondos' : 'Dips',
-    situps:  locale === 'es' ? 'Abdominales' : 'Sit-ups',
-  };
-  return map[slug] || (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : '—');
 }
 
 function formatWeekRange(start, end) {
@@ -94,7 +84,7 @@ function measureContentHeight(data) {
   return h;
 }
 
-function renderCard(data, locale) {
+function renderCard(data, locale, starName) {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -320,9 +310,7 @@ function renderCard(data, locale) {
 
   // ── Star exercise ────────────────────────────────────────────────────────────
   if (data.starExercise) {
-    const starTxt = locale === 'es'
-      ? `🏅  ${exerciseLabel(data.starExercise, locale).toUpperCase()}  ·  ${fmtNumber(data.starCount)} REPS`
-      : `🏅  ${exerciseLabel(data.starExercise, locale).toUpperCase()}  ·  ${fmtNumber(data.starCount)} REPS`;
+    const starTxt = `🏅  ${starName.toUpperCase()}  ·  ${fmtNumber(data.starCount)} REPS`;
     pill(ctx, starTxt, CX, curY, 'rgba(245,158,11,0.11)', 'rgba(245,158,11,0.32)', AMBER, 30, 80, 74);
     curY += 96;
   }
@@ -356,6 +344,7 @@ function canvasToBlob(canvas) {
 export function useWeeklyShare() {
   const notificationStore = useNotificationStore();
   const i18n = useI18nStore();
+  const { nameOf } = useExerciseUnits();
   const generating = ref(false);
   const weeklyData = ref(null);
   const loading = ref(false);
@@ -380,7 +369,7 @@ export function useWeeklyShare() {
     generating.value = true;
     try {
       if (document.fonts?.ready) await document.fonts.ready;
-      const canvas = renderCard(weeklyData.value, i18n.locale);
+      const canvas = renderCard(weeklyData.value, i18n.locale, nameOf(weeklyData.value.starExercise));
       const blob = await canvasToBlob(canvas);
       const file = new File([blob], 'reppy-mi-semana.png', { type: 'image/png' });
       const gearPart = weeklyData.value.gear?.weapon?.name ? ` · 🗡️ ${weeklyData.value.gear.weapon.name}` : '';

@@ -5,7 +5,7 @@
       <div class="flex flex-col gap-2 sm:gap-3 pt-1 sm:pt-2 relative">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <span class="os-label hidden sm:block">{{ i18n.locale === 'es' ? 'Registro de la escuadra' : 'Squad activity log' }}</span>
+              <span class="os-label hidden sm:block">{{ i18n.t('community_label') }}</span>
               <h1 class="os-display sm:mt-1 text-2xl sm:text-4xl">{{ i18n.t('community') }}</h1>
               <p class="hidden sm:block text-sm text-muted mt-1.5">{{ i18n.t('community_subtitle') }}</p>
             </div>
@@ -15,7 +15,7 @@
               class="shrink-0 inline-flex items-center gap-2 rounded-xl bg-primary-500 hover:bg-primary-600 text-white px-4 py-2.5 text-xs font-bold tracking-tight transition-all active:scale-95 shadow-lg shadow-primary-500/20"
             >
               <Plus class="w-4 h-4" />
-              <span class="hidden xs:inline">{{ i18n.locale === 'es' ? 'Registrar' : 'Log' }}</span>
+              <span class="hidden xs:inline">{{ i18n.t('community_log') }}</span>
             </router-link>
           </div>
           <LivePresence />
@@ -31,7 +31,7 @@
               />
               <div class="min-w-0">
                 <p class="text-xs font-bold text-foreground">
-                  {{ streakStatus.streak }} {{ i18n.locale === 'es' ? 'dias de racha' : 'day streak' }}
+                  {{ i18n.t('community_streak', { n: streakStatus.streak }) }}
                 </p>
                 <p class="text-[11px] font-medium" :class="streakStatus.showRisk ? 'text-amber-300' : 'text-muted/70'">
                   {{ socialStreakLabel }}
@@ -162,7 +162,7 @@
               </div>
               <button @click="showFilter = !showFilter" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/60 bg-foreground/[0.03] hover:bg-foreground/[0.07] transition-all active:scale-95">
                 <SlidersHorizontal class="w-3 h-3 text-muted" />
-                <span class="text-xs font-black uppercase tracking-widest text-muted">Filtro</span>
+                <span class="text-xs font-black uppercase tracking-widest text-muted">{{ i18n.t('community_filter') }}</span>
                 <ChevronDown class="w-3 h-3 text-muted transition-transform duration-200" :class="showFilter ? 'rotate-180' : ''" />
               </button>
             </div>
@@ -198,7 +198,7 @@
             <TransitionGroup name="list">
               <div v-for="user in searchResults" :key="user.id"
                 @click="$emit('viewProfile', user.id)"
-                :title="i18n.locale === 'es' ? `Ver perfil de ${user.name}` : `View ${user.name}'s profile`"
+                :title="i18n.t('ui_view_profile', { name: user.name })"
                 class="tap-card w-full text-left bg-foreground/[0.02] border border-border p-4 rounded-2xl flex items-center justify-between group outline-none">
                 <div class="flex items-center gap-4">
                   <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="48" />
@@ -222,7 +222,7 @@
                 <router-link v-else @click.stop :to="{ name: 'login', params: { lang: i18n.locale } }"
                   class="flex items-center gap-3 px-5 py-2.5 bg-foreground/5 hover:bg-foreground/10 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all text-muted">
                   <UserPlus class="w-3.5 h-3.5" />
-                  {{ i18n.t('login') || 'Login' }}
+                  {{ i18n.t('login') }}
                 </router-link>
               </div>
             </TransitionGroup>
@@ -305,8 +305,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import {
   Users, Search, SearchX, UserPlus, Heart, Check,
@@ -325,7 +325,7 @@ import FeedSidebar from '@/components/social/FeedSidebar.vue';
 import PvpBattlesTab from '@/components/social/PvpBattlesTab.vue';
 import AsyncChallengesTab from '@/components/social/AsyncChallengesTab.vue';
 import LivePresence from '@/components/ui/LivePresence.vue';
-import { computed } from 'vue';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
 
 const emit = defineEmits(['viewProfile', 'start']);
 
@@ -338,15 +338,19 @@ const searchResults = ref([]);
 const friends = ref([]);
 const loadingSearch = ref(false);
 const activeExercise = ref('all');
+const { nameOf } = useExerciseUnits();
 const route = useRoute();
+const router = useRouter();
 const VALID_TABS = ['feed', 'rankings', 'battles', 'challenges'];
-const activeTab = ref(VALID_TABS.includes(route.query.tab) ? route.query.tab : 'feed');
+// La pestaña vive en la dirección: un aviso o un enlace la abren aunque ya se esté aquí.
+const activeTab = computed({
+  get: () => (VALID_TABS.includes(route.query.tab) ? route.query.tab : 'feed'),
+  set: (tab) => router.replace({ query: tab === 'feed' ? {} : { tab } }),
+});
 const showFilter = ref(false);
 const streakStatus = ref(null);
 
-const activeExerciseLabel = computed(() => {
-  return i18n.t(activeExercise.value);
-});
+const activeExerciseLabel = computed(() => (activeExercise.value === 'all' ? i18n.t('community_all') : nameOf(activeExercise.value)));
 
 const activeBoss = computed(() => bossStore.activeBoss?.boss || null);
 const bossHealthPercent = computed(() => {
@@ -356,21 +360,25 @@ const bossHealthPercent = computed(() => {
 
 const fetchActiveBoss = () => bossStore.fetchActiveBoss();
 
-const searchUsers = async () => {
-  if (!searchQuery.value) {
-    searchResults.value = [];
-    return;
-  }
+// Se busca al dejar de escribir, y solo vale la respuesta a lo último que se escribió.
+let searchTimer = null;
+const searchUsers = () => {
+  clearTimeout(searchTimer);
   loadingSearch.value = true;
-  try {
-    const response = await axios.get(`/api/social/search?q=${encodeURIComponent(searchQuery.value)}`);
-    searchResults.value = response.data;
-  } catch (error) {
-    console.error('Error searching users:', error);
-  } finally {
-    loadingSearch.value = false;
-  }
+  searchTimer = setTimeout(async () => {
+    const typed = searchQuery.value.trim();
+    const isLast = () => typed === searchQuery.value.trim();
+    try {
+      const results = typed ? (await axios.get('/api/social/search', { params: { q: typed } })).data : [];
+      if (isLast()) searchResults.value = results;
+    } catch (error) {
+      console.error('Error searching users:', error);
+    } finally {
+      if (isLast()) loadingSearch.value = false;
+    }
+  }, 250);
 };
+onUnmounted(() => clearTimeout(searchTimer));
 
 const addFriend = async (friendId) => {
   if (!authStore.isAuthenticated) return;
@@ -381,7 +389,7 @@ const addFriend = async (friendId) => {
     notificationStore.notify(i18n.t('friend_added'), 'success');
   } catch (error) {
     console.error('Error adding friend:', error);
-    notificationStore.notify(i18n.t('friend_add_failed'), 'error');
+    notificationStore.notify(error.response?.data?.message || i18n.t('friend_add_failed'), 'error');
   }
 };
 
@@ -427,25 +435,9 @@ const fetchSocialStats = async () => {
 const fomoMessage = computed(() => {
   const r = socialStats.value?.rivalry;
   if (!r || !authStore.isAuthenticated) return null;
-  const isEs = i18n.locale === 'es';
-
-  // "#1 this week — keep it up!"
-  if (r.myRank === 1) {
-    return {
-      type: 'leading',
-      text: isEs ? `Vas #1 esta semana 🔥 Nadie te alcanza… por ahora.` : `You're #1 this week 🔥 Nobody's caught you… yet.`,
-      cta: null,
-    };
-  }
-  // "X is just N reps ahead — log now"
+  if (r.myRank === 1) return { type: 'leading', text: i18n.t('rival_leading'), cta: null };
   if (r.rivalName && r.repsDiff !== null && r.repsDiff <= 150) {
-    return {
-      type: 'rival',
-      text: isEs
-        ? `${r.rivalName} te lleva solo ${r.repsDiff} reps esta semana`
-        : `${r.rivalName} is just ${r.repsDiff} reps ahead this week`,
-      cta: isEs ? 'Alcánzale' : 'Catch up',
-    };
+    return { type: 'rival', text: i18n.t('rival_ahead', { name: r.rivalName, reps: r.repsDiff }), cta: i18n.t('rival_catch') };
   }
   return null;
 });
@@ -463,14 +455,10 @@ const fetchStreakStatus = async () => {
 const socialStreakLabel = computed(() => {
   const status = streakStatus.value;
   if (!status) return '';
-  if (status.trainedToday) return i18n.locale === 'es' ? 'Ya esta protegida hoy.' : 'Already protected today.';
-  if (status.frozenToday) return i18n.locale === 'es' ? 'Congelada hasta manana.' : 'Frozen until tomorrow.';
-  if (status.isAtRisk) {
-    return i18n.locale === 'es'
-      ? `En riesgo: quedan ${status.hoursLeftToday} h.`
-      : `At risk: ${status.hoursLeftToday} h left.`;
-  }
-  return i18n.locale === 'es' ? 'Entrena hoy para subirla.' : 'Train today to grow it.';
+  if (status.trainedToday) return i18n.t('streak_protected_trained');
+  if (status.frozenToday) return i18n.t('streak_protected_frozen');
+  if (status.isAtRisk) return i18n.t('streak_at_risk', { hours: status.hoursLeftToday });
+  return i18n.t('streak_start_hint');
 });
 
 onMounted(() => {

@@ -108,7 +108,9 @@ test('cambiar la contraseña cierra las demás sesiones y deja abierta esta', op
   assert.equal((await change({ current_password: 'contraseña1', new_password: 'corta' })).json.code, 'ERR_WEAK_PASSWORD');
   assert.equal((await change({ current_password: 'contraseña1', new_password: 'contraseña1' })).json.code, 'ERR_SAME_PASSWORD');
   assert.equal((await change({})).status, 400);
-  assert.equal((await api.call('GET', '/users/me', { as: id })).status, 200, 'los fallos no cierran la sesión');
+  const me = await api.call('GET', '/users/me', { as: id });
+  assert.equal(me.status, 200, 'los fallos no cierran la sesión');
+  assert.deepEqual([me.json.has_password, me.json.password_hash], [true, undefined]);
 
   const { status, json } = await change({ current_password: 'contraseña1', new_password: 'contraseña2' });
   assert.equal(status, 200);
@@ -119,6 +121,7 @@ test('cambiar la contraseña cierra las demás sesiones y deja abierta esta', op
 
   const googler = await api.user('solo_google');
   assert.equal((await change({ current_password: 'x', new_password: 'contraseña2' }, googler)).json.code, 'ERR_GOOGLE_ONLY');
+  assert.equal((await api.call('GET', '/users/me', { as: googler })).json.has_password, false);
 });
 
 test('dos pestañas a la vez enseñan el mismo código de invitación', opts, async () => {

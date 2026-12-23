@@ -161,6 +161,7 @@
 
 <script setup>
 import { formatDuration } from '@/utils/duration';
+import { exerciseName } from '@/utils/exerciseName';
 import { computed, ref } from 'vue';
 import { useI18nStore } from '@/stores/i18n';
 import { Dumbbell, Zap, Flame, Target, Trophy, Globe, X as XIcon } from 'lucide-vue-next';
@@ -346,19 +347,7 @@ const getIconForType = (type) => {
   return icons[type] || Dumbbell;
 };
 
-// Human-readable exercise name: prefer the DB title_key (i18n key when it
-// starts with 'ex_', otherwise a literal label like "Calentamiento"), and
-// fall back to translating the raw slug.
-const exerciseLabel = (item) => {
-  const tk = item.title_key;
-  // Unmapped Hevy imports (warm-ups, machines, …) get a `hevy_<templateId>` slug.
-  // When no human title was captured, title_key falls back to that slug — never
-  // leak it raw; show a generic label instead. New imports keep their real name.
-  const looksLikeHevySlug = (s) => typeof s === 'string' && /^hevy_/i.test(s);
-  if (tk && !looksLikeHevySlug(tk)) return tk.startsWith('ex_') ? i18n.t(tk) : tk;
-  if (looksLikeHevySlug(tk) || looksLikeHevySlug(item.type)) return i18n.t('ex_imported_generic');
-  return i18n.t(item.type);
-};
+const exerciseLabel = (item) => exerciseName(i18n.t, item.title_key, item.type);
 
 // Timed exercises store seconds; show them as mm:ss (or s) instead of a raw
 // number that reads like reps (issue #293). Rep-based exercises stay as-is.

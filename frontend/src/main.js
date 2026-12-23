@@ -18,11 +18,10 @@ export const createApp = ViteSSG(
   { 
     routes,
     scrollBehavior(to, from, savedPosition) {
-      if (savedPosition) {
-        return savedPosition
-      } else {
-        return { top: 0 }
-      }
+      if (savedPosition) return savedPosition
+      // Cambiar de pestaña o de filtro (?tab=…) no es cambiar de página.
+      if (to.path === from.path) return false
+      return { top: 0 }
     }
   },
   async ({ app, router, routes, isClient, initialState }) => {

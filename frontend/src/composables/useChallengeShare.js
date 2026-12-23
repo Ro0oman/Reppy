@@ -88,7 +88,7 @@ function drawAvatar(ctx, img, cx, cy, r, ringColor, name, dimmed) {
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText((name || '?')[0].toUpperCase(), cx, cy + 2);
+    ctx.fillText([...(name || '?')][0].toUpperCase(), cx, cy + 2);
   }
   ctx.lineWidth = 9;
   ctx.strokeStyle = ringColor;

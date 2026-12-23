@@ -18,7 +18,7 @@
         <div class="min-w-0">
           <p class="text-sm font-semibold text-foreground tabular-nums">
             {{ isTimed(rep.exercise_type) ? formatDuration(rep.count) : `${rep.count} ${i18n.t('ui_reps')}` }}
-            <span class="font-normal text-muted/80">· {{ exerciseLabel(rep.exercise_type) }}</span>
+            <span class="font-normal text-muted/80">· {{ nameOf(rep.exercise_type) }}</span>
           </p>
           <p class="text-xs text-muted/80 mt-0.5">{{ formatDate(rep.date) }}</p>
         </div>
@@ -95,7 +95,7 @@ const authStore = useAuthStore();
 const i18n = useI18nStore();
 const notificationStore = useNotificationStore();
 
-const { isTimed } = useExerciseUnits();
+const { isTimed, nameOf } = useExerciseUnits();
 
 const PAGE = 20;
 const reps = ref([]);
@@ -106,11 +106,6 @@ const editValue = ref(0);
 const deleting = ref(new Set());
 
 const visible = computed(() => reps.value.slice(0, shown.value));
-
-const exerciseLabel = (type) => {
-  const label = i18n.t(type);
-  return label === type ? String(type || '').replace(/_/g, ' ') : label;
-};
 
 const formatDate = (dateStr) => {
   // '/' en vez de '-' para que un YYYY-MM-DD se interprete en hora local.

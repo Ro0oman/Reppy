@@ -74,6 +74,7 @@ router.get('/me', authenticate, async (req, res) => {
     // Calculate derived stats using augmented logic
     const user = {
       ...augmentUserWithLevels(toSafeUser(result.rows[0])),
+      has_password: Boolean(result.rows[0].password_hash), // sin ella (solo Google) no hay contraseña que cambiar
       read_blogs: readBlogs
     };
     

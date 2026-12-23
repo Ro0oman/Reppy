@@ -440,19 +440,17 @@ export function setupRouterGuards(router) {
     }
 
     const isAuthenticated = authStore.isAuthenticated
+    const needsAuth = to.meta.requiresAuth || (to.name === 'profile' && !to.params.userId)
 
-    if (to.name === 'profile' && !to.params.userId && !isAuthenticated) {
-      next({ name: 'login', params: { lang: currentLang } })
-    } else if (to.meta.requiresAuth && !isAuthenticated) {
-      next({ name: 'login', params: { lang: currentLang } })
+    if (needsAuth && !isAuthenticated) {
+      // `next`: tras entrar se vuelve a la página que se pedía (un aviso, un duelo…).
+      next({ name: 'login', params: { lang: currentLang }, query: { next: to.fullPath } })
     } else if (to.name === 'landing' && isAuthenticated) {
       // Con sesión, la raíz abre Entrenar (decisión de producto, oct 2026): lo primero es registrar.
       next({ name: 'dashboard', params: { lang: currentLang } })
     } else if (to.name === 'login' && isAuthenticated) {
       // Fresh login / signup → Dashboard, where logging + onboarding live (activation).
       next({ name: 'dashboard', params: { lang: currentLang } })
-    } else if (to.name === 'dashboard' && !isAuthenticated) {
-      next()
     } else if (to.meta.requiresAdmin && (!authStore.user || !authStore.user.is_admin)) {
       next({ name: 'dashboard', params: { lang: currentLang } })
     } else {

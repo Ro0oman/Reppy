@@ -56,11 +56,13 @@ import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
 import CustomizeModal from '@/components/profile/CustomizeModal.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
+import { useNotificationStore } from '@/stores/notification';
 
 defineEmits(['viewProfile']);
 
 const authStore = useAuthStore();
 const i18n = useI18nStore();
+const notificationStore = useNotificationStore();
 const data = ref(null);
 const followed = ref(new Set());
 const customizing = ref(false);
@@ -80,6 +82,7 @@ const follow = async (user) => {
     followed.value = new Set(followed.value).add(user.id);
   } catch (error) {
     console.error('Error following user:', error);
+    notificationStore.notify(error.response?.data?.message || i18n.t('friend_add_failed'), 'error');
   }
 };
 

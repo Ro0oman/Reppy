@@ -19,11 +19,11 @@
 
           <!-- Content Section -->
           <h2 class="text-3xl sm:text-4xl font-black text-industrial text-foreground uppercase italic tracking-tighter mb-4 leading-none">
-            {{ i18n.t('notif_push_title') || 'ACTIVA TU POTENCIAL' }}
+            {{ i18n.t('notif_push_title') }}
           </h2>
           
           <p class="text-sm sm:text-base font-medium text-muted/80 leading-relaxed mb-10 max-w-sm">
-            {{ i18n.t('notif_push_desc') || 'Recibe alertas de racha, comentarios de tus amigos e insultos del Boss en tiempo real.' }}
+            {{ i18n.t('notif_push_desc') }}
           </p>
 
           <!-- Feature Grid -->
@@ -33,8 +33,8 @@
                 <Zap class="w-5 h-5 text-accent" />
               </div>
               <div>
-                <h4 class="text-xs font-black text-foreground uppercase tracking-wider">{{ i18n.t('notif_push_streak_title') || 'Alertas de Racha' }}</h4>
-                <p class="text-[10px] text-muted">{{ i18n.t('notif_push_streak_desc') || 'Evita perder tu racha diaria.' }}</p>
+                <h4 class="text-xs font-black text-foreground uppercase tracking-wider">{{ i18n.t('notif_push_streak_title') }}</h4>
+                <p class="text-[10px] text-muted">{{ i18n.t('notif_push_streak_desc') }}</p>
               </div>
             </div>
             
@@ -43,8 +43,8 @@
                 <ShieldCheck class="w-5 h-5 text-primary-500" />
               </div>
               <div>
-                <h4 class="text-xs font-black text-foreground uppercase tracking-wider">{{ i18n.t('notif_push_secure_title') || '100% Seguro' }}</h4>
-                <p class="text-[10px] text-muted">{{ i18n.t('notif_push_secure_desc') || 'Sin spam, solo lo importante.' }}</p>
+                <h4 class="text-xs font-black text-foreground uppercase tracking-wider">{{ i18n.t('notif_push_secure_title') }}</h4>
+                <p class="text-[10px] text-muted">{{ i18n.t('notif_push_secure_desc') }}</p>
               </div>
             </div>
           </div>
@@ -53,18 +53,18 @@
           <div class="flex flex-col gap-4 w-full">
             <button @click="handleSubscribe" 
                     class="w-full btn-reppy h-16 text-lg group overflow-hidden relative">
-              <span class="relative z-10">{{ i18n.t('notif_push_allow') || 'ACTIVAR NOTIFICACIONES' }}</span>
+              <span class="relative z-10">{{ i18n.t('notif_push_allow') }}</span>
               <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
             </button>
             
             <button @click="handleDecline" 
                     class="w-full py-4 text-[10px] font-black text-muted hover:text-foreground uppercase tracking-[0.3em] transition-colors">
-              {{ i18n.t('notif_push_later') || 'QUIZÁS MÁS TARDE' }}
+              {{ i18n.t('notif_push_later') }}
             </button>
             
             <button @click="handleNever" 
                     class="w-full py-3 text-[13px] italic font-semibold text-muted/90 bg-white/5 rounded-xl border border-white/10 tracking-normal transition-colors hover:bg-white/10 hover:text-foreground">
-              {{ i18n.t('notif_push_never') || 'No, nunca' }}
+              {{ i18n.t('notif_push_never') }}
             </button>
           </div>
 
@@ -83,7 +83,9 @@ import { Bell, Zap, ShieldCheck } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
 import { useNotificationStore } from '@/stores/notification';
-import { getPushStatus, subscribeToPush, getPushPreferences, updatePushPreferences } from '@/utils/pushService';
+import {
+  getPushPreferences, getPushStatus, NOTIF_VERSION, pushErrorKey, rememberPushChoice, subscribeToPush, updatePushPreferences,
+} from '@/utils/pushService';
 import { isPushPromptEligible } from '@/utils/pushEligibility.js';
 
 const authStore = useAuthStore();
@@ -92,12 +94,10 @@ const notificationStore = useNotificationStore();
 const i18n = useI18nStore();
 const isVisible = ref(false);
 
-const NOTIF_VERSION = 'v2'; // Bump this to force re-subscription/re-prompt
-
-const checkPermission = async () => {
+const checkPermission = () => {
   if (!isPushPromptEligible()) return;
-  const status = await getPushStatus();
-  
+  const status = getPushStatus();
+
   // Show if user has never been asked (prompt)
   // or if they are supported but haven't subscribed yet
   if (status === 'prompt') {
@@ -109,56 +109,37 @@ const checkPermission = async () => {
     // If already granted, ensure we are subscribed in the backend
     // but only if we haven't successfully synced in this session
     if (!sessionStorage.getItem('reppy_push_synced')) {
-      handleSubscribe(true); // Silent subscribe
+      subscribeSilently();
     }
   }
 };
 
-const handleSubscribe = async (silent = false) => {
-  if (!authStore.isAuthenticated) return;
+const subscribe = async () => {
+  await subscribeToPush();
+  rememberPushChoice('true');
+};
+
+/** Con el permiso ya dado solo se renueva el alta: si falla, no se molesta a nadie. */
+const subscribeSilently = () => subscribe().catch(() => {});
+
+const handleSubscribe = async () => {
   try {
-    const success = await subscribeToPush();
-    if (success) {
-      await updatePushPreferences(false);
-      isVisible.value = false;
-      localStorage.setItem('reppy_push_asked', 'true');
-      localStorage.setItem('reppy_notif_version', NOTIF_VERSION);
-      sessionStorage.setItem('reppy_push_synced', 'true');
-    }
+    await subscribe();
   } catch (error) {
-    const msg = String(error?.message || '').toLowerCase();
-    const isBrave = navigator.userAgent.includes('Brave') || navigator.brave;
-    const isPushServiceAbort = msg.includes('registration failed - push service error') || msg.includes('aborterror');
-
-    if (isBrave && isPushServiceAbort) {
-      notificationStore.notify(
-        i18n.locale === 'es'
-          ? 'Brave bloqueó el registro Push. Activa "Use Google services for push messaging" en brave://settings/privacy y vuelve a intentar.'
-          : 'Brave blocked Push registration. Enable "Use Google services for push messaging" in brave://settings/privacy and try again.',
-        'info',
-        9000
-      );
-      if (!silent) isVisible.value = true;
-      return;
-    }
-
-    if (!silent) {
-      console.error('Failed to subscribe:', error);
-      isVisible.value = false;
-    }
+    notificationStore.notify(i18n.t(pushErrorKey(error)), 'error', 9000);
+  } finally {
+    isVisible.value = false;
   }
 };
 
 const handleDecline = () => {
   isVisible.value = false;
-  localStorage.setItem('reppy_push_asked', Date.now());
-  localStorage.setItem('reppy_notif_version', NOTIF_VERSION);
+  rememberPushChoice(Date.now());
 };
 
 const handleNever = () => {
   isVisible.value = false;
-  localStorage.setItem('reppy_push_asked', 'never');
-  localStorage.setItem('reppy_notif_version', NOTIF_VERSION);
+  rememberPushChoice('never');
   updatePushPreferences(true).catch((error) => {
     console.error('Failed to persist push preference:', error);
   });
@@ -179,7 +160,7 @@ const evaluatePrompt = async () => {
     console.warn('[PUSH_PROMPT] Could not fetch push preferences, using local fallback.', error);
   }
 
-  const status = await getPushStatus();
+  const status = getPushStatus();
   const lastAsked = localStorage.getItem('reppy_push_asked');
   const lastVersion = localStorage.getItem('reppy_notif_version');
   
