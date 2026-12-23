@@ -178,12 +178,15 @@ export const calculateDamage = (user, reps, type, boss = null, skipBuffs = false
   // Theoretical bounds for the whole set: no rep crits ↔ every rep crits.
   const setNoCrit = perRepGearNoCrit * repsValue * weaknessBonus * exerciseMatchMult;
   const setAllCrit = setNoCrit * critMult;
+  // Lo que hace la serie de media, contando los críticos que tocan por probabilidad.
+  const average = setNoCrit * activeMultiplier * executionMult * (1 + (critChance / 100) * (critMult - 1));
 
   return {
     totalDamage: Math.round(finalDamage),
     isCrit,
     minDamage: deterministic ? Math.round(finalDamage) : Math.round(setNoCrit),
     maxDamage: deterministic ? Math.round(finalDamage) : Math.round(setAllCrit),
+    avgDamage: Math.round(average),
     baseDamage: Math.round(totalBase),
     gearBonus: Math.round(gearBonus),
     buffBonus: Math.round(buffBonus),

@@ -1,1293 +1,319 @@
 <template>
-  <div class="shop-page-wrapper pb-24">
-    <div class="max-w-7xl mx-auto px-4 py-8 sm:py-12 animate-in relative z-10">
+  <div class="os-page os-page--wide">
+    <PageHead :title="i18n.t('dock_shop')" />
+    <OsTabs :model-value="tab" :tabs="tabs" :label="i18n.t('dock_shop')" @update:model-value="setTab" />
 
-      <!-- DYNAMIC HEADER -->
-      <div class="mb-4 space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <span class="os-label">ARMORY / {{ i18n.locale === 'es' ? 'SUMINISTROS DE COMBATE' : 'COMBAT SUPPLY' }}</span>
-            <h1 class="os-display mt-1 text-3xl md:text-5xl leading-none">
-              {{ i18n.t('shop_armory_title') }}
-            </h1>
-          </div>
-
-          <!-- Legendary info chip (informational only) -->
-          <Transition name="fade-down">
-            <div v-if="hasLegendaryDaily"
-              class="flex items-center gap-1.5 px-2.5 py-1.5 border border-amber-500/40 bg-amber-500/10" style="border-radius: 2px;">
-              <Trophy class="w-3.5 h-3.5 text-amber-400" />
-              <span class="os-label os-label--orange">{{ i18n.t('shop_legendary_appeared') }}</span>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- Navigation Tabs -->
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <button
-            v-for="tab in [{ id: 'combat', label: 'inv_tab_combat' }, { id: 'customization', label: 'inv_tab_customization' }]"
-            :key="tab.id" @click="activeTab = tab.id; selectedCategory = 'all'; currentPage = 1"
-            class="flex-1 sm:flex-none px-6 sm:px-8 py-3 text-xs font-semibold transition border whitespace-nowrap active:scale-95"
-            style="border-radius: 2px; font-family: var(--os-font-mono);"
-            :class="activeTab === tab.id
-              ? 'bg-primary-500 text-white border-primary-400'
-              : 'bg-white/5 text-muted/60 border-white/5 hover:border-white/10 hover:text-foreground'">
-            {{ i18n.t(tab.label) }}
-          </button>
-        </div>
-      </div>
-
-      <!-- LOADING STATE -->
-      <div v-if="loading" class="space-y-6">
-        <div class="flex flex-col items-center justify-center py-24 gap-4">
-          <Flame class="w-12 h-12 text-primary-500" />
-          <div class="h-4 w-48 bg-foreground/10 rounded animate-skeleton"></div>
-        </div>
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-6">
-          <div v-for="i in 6" :key="'skeleton-' + i"
-            class="h-80 bg-white/5 border border-white/5 rounded-2xl animate-skeleton"></div>
-        </div>
-      </div>
-
-      <!-- MAIN CONTENT -->
-      <div v-else class="space-y-8">
-
-        <!-- SECTION 1: MERCADER DEL DÍA -->
-        <section v-if="shopStore.dailyItems.length > 0 && selectedCategory === 'all' && activeTab === 'combat'"
-          class="animate-in">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2 min-w-0">
-              <Flame class="w-4 h-4 text-primary-500 shrink-0" />
-              <h2 class="os-label truncate">
-                {{ i18n.t('shop_daily_merchant') }}
-              </h2>
-              <span class="flex items-center gap-1 text-xs font-semibold text-muted/70 tabular-nums shrink-0">
-                <Clock class="w-3 h-3 text-primary-500/60" />{{ countdownText }}
-              </span>
-            </div>
-
-            <button @click="refreshDailyShop"
-              :disabled="buying || (authStore.user?.reppy_gems || 0) < shopStore.refreshCostGems"
-              class="flex items-center gap-1.5 group px-2.5 py-1.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full transition active:scale-95 disabled:opacity-30 shrink-0">
-              <RefreshCcw class="w-3.5 h-3.5 text-primary-500 transition-transform duration-700"
-                :class="{ 'animate-spin': buying }" />
-              <span class="text-xs font-semibold tabular-nums">{{ shopStore.refreshCostGems || 1 }}</span>
-              <Gem class="w-3.5 h-3.5 text-emerald-500" />
-            </button>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div v-for="item in shopStore.dailyItems" :key="'daily-' + item.id"
-              class="cursor-pointer premium-card group/item relative h-full flex flex-col"
-              :class="[getCardClass(item), item.reward_type ? 'border-emerald-500/50 bg-emerald-500/10' : '']"
-              @click="item.reward_type ? claimReward(item) : openItemDetails(item)">
-              <!-- Rarity Aura Overlay -->
-              <div class="absolute inset-0 opacity-10 pointer-events-none rounded-2xl" :class="[
-                rarityGlowClass(item.rarity)
-              ]"></div>
-
-              <div class="p-2 flex-1 flex flex-col items-center relative z-10">
-                <!-- Visual Area -->
-                <div
-                  class="w-full aspect-[4/3] bg-black/40 rounded-xl border border-white/5 relative overflow-hidden flex items-center justify-center mb-1.5 shadow-inner group-hover/item:border-white/10 transition-colors">
-                  <!-- Rarity / Reward chip -->
-                  <div
-                    class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md border font-semibold text-xs"
-                    :class="[item.reward_type ? 'text-emerald-400 border-emerald-500/50 bg-emerald-500/20' : getRarityBadge(item).classes]">
-                    {{ item.reward_type ? i18n.t('shop_free_reward') : getRarityBadge(item).label }}
-                  </div>
-                  <!-- Global Upgrade Badge -->
-                  <div v-if="isUpgrade(item)"
-                    class="absolute top-1.5 right-1.5 z-20 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-semibold rounded-md shadow-lg">
-                    {{ i18n.t('shop_upgrade_badge') || 'MEJORA' }}
-                  </div>
-
-                  <!-- Rarity tint -->
-                  <div class="absolute inset-0 opacity-10 pointer-events-none" :class="[
-rarityGlowClass(item.rarity)
-                  ]"></div>
-
-                  <div v-if="item.reward_type"
-                    class="flex flex-col items-center transform transition-transform duration-700">
-                    <component :is="item.reward_type === 'coins' ? Coins : Diamond"
-                      class="w-10 h-10 sm:w-14 sm:h-14"
-                      :class="item.reward_type === 'coins' ? 'text-primary-500' : 'text-emerald-500'" />
-                    <span class="mt-1 text-sm font-semibold" :class="item.reward_type === 'coins' ? 'text-primary-500' : 'text-emerald-500'">
-                      +{{ item.reward_amount }}
-                    </span>
-                  </div>
-                  <ItemIcon v-else :name="item.svg_key" :type="item.type"
-                    class-name="w-2/5 h-2/5 transform group-hover/item:scale-110 transition-transform duration-700"
-                    :class="getRarityBadge(item).classes?.split(' ')[0]" />
-                </div>
-
-                <!-- Info Area -->
-                <h3
-                  class="font-semibold text-xs sm:text-xs tracking-tight text-center line-clamp-1 w-full">
-                  {{ item.reward_type ? `${item.reward_amount} ${item.reward_type === 'coins' ? 'Reppy Coins' : 'Reppy Gems'}` : item.name }}
-                </h3>
-              </div>
-
-              <!-- Purchase Footer (price pill, Clash-Royale style) -->
-              <div class="mt-auto p-2 pt-0 relative z-10">
-                <div v-if="item.owned" class="flex items-center justify-center gap-1.5 text-neon-lime py-2 rounded-lg bg-neon-lime/10 border border-neon-lime/20">
-                  <CheckCircle2 class="w-3.5 h-3.5" />
-                  <span class="text-xs font-semibold">{{ i18n.t('btn_acquired') }}</span>
-                </div>
-                <button v-else-if="item.reward_type" @click.stop="claimReward(item)"
-                  class="w-full py-2 bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition">
-                  {{ i18n.t('boss_claim_loot') }}
-                  <Gift class="w-3.5 h-3.5" />
-                </button>
-                <button v-else-if="(item.discounted_price || item.price || 0) > 0 || (item.discounted_gems || item.price_gems || 0) > 0"
-                  @click.stop="tryOpenItemDetails(item)"
-                  class="w-full py-2 rounded-lg text-white flex items-center justify-center gap-2 active:scale-95 transition shadow-lg"
-                  :class="(item.discounted_gems || item.price_gems) > 0 && !((item.discounted_price || item.price) > 0) ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-primary-500 hover:bg-primary-400'">
-                  <div v-if="(item.discounted_price || item.price) > 0" class="flex items-center gap-1">
-                    <Coins class="w-4 h-4" />
-                    <span class="text-sm font-semibold tabular-nums">{{ item.discounted_price || item.price }}</span>
-                  </div>
-                  <div v-if="(item.discounted_gems || item.price_gems) > 0" class="flex items-center gap-1">
-                    <Gem class="w-4 h-4" />
-                    <span class="text-sm font-semibold tabular-nums">{{ item.discounted_gems || item.price_gems }}</span>
-                  </div>
-                </button>
-                <div v-else class="w-full py-2 rounded-lg bg-foreground/5 border border-border text-muted text-xs font-semibold text-center">
-                  {{ i18n.locale === 'es' ? 'NO DISPONIBLE' : 'NOT AVAILABLE' }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 2: COFRES PREMIUM -->
-        <section v-if="shopStore.chests.length > 0 && activeTab === 'combat' && selectedCategory === 'all'"
-          class="animate-in">
-          <div class="flex items-center gap-2 mb-3">
-            <ChestIcon variant="normal" class-name="w-4 h-4" />
-            <h2 class="os-label">
-              {{ i18n.t('shop_premium_chests') }}
-            </h2>
-          </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <!-- Premium Chests -->
-            <div v-for="chest in shopStore.chests" :key="chest.type"
-              class="premium-card w-full p-0 flex flex-col group/chest relative overflow-hidden transition duration-500 shadow-2xl border-emerald-500/10 hover:border-emerald-500/40">
-              <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent -z-10">
-              </div>
-
-              <div class="p-3 flex flex-col items-center">
-                <!-- Animated Chest Visual -->
-                <div
-                  class="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 transition-transform duration-700 flex items-center justify-center">
-                  <ChestIcon :variant="chest.id" class-name="w-full h-full relative z-10 object-contain" />
-                  <div
-                    class="absolute inset-0 bg-emerald-500/15 -z-10 opacity-0 group-hover/chest:opacity-100 transition-opacity rounded-full">
-                  </div>
-                </div>
-
-                <h3 class="font-semibold text-xs sm:text-sm mb-2.5 text-center tracking-tight line-clamp-1">{{
-                  chest.name }}
-                </h3>
-
-                <button @click="purchaseChest(chest)"
-                  :disabled="buying"
-                  class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-400 transition active:scale-95 disabled:grayscale disabled:opacity-50 flex items-center justify-center gap-1.5">
-                  <Coins v-if="chest.currency === 'coins'" class="w-4 h-4" />
-                  <Gem v-else class="w-4 h-4" />
-                  <span class="tabular-nums text-sm">{{ chest.price ?? chest.price_gems }}</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Roulette Ticket Special Card in Chests Section -->
-            <div v-if="rouletteTicketItem" 
-              class="premium-card w-full p-0 flex flex-col group/ticket relative overflow-hidden transition duration-500 shadow-2xl border-emerald-500/10 hover:border-emerald-500/40">
-              <div class="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent -z-10"></div>
-              
-              <div class="p-3 flex flex-col items-center">
-                <div class="relative w-20 h-20 sm:w-24 sm:h-24 mb-2 transition-transform duration-700 flex items-center justify-center">
-                  <ItemIcon name="ticket" type="consumable" class-name="w-full h-full relative z-10 object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.3)] opacity-90 group-hover/ticket:opacity-100" />
-                  <div class="absolute inset-0 bg-emerald-500/15 -z-10 opacity-0 group-hover/ticket:opacity-100 transition-opacity rounded-full"></div>
-                </div>
-
-                <h3 class="font-semibold text-xs sm:text-sm mb-2.5 text-center tracking-tight line-clamp-1">{{ rouletteTicketItem.name }}</h3>
-
-                <div class="mt-auto w-full">
-                  <button @click="buyItem(rouletteTicketItem)"
-                    :disabled="buying"
-                    class="w-full py-2.5 rounded-xl bg-emerald-500 text-white font-semibold hover:bg-emerald-400 transition active:scale-95 disabled:grayscale disabled:opacity-50 flex items-center justify-center gap-1.5">
-                    <Gem class="w-4 h-4" />
-                    <span class="tabular-nums text-sm">{{ rouletteTicketItem.price_gems }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 3: OFERTAS LIMITADAS (PACKS) -->
-        <section v-if="bundleItems.length > 0 && selectedCategory === 'all' && activeTab === 'combat'"
-          class="animate-in">
-          <div class="flex items-center gap-2 mb-3">
-            <Trophy class="w-4 h-4 text-yellow-500" />
-            <h2 class="os-label">
-              {{ i18n.t('shop_limited_offers') }}
-            </h2>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-            <div v-for="item in bundleItems" :key="item.id" @click="openBundleModal(item)"
-              class="premium-card p-3 sm:p-4 flex items-center gap-4 relative overflow-hidden group/bundle cursor-pointer hover:border-yellow-500/40 shadow-xl">
-              <!-- Bundle Visual -->
-              <div
-                class="relative w-20 h-20 sm:w-24 sm:h-24 flex-shrink-0 bg-black/40 rounded-2xl border border-white/10 overflow-hidden flex items-center justify-center shadow-inner group-hover/bundle:border-yellow-500/20 transition-colors">
-                <LayoutGrid
-                  class="w-10 h-10 sm:w-12 sm:h-12 text-yellow-500 transition-transform duration-1000" />
-                <div
-                  class="absolute -bottom-2 -right-2 bg-yellow-500 text-black text-[12px] font-semibold px-4 py-2 rounded-tl-[22px] shadow-xl">
-                  -30%</div>
-                <!-- Shimmer overlay -->
-                <div class="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent pointer-events-none"></div>
-              </div>
-
-              <div class="flex-1 min-w-0 flex flex-col h-full">
-                <h3 class="text-base sm:text-lg font-bold tracking-tight mb-0.5 leading-tight line-clamp-1">{{
-                  item.name }}
-                </h3>
-                <p class="text-xs text-muted font-bold opacity-60 line-clamp-1 mb-3">{{
-                  item.description }}</p>
-
-                <div class="mt-auto flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-3">
-                    <span v-if="item.price > 0" class="text-lg font-bold tabular-nums">{{ item.price }} <span
-                        class="text-xs text-muted font-semibold">RC</span></span>
-                    <span v-if="item.price_gems > 0" class="flex items-center gap-1 text-lg font-bold tabular-nums text-emerald-400">{{
-                      item.price_gems }}<Gem class="w-4 h-4" />
-                    </span>
-                  </div>
-                  <div
-                    class="px-4 py-2 bg-yellow-500 text-black text-xs font-semibold rounded-xl group-hover/bundle:bg-yellow-400 transition active:scale-95 shrink-0">
-                    {{ i18n.t('btn_get') }}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 4: CONSUMIBLES -->
-        <section
-          v-if="consumableItems.length > 0 && activeTab === 'combat' && (selectedCategory === 'all' || selectedCategory === 'consumable')"
-          class="animate-in">
-          <div class="flex items-center gap-2 mb-3">
-            <Zap class="w-4 h-4 text-purple-500" />
-            <h2 class="os-label">
-              {{ i18n.t('shop_consumables') }}
-            </h2>
-          </div>
-
-          <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4">
-            <div v-for="item in consumableItems" :key="item.id"
-              class="premium-card p-2.5 flex flex-col items-center group/cons cursor-pointer hover:border-purple-500/40 shadow-lg"
-              @click="openItemDetails(item)">
-              <div
-                class="w-full aspect-square bg-black/40 rounded-xl border border-white/5 flex items-center justify-center mb-2 relative overflow-hidden shadow-inner group-hover/cons:border-white/10 transition-colors">
-                <ItemIcon :name="item.svg_key" :type="item.type"
-                  class-name="w-1/2 h-1/2 text-purple-400 group-hover/cons:scale-110 transition-transform duration-700" />
-                <div
-                  class="absolute inset-0 bg-purple-500/10 opacity-0 group-hover/cons:opacity-100 transition-opacity">
-                </div>
-              </div>
-
-              <h3
-                class="text-xs font-semibold tracking-tight text-center mb-1.5 line-clamp-1 w-full">
-                {{ item.name }}</h3>
-
-              <div class="mt-auto flex items-center justify-center gap-2">
-                <div v-if="item.price > 0" class="flex items-center gap-1">
-                  <Coins class="w-3.5 h-3.5 text-primary-500" />
-                  <span class="text-xs font-semibold tabular-nums">{{ item.price }}</span>
-                </div>
-                <div v-if="item.price_gems > 0" class="flex items-center gap-1">
-                  <Gem class="w-3.5 h-3.5 text-emerald-500" />
-                  <span class="text-xs font-semibold tabular-nums text-emerald-400">{{ item.price_gems }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- REGULAR CATALOG -->
-        <section v-if="activeTab === 'customization' || selectedCategory !== 'all'"
-          class="space-y-4 relative pt-6 border-t border-white/5 animate-in">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div class="flex items-center gap-2">
-              <component :is="activeTab === 'combat' ? Swords : Sparkles" class="w-4 h-4 text-foreground/60" />
-              <h2 class="os-label">
-                {{ activeTab === 'combat' ? i18n.t('shop_gear_title') : i18n.t('shop_custom_title') }}
-              </h2>
-            </div>
-
-            <!-- Category Filters -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
-              <button v-for="cat in categories" :key="cat.id" @click="selectedCategory = cat.id; currentPage = 1"
-                class="px-4 py-2 rounded-xl text-xs font-semibold transition border shrink-0 flex items-center gap-2 active:scale-95"
-                :class="selectedCategory === cat.id ? 'bg-foreground text-background border-foreground shadow-lg' : 'bg-white/5 text-muted border-white/5 hover:border-white/10'">
-                <component :is="cat.icon" class="w-3.5 h-3.5" />
-                {{ i18n.t(cat.label) }}
-              </button>
-            </div>
-          </div>
-
-          <p v-if="paginatedItems.length === 0" class="rounded-xl border border-white/5 bg-white/5 px-4 py-8 text-center text-sm text-muted">
-            {{ i18n.t('shop_category_empty') }}
-          </p>
-
-          <!-- Items Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4">
-            <div v-for="item in paginatedItems" :key="'reg-' + item.id"
-              class="premium-card p-0 flex flex-col group/item relative overflow-hidden cursor-pointer"
-              :class="getCardClass(item)" @click="openItemDetails(item)">
-              <!-- Rarity Badge -->
-              <div class="absolute top-3 left-3 z-20">
-                <div
-                  class="px-2.5 py-1 rounded-lg border font-semibold text-xs sm:text-xs shadow-xl"
-                  :class="getRarityBadge(item).classes">
-                  {{ getRarityBadge(item).label }}
-                </div>
-              </div>
-
-              <!-- Visual Preview -->
-              <div
-                class="flex items-center justify-center m-2 sm:m-4 bg-black/40 rounded-2xl border border-white/5 relative overflow-hidden group-hover/item:border-white/10 transition-colors shadow-inner h-32 sm:h-48">
-                <!-- Global Upgrade Badge -->
-                <div v-if="isUpgrade(item)"
-                  class="absolute top-2 right-2 z-20 px-1.5 py-0.5 bg-emerald-500 text-white text-xs font-semibold rounded shadow-lg">
-                  {{ i18n.t('shop_upgrade_badge') || 'MEJORA' }}
-                </div>
-
-                <div class="absolute inset-0 opacity-10 blur-2xl pointer-events-none transition-colors"
-                  :class="[getRarityBadge(item).classes.split(' ')[1].replace('/10', '/20')]"></div>
-
-                <div v-if="item.type === 'title'"
-                  class="text-xs sm:text-xl text-center px-4 leading-tight font-bold"
-                  :class="item.css_value">{{ item.name }}</div>
-                <div v-else-if="item.type === 'border'">
-                  <AvatarFrame :src="authStore.user?.avatar_url"
-                    :border-css="item.css_value" :size="windowWidth < 640 ? 70 : 100" />
-                </div>
-                <div v-else-if="item.type === 'avatar'">
-                  <AvatarFrame :src="authStore.user?.avatar_url"
-                    :avatar-css="item.css_value" :size="windowWidth < 640 ? 70 : 100" />
-                </div>
-                <div v-else-if="item.type === 'background' || item.type === 'post_background'"
-                  class="w-full h-full relative overflow-hidden">
-                  <div v-if="item.type === 'background'" class="w-full h-full">
-                    <BackgroundEffect :background-css="item.css_value" is-preview
-                      class="!absolute !inset-0 !w-full !h-full" />
-                  </div>
-                  <div v-else class="w-full h-full p-4">
-                    <PostBackgroundPreview :css-class="item.css_value" />
-                  </div>
-                  <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
-                </div>
-                <ItemIcon v-else :name="item.svg_key" :type="item.type" class-name="w-1/2 h-1/2 p-2"
-                  :class="getRarityBadge(item).classes?.split(' ')[0]" />
-              </div>
-
-              <!-- Content -->
-              <div class="p-4 pt-0 text-center flex-1 flex flex-col justify-center">
-                <h3 class="font-semibold text-xs sm:text-sm tracking-tight line-clamp-1 mb-3">{{
-                  item.name }}
-                </h3>
-
-                <div class="mt-auto">
-                  <div v-if="item.owned" class="flex items-center justify-center gap-2 text-neon-lime py-2.5 rounded-xl bg-neon-lime/10 border border-neon-lime/20">
-                    <CheckCircle2 class="w-4 h-4" />
-                    <span class="text-xs font-semibold">{{ i18n.t('btn_acquired') }}</span>
-                  </div>
-                  <button v-else @click.stop="openItemDetails(item)"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-white font-semibold transition active:scale-95 shadow-lg"
-                    :class="item.price_gems > 0 && !(item.price > 0) ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-primary-500 hover:bg-primary-400'">
-                    <div v-if="item.price > 0" class="flex items-center gap-1">
-                      <Coins class="w-4 h-4" />
-                      <span class="text-sm font-semibold tabular-nums">{{ item.price }}</span>
-                    </div>
-                    <div v-if="item.price_gems > 0" class="flex items-center gap-1">
-                      <Gem class="w-4 h-4" />
-                      <span class="text-sm font-semibold tabular-nums">{{ item.price_gems }}</span>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Pagination -->
-          <div v-if="totalPages > 1" class="flex items-center justify-center gap-3 mt-12 pb-24">
-            <button @click="currentPage = Math.max(1, currentPage - 1)" :disabled="currentPage === 1"
-              class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-30 transition active:scale-90">
-              <ChevronLeft class="w-5 h-5" />
-            </button>
-            <div
-              class="px-6 py-3 rounded-2xl bg-white/5 border border-white/10 font-semibold text-xs flex items-center gap-2">
-              <span class="text-primary-500">{{ currentPage }}</span>
-              <span class="opacity-30">/</span>
-              <span>{{ totalPages }}</span>
-            </div>
-            <button @click="currentPage = Math.min(totalPages, currentPage + 1)" :disabled="currentPage === totalPages"
-              class="p-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 disabled:opacity-30 transition active:scale-90">
-              <ChevronRight class="w-5 h-5" />
-            </button>
-          </div>
-        </section>
-
-      </div>
+    <div v-if="failed" class="os-card">
+      <EmptyState :icon="CloudOff" :title="i18n.t('shop_load_failed')">
+        <button type="button" class="os-command os-command--secondary" @click="load">{{ i18n.t('x_retry') }}</button>
+      </EmptyState>
     </div>
 
-    <!-- MODALS -->
+    <div v-else-if="!ready" class="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-hidden="true">
+      <div v-for="i in 6" :key="i" class="os-card h-56 animate-pulse"></div>
+    </div>
 
-    <!-- Bundle Details Modal -->
-    <Transition name="modal-fade">
-      <div v-if="showBundleModal && selectedBundle" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-        <div class="cursor-pointer absolute inset-0 bg-black/85" @click="showBundleModal = false"></div>
-        <div
-          class="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.8)] animate-modal-in max-h-[90vh] flex flex-col">
-
-          <div class="absolute top-4 right-4 z-20">
-            <button @click="showBundleModal = false"
-              class="p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition">
-              <X class="w-5 h-5 text-white" />
-            </button>
+    <!-- ═══ Equipo y pociones ═══ -->
+    <template v-else-if="tab === 'gear'">
+      <section v-if="shop.dailyItems.length">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h2 class="os-section">{{ i18n.t('shop_daily_merchant') }}</h2>
+            <p class="text-sm tabular-nums text-muted">{{ i18n.t('shop_changes_in', { time: timeLeft }) }}</p>
           </div>
-
-          <div class="p-8 flex-1 overflow-y-auto no-scrollbar">
-            <div class="flex items-center gap-6 mb-8">
-              <div
-                class="w-24 h-24 sm:w-32 sm:h-32 bg-yellow-500/10 rounded-2xl border border-yellow-500/30 flex items-center justify-center">
-                <LayoutGrid class="w-12 h-12 sm:w-16 sm:h-16 text-yellow-500" />
-              </div>
-              <div>
-                <h2
-                  class="text-3xl sm:text-4xl font-bold leading-none">
-                  {{ selectedBundle.name }}</h2>
-                <p class="text-xs text-muted font-bold mt-2 opacity-60">{{
-                  selectedBundle.description }}</p>
-                <div
-                  class="mt-4 px-3 py-1 bg-yellow-500 text-black text-xs font-semibold rounded-lg inline-flex items-center gap-2">
-                  <Timer class="w-3 h-3" /> OFERTA POR TIEMPO LIMITADO
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-6">
-              <h3 class="text-xs font-semibold text-muted flex items-center gap-3">
-                {{ i18n.t('shop_bundle_contents') }}
-                <div class="h-px flex-1 bg-white/5"></div>
-              </h3>
-
-              <div class="grid grid-cols-2 gap-4">
-                <div v-for="item in selectedBundleItems" :key="item.id"
-                  class="p-4 bg-white/5 border border-white/5 rounded-2xl flex items-center gap-4 group hover:border-white/10 transition cursor-pointer"
-                  @click="openItemDetails(item)">
-                  <div
-                    class="w-12 h-12 sm:w-16 sm:h-16 bg-black/40 rounded-xl border border-white/5 flex items-center justify-center overflow-hidden">
-                    <ItemIcon :name="item.svg_key" :type="item.type"
-                      class-name="w-1/2 h-1/2 group-hover:scale-110 transition-transform duration-500" />
-                  </div>
-                  <div>
-                    <div class="text-xs sm:text-xs font-semibold line-clamp-1">{{
-                      item.name }}</div>
-                    <div class="text-xs font-semibold opacity-40 mt-1">{{ item.type }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="p-8 bg-black/40 border-t border-white/5">
-            <div class="flex items-center justify-between gap-6">
-              <div class="flex flex-col">
-                <span class="text-xs font-semibold text-muted mb-1">{{
-                  i18n.t('shop_bundle_value') }}</span>
-                <div class="flex items-center gap-4">
-                  <div v-if="selectedBundle.price > 0" class="flex items-center gap-2">
-                    <span class="text-3xl font-bold tabular-nums">{{ selectedBundle.price }}</span>
-                    <span class="text-xs font-semibold text-muted">RC</span>
-                  </div>
-                  <div v-if="selectedBundle.price_gems > 0" class="flex items-center gap-2">
-                    <span class="text-3xl font-bold tabular-nums text-emerald-400">{{ selectedBundle.price_gems
-                      }}</span>
-                    <Gem class="w-6 h-6 text-emerald-500" />
-                  </div>
-                </div>
-              </div>
-
-              <button v-if="!selectedBundle.owned" @click="buyItem(selectedBundle); showBundleModal = false"
-                :disabled="buying"
-                class="flex-1 sm:flex-initial px-10 py-5 bg-yellow-500 hover:bg-yellow-400 text-black rounded-2xl font-semibold text-sm transition active:scale-95 disabled:grayscale">
-                {{ i18n.t('shop_initiate_acquisition') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Transition>
-
-    <!-- Item Details Modal -->
-    <Transition name="modal-fade">
-      <div v-if="showItemModal && selectedItem" class="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-        <div class="cursor-pointer absolute inset-0 bg-black/90" @click="showItemModal = false"></div>
-        <div
-          class="relative w-full max-w-xl bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.9)] animate-modal-in flex flex-col max-h-[90vh]">
-
-          <button @click="showItemModal = false"
-            class="absolute top-4 right-4 z-20 p-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl transition">
-            <X class="w-5 h-5 text-white" />
+          <button type="button" class="os-command os-command--secondary os-command--sm shrink-0" :disabled="busy || gems < shop.refreshCostGems" @click="renew">
+            <RefreshCcw class="h-4 w-4" />{{ i18n.t('shop_renew') }}<PriceTag :item="{ price_gems: shop.refreshCostGems }" />
           </button>
-
-          <div class="p-8 flex-1 overflow-y-auto no-scrollbar">
-            <!-- Rarity Aura -->
-            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 opacity-10 pointer-events-none"
-              :class="[
-rarityGlowClass(selectedItem.rarity)
-              ]"></div>
-
-            <div class="flex flex-col items-center mb-10 relative z-10">
-              <div class="px-4 py-1.5 rounded-xl border font-semibold text-xs mb-8"
-                :class="getRarityBadge(selectedItem).classes">
-                {{ getRarityBadge(selectedItem).label }}
-              </div>
-
-              <div
-                class="w-48 h-48 sm:w-64 sm:h-64 bg-black/40 rounded-2xl border border-white/5 flex items-center justify-center relative overflow-hidden group shadow-2xl mb-8">
-                <div v-if="selectedItem.type === 'title'"
-                  class="text-xl sm:text-3xl text-center px-6 leading-tight font-bold"
-                  :class="selectedItem.css_value">{{ selectedItem.name }}</div>
-                <div v-else-if="selectedItem.type === 'border'">
-                  <AvatarFrame :src="authStore.user?.avatar_url"
-                    :border-css="selectedItem.css_value" :size="160" />
-                </div>
-                <div v-else-if="selectedItem.type === 'avatar'">
-                  <AvatarFrame :src="authStore.user?.avatar_url"
-                    :avatar-css="selectedItem.css_value" :size="160" />
-                </div>
-                <div v-else-if="selectedItem.type === 'background' || selectedItem.type === 'post_background'"
-                  class="w-full h-full">
-                  <BackgroundEffect v-if="selectedItem.type === 'background'" :background-css="selectedItem.css_value"
-                    is-preview class="!absolute !inset-0 !w-full !h-full" />
-                  <PostBackgroundPreview v-else :css-class="selectedItem.css_value" />
-                </div>
-                <ItemIcon v-else :name="selectedItem.svg_key" :type="selectedItem.type"
-                  class-name="w-1/2 h-1/2 drop-shadow-2xl"
-                  :class="getRarityBadge(selectedItem).classes?.split(' ')[0]" />
-              </div>
-
-              <h2
-                class="text-3xl sm:text-5xl font-bold text-center mb-2">
-                {{ selectedItem.name }}</h2>
-              <p
-                class="text-xs sm:text-xs text-muted font-bold opacity-40 text-center px-12 leading-relaxed">
-                {{ selectedItem.description }}</p>
-            </div>
-
-            <!-- Stats & Benefits -->
-            <div v-if="selectedItem.stats && Object.keys(selectedItem.stats).length > 0"
-              class="space-y-6 relative z-10">
-              <h3 class="text-xs font-semibold text-muted flex items-center gap-3">
-                {{ i18n.t('shop_combat_analysis') }}
-                <div class="h-px flex-1 bg-white/5"></div>
-              </h3>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div v-for="(val, stat) in selectedItem.stats" v-show="stat !== 'duration'" :key="stat"
-                  class="p-4 bg-white/5 border border-white/5 rounded-2xl flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <div class="p-2 bg-white/5 rounded-lg border border-white/10">
-                      <component :is="stat === 'damage_multiplier' || stat === 'multiplier' ? Zap : Activity"
-                        class="w-4 h-4 text-muted" />
-                    </div>
-                    <span class="text-xs font-semibold text-muted">{{ statLabels[stat] || stat }}</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span v-if="isUpgrade(selectedItem, stat)" class="text-xs font-semibold text-neon-lime">↑</span>
-                    <span class="text-xl font-bold tabular-nums"
-                      :class="val >= 0 ? 'text-neon-lime' : 'text-red-500'">{{ formatStatValue(stat, val) }}</span>
-                  </div>
-                </div>
-
-                <!-- Duración siempre visible para consumibles (default 1h si no está en stats) -->
-                <div v-if="selectedItem.type === 'consumable'"
-                  class="p-4 bg-white/5 border border-white/5 rounded-2xl flex items-center justify-between">
-                  <div class="flex items-center gap-3">
-                    <div class="p-2 bg-white/5 rounded-lg border border-white/10">
-                      <Clock class="w-4 h-4 text-muted" />
-                    </div>
-                    <span class="text-xs font-semibold text-muted">Duración</span>
-                  </div>
-                  <span class="text-xl font-bold tabular-nums text-neon-lime">
-                    {{ formatStatValue('duration', selectedItem.stats?.duration ?? 3600) }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="p-8 bg-black/60 border-t border-white/10 relative z-10">
-            <div v-if="selectedItem.owned" class="flex flex-col gap-4">
-              <div
-                class="flex items-center justify-center gap-3 py-4 bg-neon-lime/10 border border-neon-lime/20 rounded-2xl text-neon-lime">
-                <CheckCircle2 class="w-5 h-5" />
-                <span class="text-sm font-semibold">{{ i18n.t('btn_acquired') }}</span>
-              </div>
-              <button v-if="selectedItem.type !== 'bundle' && selectedItem.type !== 'consumable' && selectedItem.type !== 'custom'"
-                @click="equipItem(selectedItem); showItemModal = false" :disabled="isEquipped(selectedItem)"
-                class="w-full py-5 rounded-2xl font-semibold text-sm transition flex items-center justify-center gap-3 active:scale-95"
-                :class="isEquipped(selectedItem) ? 'bg-white/5 text-muted border border-white/10 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-400'">
-                {{ isEquipped(selectedItem) ? i18n.t('inv_unlink_artifact') : i18n.t('btn_equip') }}
-                <component :is="isEquipped(selectedItem) ? Check : Zap" class="w-4 h-4" />
-              </button>
-            </div>
-
-            <div v-else class="flex flex-col sm:flex-row items-center gap-6">
-              <div class="flex-1 flex flex-col items-center sm:items-start">
-                <span class="text-xs font-semibold text-muted mb-1">{{
-                  i18n.t('shop_initiate_acquisition') }}</span>
-                <div class="flex items-center gap-4">
-                  <div v-if="(selectedItem.discounted_price || selectedItem.price) > 0" class="flex items-center gap-2">
-                    <span class="text-3xl font-bold tabular-nums">{{ selectedItem.discounted_price || selectedItem.price }}</span>
-                    <Coins class="w-5 h-5 text-primary-500" />
-                  </div>
-                  <div v-if="(selectedItem.discounted_gems || selectedItem.price_gems) > 0" class="flex items-center gap-2">
-                    <span class="text-3xl font-bold tabular-nums text-emerald-400">{{ selectedItem.discounted_gems || selectedItem.price_gems }}</span>
-                    <Gem class="w-6 h-6 text-emerald-500" />
-                  </div>
-                </div>
-              </div>
-
-              <button @click="buyItem(selectedItem); showItemModal = false"
-                :disabled="buying"
-                class="w-full sm:w-auto px-12 py-5 rounded-2xl bg-primary-500 hover:bg-primary-400 text-white font-semibold text-sm transition active:scale-95 disabled:grayscale">
-                {{ i18n.t('btn_get') }}
-              </button>
-            </div>
-          </div>
         </div>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <template v-for="deal in shop.dailyItems" :key="deal.id">
+            <div v-if="deal.reward_type" class="os-card flex flex-col items-center p-3 text-center" :class="{ 'os-card--success': !deal.owned }">
+              <span class="grid flex-1 place-items-center content-center gap-2 py-4">
+                <Gift class="mx-auto h-9 w-9" :class="deal.owned ? 'text-muted' : 'text-[var(--os-success)]'" />
+                <span class="text-sm text-muted">{{ i18n.t('shop_gift_title') }}</span>
+                <span class="text-lg font-semibold text-foreground">{{ i18n.tn(deal.reward_type === 'coins' ? 'reward_coins' : 'reward_gems', deal.reward_amount) }}</span>
+              </span>
+              <button type="button" class="os-command os-command--sm os-command--success w-full" :disabled="deal.owned || busy" @click="claimGift(deal)">
+                {{ i18n.t(deal.owned ? 'shop_gift_claimed' : 'shop_gift_claim') }}
+              </button>
+            </div>
+            <ItemCard v-else :item="deal" :equipped="isEquipped(deal)" :show-change="!deal.owned" @open="selected = deal">
+              <span v-if="deal.owned" class="flex items-center gap-1 font-medium text-muted"><Check class="h-4 w-4" />{{ i18n.t(isEquipped(deal) ? 'item_equipped' : 'item_owned') }}</span>
+              <PriceTag v-else :item="deal" :class="canAfford(deal, auth.user) ? 'text-foreground' : 'text-muted'" />
+            </ItemCard>
+          </template>
+        </div>
+      </section>
+
+      <div class="grid items-start gap-5 lg:grid-cols-2">
+        <div class="space-y-5">
+          <section>
+            <h2 class="os-section mb-3">{{ i18n.t('shop_chests_title') }}</h2>
+            <div class="os-card os-rows overflow-hidden">
+              <ShopRow v-for="chest in shop.chests" :key="chest.id" :item="chest" :title="chestName(chest)" :text="chestText(chest)" @open="selectedChest = chest">
+                <template #icon><ChestIcon :variant="chest.id" class-name="h-10 w-10 object-contain" /></template>
+              </ShopRow>
+              <ShopRow v-if="ticket" :item="ticket" :title="ticket.name" :text="effectLine(ticket)" @open="selected = ticket">
+                <template #icon><ItemIcon name="ticket" type="consumable" class-name="h-9 w-9" /></template>
+              </ShopRow>
+            </div>
+          </section>
+
+          <section v-if="packs.length">
+            <h2 class="os-section mb-3">{{ i18n.t('shop_packs_title') }}</h2>
+            <div class="os-card os-rows overflow-hidden">
+              <ShopRow v-for="pack in packs" :key="pack.id" :item="pack" :title="pack.name" :text="pack.owned ? i18n.t('item_owned') : pack.description" @open="openPack(pack)">
+                <template #icon><Package class="h-6 w-6" /></template>
+              </ShopRow>
+            </div>
+          </section>
+        </div>
+
+        <section v-if="potions.length">
+          <h2 class="os-section">{{ i18n.t('shop_potions_title') }}</h2>
+          <p class="mb-3 text-sm text-muted">{{ i18n.t('shop_potions_hint') }}</p>
+          <div class="os-card os-rows overflow-hidden">
+            <ShopRow v-for="potion in potions" :key="potion.id" :item="potion" :title="potion.name" :text="effectLine(potion)" @open="selected = potion">
+              <template #icon><ItemIcon :name="potion.svg_key || ''" type="consumable" class-name="h-8 w-8" /></template>
+            </ShopRow>
+          </div>
+        </section>
       </div>
-    </Transition>
+    </template>
 
-    <!-- Chest Opening Modal -->
-    <ChestOpening
-      v-if="openedChest"
-      :reward="openedChest"
-      @close="closeChestModal"
-    />
+    <!-- ═══ Personalizar ═══ -->
+    <section v-else>
+      <div class="os-filters mb-4" role="group" :aria-label="i18n.t('shop_filter_label')">
+        <button v-for="type in cosmeticTypes" :key="type" type="button" class="os-filter" :aria-pressed="category === type" @click="setCategory(type)">
+          {{ i18n.t(type === 'all' ? 'cat_all' : `shop_types_${type}`) }}
+        </button>
+      </div>
+      <div v-if="cosmetics.length" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ItemCard v-for="item in cosmetics.slice(0, shownCount)" :key="item.id" :item="item" :equipped="isEquipped(item)" @open="selected = item">
+          <span v-if="item.owned" class="flex items-center gap-1 font-medium text-muted"><Check class="h-4 w-4" />{{ i18n.t(isEquipped(item) ? 'item_equipped' : 'item_owned') }}</span>
+          <PriceTag v-else-if="item.for_sale" :item="item" :class="canAfford(item, auth.user) ? 'text-foreground' : 'text-muted'" />
+          <span v-else class="font-medium text-muted">{{ i18n.t('item_only_chests') }}</span>
+        </ItemCard>
+      </div>
+      <EmptyState v-else :icon="Sparkles" :title="i18n.t('shop_category_empty')" />
+      <div v-if="cosmetics.length > shownCount" class="mt-4 flex justify-center">
+        <button type="button" class="os-command os-command--secondary" @click="shownCount += PAGE">{{ i18n.t('x_show_more') }}</button>
+      </div>
+    </section>
 
+    <!-- ═══ Fichas ═══ -->
+    <ItemSheet :item="selected" @close="selected = null">
+      <template #footer="{ item }">
+        <button v-if="item.owned && !isConsumable(item)" type="button" class="os-command" :class="{ 'os-command--secondary': isEquipped(item) }" :disabled="saving" @click="equip(item)">
+          {{ i18n.t(isEquipped(item) ? 'item_unequip' : 'item_equip') }}
+        </button>
+        <p v-else-if="isCosmetic(item) && !item.for_sale" class="py-2 text-center text-sm text-muted">{{ i18n.t('item_only_chests_hint') }}</p>
+        <BuyButton v-else :item="item" :busy="busy" @buy="buy(item)" />
+      </template>
+    </ItemSheet>
+
+    <OsSheet :open="Boolean(selectedChest)" :title="shownChest && chestName(shownChest)" size="sm" @close="selectedChest = null">
+      <template v-if="shownChest">
+        <div class="grid h-44 place-items-center rounded-xl bg-[var(--os-panel-raised)]"><ChestIcon :variant="shownChest.id" class-name="h-28 w-28 object-contain" /></div>
+        <p class="mt-4 text-sm leading-relaxed text-muted">{{ chestText(shownChest) }}. {{ i18n.t('shop_chest_opens') }}</p>
+      </template>
+      <template v-if="shownChest" #footer><BuyButton :item="shownChest" :busy="busy" @buy="buyChest(shownChest)" /></template>
+    </OsSheet>
+
+    <OsSheet :open="Boolean(selectedPack)" :title="shownPack?.name" @close="selectedPack = null">
+      <template v-if="shownPack">
+        <p v-if="shownPack.description" class="text-sm leading-relaxed text-muted">{{ shownPack.description }}</p>
+        <h3 class="os-section mb-3 mt-5">{{ i18n.t('shop_pack_contents') }}</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <ItemCard v-for="item in packItems" :key="item.id" :item="item" :show-change="false" @open="selected = item" />
+        </div>
+      </template>
+      <template v-if="shownPack && !shownPack.owned" #footer><BuyButton :item="shownPack" :busy="busy" @buy="buy(shownPack)" /></template>
+    </OsSheet>
+
+    <ChestOpening v-if="openedChest" :reward="openedChest" @close="closeChest" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { useAuthStore } from '@/stores/auth';
-import { useShopStore } from '@/stores/shop';
-import { useRouletteStore } from '@/stores/roulette';
-import { useNotificationStore } from '@/stores/notification';
-import { useI18nStore } from '@/stores/i18n';
-import { LayoutGrid, Type, Frame, Sparkles, ChevronDown, ChevronLeft, ChevronRight, Coins, Diamond, Check, Swords, X, Flame, Package, Sword, Shield, Footprints, Construction, FlaskConical, Zap, Info, ChevronUp, Users, Activity, Lock, CheckCircle2, Clock, Timer, Box, Trophy, RefreshCcw, Gem, Gift, ArrowRight } from 'lucide-vue-next';
-import AvatarFrame from '@/components/ui/AvatarFrame.vue';
-import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
-import ItemIcon from '@/components/ui/ItemIcon.vue';
-import PostBackgroundPreview from '@/components/shop/PostBackgroundPreview.vue';
-import ChestIcon from '@/components/ui/ChestIcon.vue';
+import { Check, CloudOff, Gift, Package, RefreshCcw, Sparkles } from 'lucide-vue-next';
+import EmptyState from '@/components/os/EmptyState.vue';
+import OsSheet from '@/components/os/OsSheet.vue';
+import OsTabs from '@/components/os/OsTabs.vue';
+import PageHead from '@/components/os/PageHead.vue';
+import BuyButton from '@/components/items/BuyButton.vue';
+import ItemCard from '@/components/items/ItemCard.vue';
+import ItemSheet from '@/components/items/ItemSheet.vue';
+import PriceTag from '@/components/items/PriceTag.vue';
 import ChestOpening from '@/components/shop/ChestOpening.vue';
-import { CHEST_KINDS, useChests } from '@/composables/useChests';
-import { getCombatScore, isItemUpgrade, normalizeStats } from '@/composables/useItemUpgrade';
-import { rarityBadgeClass, rarityGlowClass, rarityLabel as rarityLabelUtil, rarityRank } from '@/utils/rarity';
+import ShopRow from '@/components/shop/ShopRow.vue';
+import ChestIcon from '@/components/ui/ChestIcon.vue';
+import ItemIcon from '@/components/ui/ItemIcon.vue';
+import { useAuthStore } from '@/stores/auth';
+import { useI18nStore } from '@/stores/i18n';
+import { useNotificationStore } from '@/stores/notification';
+import { useRouletteStore } from '@/stores/roulette';
+import { useShopStore } from '@/stores/shop';
+import { useChests } from '@/composables/useChests';
+import { useEquipment } from '@/composables/useEquipment';
+import { formatHoursLeft } from '@/utils/duration';
+import { canAfford, COSMETIC_TYPES, effectLine, isConsumable, isCosmetic, isGear, itemId } from '@/utils/items';
 import { isRouletteTicket } from '@/utils/rouletteTicket';
 
-const emit = defineEmits(['start', 'viewProfile']);
-const authStore = useAuthStore();
-const shopStore = useShopStore();
-const rouletteStore = useRouletteStore();
+const PAGE = 12;
+
+const auth = useAuthStore();
+const shop = useShopStore();
+const roulette = useRouletteStore();
 const i18n = useI18nStore();
-const notificationStore = useNotificationStore();
-
-const items = computed(() => shopStore.cosmetics);
-const allPossibleItems = computed(() => [...shopStore.cosmetics, ...shopStore.dailyItems]);
-const loading = computed(() => shopStore.loading);
-const buying = ref(false);
-const nowMs = ref(Date.now());
-const showBundleModal = ref(false);
-const showItemModal = ref(false);
-const selectedBundle = ref(null);
-const selectedItem = ref(null);
-const selectedBundleItems = ref([]);
-const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200);
-let countdownTimer = null;
-const { openedChest, openChest } = useChests();
-
-const statLabels = {
-  str: i18n.t('stat_name_str'),
-  pwr: i18n.t('stat_name_pwr'),
-  end: i18n.t('stat_name_end'),
-  agi: i18n.t('stat_name_agi'),
-  vig: i18n.t('stat_name_vig'),
-  dex: i18n.t('stat_name_dex'),
-  int: i18n.t('stat_name_int'),
-  fth: i18n.t('stat_name_fth'),
-  cha: i18n.t('stat_name_cha'),
-  duration: i18n.t('stat_name_duration'),
-  multiplier: i18n.t('stat_name_multiplier'),
-  damage_multiplier: i18n.t('stat_name_damage_multiplier'),
-  dex_bonus: i18n.t('stat_name_dex_bonus'),
-  crit_chance: i18n.t('stat_name_crit_chance'),
-  crit_damage: i18n.t('stat_name_crit_damage'),
-};
-
-const formatStatValue = (stat, val) => {
-  if (stat === 'duration') {
-    const secs = Number(val);
-    const h = Math.floor(secs / 3600);
-    const m = Math.floor((secs % 3600) / 60);
-    if (h > 0 && m > 0) return `${h}h ${m}m`;
-    if (h > 0) return `${h}h`;
-    return `${m}m`;
-  }
-  if (stat === 'damage_multiplier' || stat === 'multiplier') return `x${val}`;
-  return (val > 0 ? '+' : '') + val;
-};
-
-const selectedCategory = ref('all');
-const activeTab = ref('combat');
-const currentPage = ref(1);
-const itemsPerPage = ref(15);
-
-const categories = computed(() => {
-  if (activeTab.value === 'combat') {
-    return [
-      { id: 'all', label: 'cat_all', icon: Swords },
-      { id: 'bundle', label: 'cat_bundle', icon: LayoutGrid },
-      { id: 'consumable', label: 'cat_consumable', icon: Flame }
-    ];
-  } else {
-    return [
-      { id: 'all', label: 'cat_all', icon: Swords },
-      { id: 'title', label: 'shop_tab_titles', icon: Type },
-      { id: 'border', label: 'shop_tab_borders', icon: Frame },
-      { id: 'avatar', label: 'shop_tab_avatars', icon: Users },
-      { id: 'background', label: 'shop_tab_backgrounds', icon: Sparkles },
-      { id: 'post_background', label: 'shop_tab_post_backgrounds', icon: Activity }
-    ];
-  }
-});
-
-const countdownText = computed(() => {
-  if (!shopStore.nextRotation) return '00:00:00';
-  const target = new Date(shopStore.nextRotation).getTime();
-  if (isNaN(target)) return '00:00:00';
-  
-  const diff = Math.max(0, target - nowMs.value);
-  const hours = Math.floor(diff / 3600000);
-  const minutes = Math.floor((diff % 3600000) / 60000);
-  const seconds = Math.floor((diff % 60000) / 1000);
-  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-});
-
-const purchaseChest = async (chest) => {
-  const required = chest.price ?? chest.price_gems ?? 0;
-  const hasFunds = chest.currency === 'coins'
-    ? (authStore.user?.reppy_coins || 0) >= required
-    : (authStore.user?.reppy_gems || 0) >= required;
-  if (!hasFunds) {
-    notificationStore.notify(i18n.t('shop_no_funds'), 'error');
-    return;
-  }
-  buying.value = true;
-  try {
-    const res = await shopStore.buyChest(chest.id);
-    if (authStore.user) {
-      if (typeof res.remaining_coins === 'number') authStore.user.reppy_coins = res.remaining_coins;
-      if (typeof res.remaining_gems === 'number') authStore.user.reppy_gems = res.remaining_gems;
-    }
-    notificationStore.notify(i18n.t('shop_bought', { name: chest.name }), 'success');
-    await openPurchasedChest(chest.id);
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('shop_buy_failed'), 'error');
-  } finally {
-    buying.value = false;
-  }
-};
-
-const openPurchasedChest = async (type) => {
-  try {
-    await openChest(CHEST_KINDS.includes(type) ? type : 'normal');
-  } catch (error) {
-    notificationStore.notify(i18n.t('shop_chest_unopened'), 'warning');
-  }
-};
-
-const closeChestModal = async () => {
-  openedChest.value = null;
-  await authStore.fetchProfile(true);
-  await shopStore.fetchInventory(true);
-};
-
-const claimReward = async (deal) => {
-  if (deal.owned || buying.value) return;
-  buying.value = true;
-  try {
-    const res = await shopStore.claimDailyReward(deal.id);
-    notificationStore.notify(i18n.t(res.type === 'coins' ? 'shop_gift_coins' : 'shop_gift_gems', { n: res.amount }), 'success');
-    if (authStore.user) {
-      if (res.reppy_coins !== undefined) authStore.user.reppy_coins = res.reppy_coins;
-      if (res.reppy_gems !== undefined) authStore.user.reppy_gems = res.reppy_gems;
-    }
-    await authStore.fetchProfile(true);
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('shop_gift_failed'), 'error');
-  } finally {
-    buying.value = false;
-  }
-};
-
-const filteredItems = computed(() => {
-  let result = [...items.value];
-  if (activeTab.value === 'combat') {
-    result = result.filter(item => ['head', 'weapon', 'armor', 'boots', 'consumable', 'bundle'].includes(item.type));
-  } else {
-    result = result.filter(item => ['title', 'border', 'avatar', 'background', 'post_background'].includes(item.type));
-  }
-  if (selectedCategory.value !== 'all') {
-    result = result.filter(item => item.type === selectedCategory.value);
-  }
-  return result.sort((a, b) => a.price - b.price);
-});
-
-const rouletteTicketItem = computed(() => items.value.find(isRouletteTicket));
-const bundleItems = computed(() => filteredItems.value.filter(item => item.type === 'bundle'));
-const consumableItems = computed(() => items.value.filter(item => item.type === 'consumable'));
-const hasLegendaryDaily = computed(() => shopStore.dailyItems.some(item => rarityRank(item.rarity) >= rarityRank('legendary')));
-
-const getBundlePreviewItems = (bundle) => {
-  const ids = extractBundleItemIds(bundle);
-  return allPossibleItems.value
-    .filter(i => ids.includes(i.id) || ids.includes(i.item_id))
-    .slice(0, 4);
-};
-
-const extractBundleItemIds = (bundle) => {
-  if (!bundle) return [];
-
-  // Supports legacy CSV field: "12,13,14"
-  if (typeof bundle.bundle_items === 'string' && bundle.bundle_items.trim()) {
-    return bundle.bundle_items
-      .split(',')
-      .map(id => parseInt(id.trim(), 10))
-      .filter(Number.isFinite);
-  }
-
-  // Supports array/object payloads from API variants: pack.items / pack.contents
-  const rawList = bundle.items || bundle.contents || bundle.bundle_items;
-  if (Array.isArray(rawList)) {
-    return rawList
-      .map(entry => {
-        if (typeof entry === 'number') return entry;
-        if (typeof entry === 'string') return parseInt(entry, 10);
-        if (entry && typeof entry === 'object') return entry.id ?? entry.item_id;
-        return null;
-      })
-      .map(v => (typeof v === 'string' ? parseInt(v, 10) : v))
-      .filter(Number.isFinite);
-  }
-
-  return [];
-};
-
-const regularItems = computed(() => {
-  return filteredItems.value.filter(item => !item.is_seasonal && item.type !== 'bundle' && !item.owned);
-});
-
-const totalPages = computed(() => Math.ceil(regularItems.value.length / itemsPerPage.value));
-const paginatedItems = computed(() => {
-  const start = (currentPage.value - 1) * itemsPerPage.value;
-  return regularItems.value.slice(start, start + itemsPerPage.value);
-});
-
-watch([selectedCategory, activeTab], () => {
-  currentPage.value = 1;
-});
-
-const checkShop = async (force = false) => {
-  try {
-    await shopStore.fetchCosmetics(force);
-  } catch (error) {
-    if (error.response?.status !== 401) notificationStore.notify(i18n.t('shop_load_failed'), 'error');
-  }
-};
-
-const canAfford = (item) => {
-  if (!item) return false;
-  const price = item.discounted_price || item.price || 0;
-  const gems = item.discounted_gems || item.price_gems || 0;
-  return (authStore.user?.reppy_coins || 0) >= price && (authStore.user?.reppy_gems || 0) >= gems;
-};
-
-const tryOpenItemDetails = (item) => {
-  if (!canAfford(item)) {
-    notificationStore.notify(i18n.t('shop_no_funds'), 'error');
-    return;
-  }
-  openItemDetails(item);
-};
-
-const isEquipped = (item) => {
-  if (!authStore.user || item.type === 'bundle') return false;
-  const id = item.item_id || item.id;
-  const u = authStore.user;
-  if (item.type === 'head') return u.equipped_head_id === id;
-  if (item.type === 'weapon') return u.equipped_weapon_id === id;
-  if (item.type === 'armor') return u.equipped_armor_id === id;
-  if (item.type === 'boots') return u.equipped_boots_id === id;
-  if (item.type === 'title') return u.equipped_title_id === id;
-  if (item.type === 'border') return u.equipped_border_id === id;
-  if (item.type === 'background') return u.equipped_background_id === id;
-  if (item.type === 'avatar') return u.equipped_avatar_id === id;
-  if (item.type === 'post_background') return u.equipped_post_background_id === id;
-  return false;
-};
-
-const getRarityBadge = (item) => ({
-  label: rarityLabelUtil(item?.rarity),
-  classes: rarityBadgeClass(item?.rarity),
-});
-
-const getCardClass = (item) => {
-  if (isEquipped(item)) return 'ring-2 ring-blue-500 border-transparent bg-blue-500/5';
-  if (item.owned) return 'opacity-80';
-  return '';
-};
-
-function getStatDifference(item, stat) {
-  const itemStats = normalizeStats(item?.stats);
-  if (!authStore.user || !itemStats || item.type === 'consumable') return itemStats?.[stat] || 0;
-  const slotMap = { head: 'equipped_head_id', weapon: 'equipped_weapon_id', armor: 'equipped_armor_id', boots: 'equipped_boots_id' };
-  const equippedId = authStore.user[slotMap[item.type]];
-  if (!equippedId) return itemStats[stat] || 0;
-  const equippedItem = allPossibleItems.value.find(i => i.id === equippedId);
-  const equippedStats = normalizeStats(equippedItem?.stats);
-  if (!equippedItem || !equippedStats) return itemStats[stat] || 0;
-  return (itemStats[stat] || 0) - (equippedStats[stat] || 0);
-}
-
-function isUpgrade(item, stat = null) {
-  if (!['head', 'weapon', 'armor', 'boots'].includes(item.type) || !item.stats || item.owned) return false;
-  if (!authStore.user) return false;
-
-  if (stat) {
-    // Keep per-stat display local to that stat.
-    return getStatDifference(item, stat) > 0;
-  }
-
-  const slotMap = {
-    head: 'equipped_head_id',
-    weapon: 'equipped_weapon_id',
-    armor: 'equipped_armor_id',
-    boots: 'equipped_boots_id'
-  };
-
-  const equippedId = authStore.user[slotMap[item.type]];
-  if (!equippedId) {
-    // Nothing equipped in slot: treat as upgrade if item has positive score.
-    return getCombatScore(item.stats) > 0;
-  }
-
-  const equippedItem = allPossibleItems.value.find(i => i.id === equippedId || i.item_id === equippedId);
-  if (!equippedItem || !equippedItem.stats) {
-    return getCombatScore(item.stats) > 0;
-  }
-
-  return isItemUpgrade({ item, equippedItem });
-}
-
-const buyItem = async (item) => {
-  const price = item.discounted_price || item.price || 0;
-  const gems = item.discounted_gems || item.price_gems || 0;
-  if (price <= 0 && gems <= 0) {
-    notificationStore.notify(i18n.t('shop_not_for_sale'), 'error');
-    return;
-  }
-  if (!canAfford(item)) {
-    notificationStore.notify(i18n.t('shop_no_funds'), 'error');
-    return;
-  }
-  buying.value = true;
-  try {
-    const realId = item.item_id || item.id;
-    const res = await axios.post(`/api/shop/buy/${realId}`);
-    item.owned = true;
-    authStore.user.reppy_coins = res.data.remaining_coins;
-    authStore.user.reppy_gems = res.data.remaining_gems;
-    notificationStore.notify(i18n.t('shop_bought', { name: item.name }), 'success');
-    await checkShop(true); // el ticket sube de precio con cada compra
-    await shopStore.fetchDailyShop(true);
-    await shopStore.fetchInventory(true); // SYNC INVENTORY
-    
-    // Auto-open roulette if it's a ticket
-    if (isRouletteTicket(item)) {
-      rouletteStore.checkStatus(true);
-      rouletteStore.openModal();
-    }
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('shop_buy_failed'), 'error');
-  } finally {
-    buying.value = false;
-  }
-};
-
-const equipItem = async (item) => {
-  try {
-    const realId = item.item_id || item.id;
-    await axios.post(`/api/shop/equip/${realId}?type=${item.type}`);
-    await authStore.fetchProfile(true);
-    notificationStore.notify(i18n.t('shop_equipped', { name: item.name }), 'success');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('shop_equip_failed'), 'error');
-  }
-};
-
-const refreshDailyShop = async () => {
-  if (buying.value) return;
-  try {
-    buying.value = true;
-    const { remaining_gems } = await shopStore.refreshDailyShop();
-    if (authStore.user) authStore.user.reppy_gems = remaining_gems;
-    notificationStore.notify(i18n.t('shop_refreshed'), 'success');
-  } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('shop_refresh_failed'), 'error');
-  } finally {
-    buying.value = false;
-  }
-};
-
-const openBundleModal = async (bundle) => {
-  selectedBundle.value = bundle;
-  const ids = extractBundleItemIds(bundle);
-  selectedBundleItems.value = allPossibleItems.value.filter(i => ids.includes(i.id) || ids.includes(i.item_id));
-
-  // Robust fallback: fetch resolved bundle contents directly from backend
-  try {
-    const res = await axios.get(`/api/shop/bundle/${bundle.id}/contents`);
-    if (Array.isArray(res.data?.items) && res.data.items.length > 0) {
-      selectedBundleItems.value = res.data.items;
-    }
-  } catch (error) {
-    // Keep local fallback silently if request fails
-  }
-  showBundleModal.value = true;
-};
-
-const openItemDetails = (item) => {
-  if (item.type === 'bundle') {
-    openBundleModal(item);
-    return;
-  }
-  let itemToSelect = { ...item };
-  if (typeof itemToSelect.stats === 'string') {
-    try { itemToSelect.stats = JSON.parse(itemToSelect.stats); } catch (e) { itemToSelect.stats = {}; }
-  }
-  selectedItem.value = itemToSelect;
-  showItemModal.value = true;
-};
-
-const handleResize = () => { windowWidth.value = window.innerWidth; };
-
-// Enlace directo a la tienda cosmética: /tienda?tab=customization&cat=border
+const notifications = useNotificationStore();
 const route = useRoute();
-const applyRouteQuery = () => {
-  const { tab, cat } = route.query;
-  if (tab !== 'customization' && tab !== 'combat') return;
-  activeTab.value = tab;
-  selectedCategory.value = categories.value.some(c => c.id === cat) ? cat : 'all';
+const router = useRouter();
+const { openedChest, openChest } = useChests();
+const { saving, isEquipped, toggleEquip } = useEquipment();
+
+// ── Carga ────────────────────────────────────────────────────
+const ready = ref(false);
+const failed = ref(false);
+const load = async () => {
+  failed.value = false;
+  try {
+    // El inventario hace falta para comparar cada pieza con la que llevas.
+    await Promise.all([shop.fetchCosmetics(), shop.fetchDailyShop(), shop.fetchInventory(), auth.user || auth.fetchProfile()]);
+    ready.value = true;
+  } catch (error) {
+    failed.value = error.response?.status !== 401;
+  }
 };
-watch(() => route.query, applyRouteQuery);
 
+const now = ref(Date.now());
+let clock;
 onMounted(() => {
-  applyRouteQuery();
-  checkShop();
-  shopStore.fetchDailyShop();
-  countdownTimer = setInterval(() => { nowMs.value = Date.now(); }, 1000);
-  window.addEventListener('resize', handleResize);
-  if (!authStore.user) authStore.fetchProfile();
+  load();
+  clock = setInterval(() => { now.value = Date.now(); }, 15_000);
+});
+onUnmounted(() => clearInterval(clock));
+const timeLeft = computed(() => formatHoursLeft(new Date(shop.nextRotation).getTime() - now.value));
+// Al agotarse el plazo, el mercader ya tiene otras ofertas.
+watch(() => shop.nextRotation && new Date(shop.nextRotation).getTime() <= now.value, (expired) => {
+  if (expired) shop.fetchDailyShop(true).catch(() => {});
 });
 
-onBeforeUnmount(() => {
-  if (countdownTimer) clearInterval(countdownTimer);
-  window.removeEventListener('resize', handleResize);
-});
+// ── Pestañas y filtros, también en la dirección: /tienda?tab=customization&cat=border ──
+const tabs = computed(() => [
+  { id: 'gear', label: i18n.t('shop_tab_gear') },
+  { id: 'customization', label: i18n.t('shop_tab_custom') },
+]);
+const tab = computed(() => (route.query.tab === 'customization' ? 'customization' : 'gear'));
+const category = computed(() => (COSMETIC_TYPES.includes(route.query.cat) ? route.query.cat : 'all'));
+const setTab = (id) => router.replace({ query: id === 'gear' ? {} : { tab: id } });
+const setCategory = (type) => router.replace({ query: { tab: 'customization', ...(type === 'all' ? {} : { cat: type }) } });
+
+// ── Catálogo ─────────────────────────────────────────────────
+const gems = computed(() => auth.user?.reppy_gems || 0);
+const catalogue = computed(() => [...shop.cosmetics].sort((a, b) => a.price - b.price || a.price_gems - b.price_gems));
+const ticket = computed(() => catalogue.value.find(isRouletteTicket));
+const potions = computed(() => catalogue.value.filter((item) => isConsumable(item) && !isRouletteTicket(item)));
+const packs = computed(() => catalogue.value.filter((item) => item.type === 'bundle'));
+const cosmeticTypes = computed(() => ['all', ...COSMETIC_TYPES.filter((type) => catalogue.value.some((item) => item.type === type))]);
+// Primero lo que se puede comprar, luego lo que solo sale en cofres y al final lo que ya tienes.
+const shelf = (item) => (item.owned ? 2 : item.for_sale ? 0 : 1);
+const cosmetics = computed(() => catalogue.value
+  .filter((item) => isCosmetic(item) && (category.value === 'all' || item.type === category.value))
+  .sort((a, b) => shelf(a) - shelf(b)));
+const shownCount = ref(PAGE);
+watch([tab, category], () => { shownCount.value = PAGE; });
+
+const CHEST_NAMES = { normal: 'chest_normal', epic: 'chest_epic', legendary: 'chest_legendary' };
+const chestName = (chest) => (CHEST_NAMES[chest.id] ? i18n.t(CHEST_NAMES[chest.id]) : chest.name);
+const chestText = ({ id, contents: { coins, items: [min, max] } }) => i18n.t(`shop_chest_has_${id}`, { coins: i18n.n(coins), min, max });
+
+// ── Fichas abiertas. `shown…` guarda lo último, para que no se vacíen mientras se cierran ──
+const selected = ref(null);
+const selectedChest = ref(null);
+const selectedPack = ref(null);
+const packItems = ref([]);
+const lastOf = (source) => {
+  const last = ref(null);
+  watch(source, (value) => { if (value) last.value = value; });
+  return last;
+};
+const shownChest = lastOf(selectedChest);
+const shownPack = lastOf(selectedPack);
+
+const openPack = async (pack) => {
+  packItems.value = [];
+  selectedPack.value = pack;
+  try {
+    packItems.value = (await axios.get(`/api/shop/bundle/${pack.id}/contents`)).data.items;
+  } catch {
+    notifications.notify(i18n.t('shop_load_failed'), 'error');
+  }
+};
+
+// ── Comprar ──────────────────────────────────────────────────
+const busy = ref(false);
+/** Hace una compra (o recoge un regalo) y pone el saldo nuevo. Devuelve si ha ido bien. */
+const pay = async (action, errorKey) => {
+  if (busy.value) return false;
+  busy.value = true;
+  try {
+    const data = await action();
+    const coins = data.remaining_coins ?? data.reppy_coins;
+    const left = data.remaining_gems ?? data.reppy_gems;
+    if (auth.user && coins !== undefined) auth.user.reppy_coins = coins;
+    if (auth.user && left !== undefined) auth.user.reppy_gems = left;
+    return data;
+  } catch (error) {
+    notifications.notify(error.response?.data?.message || i18n.t(errorKey), 'error');
+    return false;
+  } finally {
+    busy.value = false;
+  }
+};
+
+const buy = async (item) => {
+  const done = await pay(async () => (await axios.post(`/api/shop/buy/${itemId(item)}`)).data, 'shop_buy_failed');
+  if (!done) return;
+  // Lo que se lleva puesto se queda abierto, ya con el botón de equipar.
+  selected.value = isGear(item) || isCosmetic(item) ? { ...item, owned: true } : null;
+  selectedPack.value = null;
+  if (isRouletteTicket(item)) {
+    roulette.checkStatus(true);
+    roulette.openModal();
+  } else {
+    notifications.notify(i18n.t('shop_bought', { name: item.name }), 'success');
+  }
+  // El ticket sube de precio con cada compra, y un pack puede traer cosas de las ofertas.
+  Promise.all([shop.fetchCosmetics(true), shop.fetchDailyShop(true), shop.fetchInventory(true)]).catch(() => {});
+};
+
+const buyChest = async (chest) => {
+  const done = await pay(() => shop.buyChest(chest.id), 'shop_buy_failed');
+  if (!done) return;
+  selectedChest.value = null;
+  try {
+    await openChest(chest.id);
+  } catch {
+    notifications.notify(i18n.t('shop_chest_unopened'), 'warning');
+  }
+};
+const closeChest = () => {
+  openedChest.value = null;
+  Promise.all([auth.fetchProfile(true), shop.fetchInventory(true), shop.fetchCosmetics(true), shop.fetchDailyShop(true)]).catch(() => {});
+};
+
+const claimGift = async (deal) => {
+  const gift = await pay(() => shop.claimDailyReward(deal.id), 'shop_gift_failed');
+  if (gift) notifications.notify(i18n.t(gift.type === 'coins' ? 'shop_gift_coins' : 'shop_gift_gems', { n: gift.amount }), 'success');
+};
+const renew = async () => {
+  if (await pay(() => shop.refreshDailyShop(), 'shop_refresh_failed')) notifications.notify(i18n.t('shop_refreshed'), 'success');
+};
+const equip = async (item) => {
+  if (await toggleEquip(item)) selected.value = null;
+};
 </script>
-
-<style scoped>
-.shop-page-wrapper {
-  background: radial-gradient(circle at 50% -10%, rgba(59, 130, 246, 0.08), transparent 80%);
-  min-height: 100vh;
-}
-
-.premium-card {
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.premium-card:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-4px) scale(1.01);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-}
-
-/* Rarity specific border glows */
-.rarity-common:hover {
-  border-color: rgba(148, 163, 184, 0.4);
-}
-
-.rarity-rare:hover {
-  border-color: rgba(59, 130, 246, 0.5);
-  box-shadow: 0 20px 50px rgba(59, 130, 246, 0.2);
-}
-
-.rarity-epic:hover {
-  border-color: rgba(168, 85, 247, 0.5);
-  box-shadow: 0 20px 50px rgba(168, 85, 247, 0.2);
-}
-
-.rarity-legendary:hover {
-  border-color: rgba(234, 179, 8, 0.6);
-  box-shadow: 0 20px 50px rgba(234, 179, 8, 0.3);
-}
-
-.rarity-mythic:hover {
-  border-color: rgba(220, 38, 38, 0.6);
-  box-shadow: 0 20px 50px rgba(220, 38, 38, 0.3);
-}
-
-.animate-in {
-  animation: slide-up 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pulse-glow {
-
-  0%,
-  100% {
-    opacity: 0.8;
-    transform: scale(1);
-    filter: brightness(1);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.02);
-    filter: brightness(1.2);
-  }
-}
-
-@keyframes scan {
-  from {
-    transform: translateY(-100%);
-  }
-
-  to {
-    transform: translateY(200%);
-  }
-}
-
-@keyframes bounce-subtle {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-.animate-skeleton {
-  animation: skeleton-pulse 2s infinite;
-}
-
-@keyframes skeleton-pulse {
-
-  0%,
-  100% {
-    opacity: 0.5;
-  }
-
-  50% {
-    opacity: 0.2;
-  }
-}
-
-.animate-modal-in {
-  animation: modal-zoom 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes modal-zoom {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.modal-fade-enter-active,
-.modal-fade-leave-active {
-  transition: opacity 0.4s ease;
-}
-
-.modal-fade-enter-from,
-.modal-fade-leave-to {
-  opacity: 0;
-}
-
-.fade-down-enter-active,
-.fade-down-leave-active {
-  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.fade-down-enter-from,
-.fade-down-leave-to {
-  opacity: 0;
-  transform: translateY(-20px);
-}
-</style>

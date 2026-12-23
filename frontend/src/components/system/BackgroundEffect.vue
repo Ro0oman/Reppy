@@ -154,7 +154,10 @@ const matrixColumns = computed(() => {
   z-index: -2;
   pointer-events: none;
   overflow: hidden;
-  transition: all 1s ease-in-out;
+}
+/* Los fondos son oscuros: en modo claro quedan como un tinte, para que se lea lo que va encima. */
+:root:not(.dark) .background-effect-container:not(.is-preview) {
+  opacity: 0.14;
 }
 
 .background-effect-container.is-preview {
@@ -309,7 +312,20 @@ const matrixColumns = computed(() => {
   100% { top: 110%; transform: translateY(110vh) rotate(360deg); }
 }
 
+/* Abyssal Portal */
+.bg-mana {
+  background: radial-gradient(ellipse at 50% 38%, #000 0%, #05030f 20%, #33207d 44%, #0b0b30 70%, #02020a 100%);
+}
+
 /* 12. Digital Storm Glitch */
+.bg-glitch {
+  background: linear-gradient(180deg, #04303b 0%, #02080f 55%, #240a2e 100%);
+}
+.glitch-overlay {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+}
 .scanline {
   position: absolute;
   inset: 0;
@@ -339,6 +355,9 @@ const matrixColumns = computed(() => {
 }
 
 /* 13. Inferno Embers */
+.bg-lava {
+  background: linear-gradient(to top, #5a1707 0%, #210904 45%, #060201 100%);
+}
 .ember {
   position: absolute;
   bottom: -20px;

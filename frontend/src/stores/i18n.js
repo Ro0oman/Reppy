@@ -63,11 +63,19 @@ export const useI18nStore = defineStore('i18n', {
       return text;
     },
 
+    /** Un número como se escribe en este idioma: 12.345,6 o 12,345.6. */
+    n(value, decimals = 1) {
+      return (Number(value) || 0).toLocaleString(this.locale === 'es' ? 'es-ES' : 'en-GB', { maximumFractionDigits: decimals });
+    },
+
     /** Con cantidad: `clave_one` si es 1 y `clave` en otro caso. `{n}` sale con separador de miles. */
     tn(key, n, params = {}) {
-      const count = Number(n) || 0;
-      const shown = count.toLocaleString(this.locale === 'es' ? 'es-ES' : 'en-GB');
-      return this.t(count === 1 ? `${key}_one` : key, { n: shown, ...params });
+      return this.t(Number(n) === 1 ? `${key}_one` : key, { n: this.n(n), ...params });
+    },
+
+    /** «esto, eso y aquello» */
+    list(parts) {
+      return new Intl.ListFormat(this.locale || 'es', { type: 'conjunction' }).format(parts);
     }
   }
 });

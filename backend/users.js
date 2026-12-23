@@ -3,9 +3,11 @@ import { query } from './db.js';
 import { authenticate } from './middleware.js';
 import { autoGrantPendingChests } from './utils/bossRewards.js';
 import { parseInteger, parseNumber, parseText, RequestError, sendError } from './utils/input.js';
+import { withDamageChange } from './utils/items.js';
 import { prestigeSql } from './utils/prestige.js';
 import { imageLimiter } from './utils/rateLimiters.js';
 import { augmentUserWithLevels } from './utils/stats.js';
+import { getUserWithGear } from './utils/user.js';
 import { replaceUserImage, saveUserImage } from './utils/userImages.js';
 
 const router = express.Router();
@@ -251,7 +253,8 @@ router.get('/inventory', authenticate, async (req, res) => {
       [req.user.id]
     );
     
-    res.json(result.rows.map(item => ({ ...item, stats: item.stats || {}, owned: true, is_unlocked: true })));
+    const items = withDamageChange(await getUserWithGear(req.user.id), result.rows);
+    res.json(items.map(item => ({ ...item, stats: item.stats || {}, owned: true, is_unlocked: true })));
   } catch (error) {
     console.error('Error fetching inventory:', error);
     res.status(500).json({ message: 'Error fetching inventory' });

@@ -1,22 +1,25 @@
 import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
+import { CHESTS as CHEST_CONTENTS } from './utils/chests.js';
 import { getLocalDateString } from './utils/date.js';
 import { parseId, parseInteger, RequestError, sendError } from './utils/input.js';
+import { COSMETIC_TYPES, GEAR_TYPES, withDamageChange } from './utils/items.js';
 import { updateMissions } from './utils/missions.js';
 import { getPerkBonuses } from './utils/perks.js';
 import { economyLimiter } from './utils/rateLimiters.js';
 import { countTicketPurchase, getTicketPrice, TICKET_NAME, ticketPrice, TICKETS_TODAY } from './utils/rouletteTicket.js';
 import { dealPrice, getDailyDeals, rotateDailyShop } from './utils/shop_rotation.js';
 import { recalculateUserStats } from './utils/stats.js';
+import { getUserWithGear } from './utils/user.js';
 
 const router = express.Router();
 
 // Cofres a la venta. `column` es el contador de `users` que suben.
 const CHESTS = [
-  { id: 'normal', column: 'boss_chests', name: 'Cofre de Batalla', rarity: 'common', price: 1000, currency: 'coins', type: 'chest', description: 'Contiene 1-3 objetos aleatorios y oro.' },
-  { id: 'epic', column: 'epic_chests', name: 'Cofre Épico', rarity: 'especial', price_gems: 25, currency: 'gems', type: 'chest', description: 'Garantiza al menos un objeto ÉPICO.' },
-  { id: 'legendary', column: 'legendary_chests', name: 'Cofre Legendario', rarity: 'legendary', price_gems: 60, currency: 'gems', type: 'chest', description: 'Garantiza al menos un objeto LEGENDARIO.' },
+  { id: 'normal', column: 'boss_chests', name: 'Cofre de Batalla', rarity: 'common', price: 1000, currency: 'coins', type: 'chest', description: '200 monedas y 1 o 2 objetos al azar.' },
+  { id: 'epic', column: 'epic_chests', name: 'Cofre Épico', rarity: 'especial', price_gems: 25, currency: 'gems', type: 'chest', description: '800 monedas, un objeto épico seguro y 1 o 2 más.' },
+  { id: 'legendary', column: 'legendary_chests', name: 'Cofre Legendario', rarity: 'legendary', price_gems: 60, currency: 'gems', type: 'chest', description: '1000 monedas, un objeto legendario seguro y de 1 a 3 más.' },
 ];
 
 // Columna de `users` donde se equipa cada tipo de objeto.
@@ -83,16 +86,16 @@ router.get('/cosmetics', authenticate, async (req, res) => {
       `SELECT i.*, ui.item_id IS NOT NULL AS owned, COALESCE(ui.is_new, FALSE) AS is_new, ui.quantity
        FROM items i
        LEFT JOIN user_items ui ON ui.item_id = i.id AND ui.user_id = $1
-       WHERE (i.is_customizable = true OR i.type IN ('bundle', 'consumable'))
-         AND i.is_exclusive IS NOT TRUE
+       WHERE NOT (i.type = ANY($2)) AND i.is_exclusive IS NOT TRUE
        ORDER BY i.type ASC, i.id ASC`,
-      [req.user.id]
+      [req.user.id, GEAR_TYPES]
     );
 
     res.json(await Promise.all(rows.map(async (item, index) => ({
       ...item,
       price_gems: item.name === TICKET_NAME ? await getTicketPrice(req.user.id, item.price_gems) : item.price_gems,
       quantity: item.owned ? item.quantity || 1 : 0,
+      for_sale: isForSale(item),
       roadmap_position: index + 1,
       unlock_at: item.created_at,
       is_unlocked: true,
@@ -135,7 +138,7 @@ router.get('/bundle/:id/contents', authenticate, async (req, res) => {
 // Get daily shop items
 router.get('/daily', authenticate, async (req, res) => {
   try {
-    const deals = await getDailyDeals(req.user.id);
+    const deals = withDamageChange(await getUserWithGear(req.user.id), await getDailyDeals(req.user.id));
     const { rows: [{ refreshes }] } = await query(`SELECT ${REFRESHES_TODAY} AS refreshes FROM users WHERE id = $1`, [req.user.id]);
 
     res.json({
@@ -143,7 +146,10 @@ router.get('/daily', authenticate, async (req, res) => {
         const { coins, gems } = dealPrice(deal, { price: deal.item_price, price_gems: deal.item_price_gems });
         return { ...deal, stats: deal.stats || {}, discounted_price: coins, discounted_gems: gems };
       }),
-      chests: CHESTS.map(({ column, ...chest }) => chest),
+      // Lo que trae cada uno sale de donde se reparte, para que no anuncie otra cosa.
+      chests: CHESTS.map(({ column, ...chest }) => ({
+        ...chest, contents: { coins: CHEST_CONTENTS[chest.id].coins, items: CHEST_CONTENTS[chest.id].items },
+      })),
       next_rotation: deals[0]?.expires_at ?? null,
       daily_refreshes: refreshes,
       refresh_cost_gems: refreshes + 1,
@@ -219,12 +225,14 @@ router.post('/mark-seen/:id', authenticate, async (req, res) => {
   }
 });
 
+// Los exclusivos (títulos de prestigio) y lo que no tiene precio no se venden nunca. Los
+// cosméticos de temporada solo salen en los cofres.
+const isForSale = (item) => !item.is_exclusive && ((item.price || 0) > 0 || (item.price_gems || 0) > 0)
+  && !(item.is_seasonal && COSMETIC_TYPES.includes(item.type));
+
 /** Lo que paga este usuario por un objeto ahora mismo, o un 400 si no puede comprarlo. */
 async function quote(client, userId, user, item) {
-  // Los exclusivos (títulos de prestigio) y lo que no tiene precio nunca se venden.
-  if (item.is_exclusive || ((item.price || 0) <= 0 && (item.price_gems || 0) <= 0)) {
-    throw new RequestError(400, 'Este objeto no está a la venta');
-  }
+  if (!isForSale(item)) throw new RequestError(400, 'Este objeto no está a la venta');
   if (item.type !== 'consumable') {
     const { rowCount } = await client.query('SELECT 1 FROM user_items WHERE user_id = $1 AND item_id = $2', [userId, item.id]);
     if (rowCount > 0) throw new RequestError(400, 'Ya tienes este objeto');
@@ -232,8 +240,7 @@ async function quote(client, userId, user, item) {
 
   const { rows: [deal] } = await client.query('SELECT * FROM daily_shop_items WHERE item_id = $1 AND user_id = $2 LIMIT 1', [item.id, userId]);
   // El equipo de combate y lo de temporada solo se consiguen en las ofertas del día.
-  const isGear = !item.is_customizable && !['bundle', 'consumable'].includes(item.type);
-  if (!deal && (isGear || item.is_seasonal)) throw new RequestError(400, 'Este objeto solo se vende en las ofertas del día');
+  if (!deal && (GEAR_TYPES.includes(item.type) || item.is_seasonal)) throw new RequestError(400, 'Este objeto solo se vende en las ofertas del día');
 
   const { coins, gems } = deal ? dealPrice(deal, item) : { coins: item.price || 0, gems: item.price_gems || 0 };
   if (item.name === TICKET_NAME) return { coins, gems: ticketPrice(user.tickets_today, item.price_gems), refund: 0 };

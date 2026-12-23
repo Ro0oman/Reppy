@@ -1,6 +1,7 @@
 // Ofertas del día: cada usuario tiene su lote de 6 huecos (5 objetos rebajados y un regalo),
 // que dura 24 horas.
 import { query, withTransaction } from '../db.js';
+import { COSMETIC_TYPES } from './items.js';
 import { TICKET_NAME } from './rouletteTicket.js';
 
 const SLOTS = 6;
@@ -38,8 +39,8 @@ export async function rotateDailyShop(client, userId) {
   // El ticket de ruleta no entra: su precio sube con cada compra y no puede llevar descuento.
   const { rows: pool } = await client.query(
     `SELECT id, price, price_gems, rarity, is_seasonal FROM items
-     WHERE type != 'bundle' AND is_customizable = false AND is_exclusive IS NOT TRUE AND name <> $1`,
-    [TICKET_NAME]
+     WHERE type != 'bundle' AND NOT (type = ANY($2)) AND is_exclusive IS NOT TRUE AND name <> $1`,
+    [TICKET_NAME, COSMETIC_TYPES]
   );
   const deals = [];
   while (deals.length < SLOTS - 1 && pool.length > 0) deals.push(drawItem(pool));

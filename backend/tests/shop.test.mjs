@@ -118,6 +118,43 @@ test('el equipo de combate solo se compra si está en tus ofertas, con descuento
   assert.deepEqual([status, json.remaining_coins], [200, 600]);
 });
 
+test('un cosmético se vende en el catálogo aunque nadie lo marcara como personalizable', opts, async () => {
+  const id = await api.user('estilosa', { reppy_coins: 500 });
+  const fondo = await item('fondo', { type: 'post_background', price: 300 });
+  const temporada = await item('marco', { type: 'border', price: 300, is_seasonal: true });
+  const { json: catalogue } = await api.call('GET', '/shop/cosmetics', { as: id });
+  assert.equal(catalogue.find(i => i.id === fondo)?.for_sale, true);
+  assert.equal(catalogue.find(i => i.id === temporada)?.for_sale, false, 'los de temporada solo salen en los cofres');
+  assert.ok(!catalogue.some(i => ['head', 'weapon', 'armor', 'boots'].includes(i.type)), 'el equipo va en las ofertas');
+
+  assert.equal((await api.call('POST', `/shop/buy/${fondo}`, { as: id })).status, 200);
+  assert.equal((await api.call('POST', `/shop/buy/${temporada}`, { as: id })).status, 400);
+  assert.equal((await balance(id)).coins, 200);
+});
+
+test('las ofertas del día son de equipo y pociones, nunca cosméticos', opts, async () => {
+  const id = await api.user('escaparatista');
+  for (let i = 0; i < 6; i++) await item(`fondo_oferta${i}`, { type: 'post_background' });
+  const { rotateDailyShop } = await import('../utils/shop_rotation.js');
+  const seen = new Set();
+  for (let i = 0; i < 15; i++) {
+    await api.withTransaction((client) => rotateDailyShop(client, id));
+    const { rows } = await api.query('SELECT i.type FROM daily_shop_items d JOIN items i ON i.id = d.item_id WHERE d.user_id = $1', [id]);
+    rows.forEach(r => seen.add(r.type));
+  }
+  assert.ok(!seen.has('post_background'), `han salido: ${[...seen]}`);
+});
+
+test('la tienda anuncia lo que de verdad traen los cofres', opts, async () => {
+  const id = await api.user('cofrera');
+  const { CHESTS } = await import('../utils/chests.js');
+  const { json: { chests } } = await api.call('GET', '/shop/daily', { as: id });
+  assert.equal(chests.length, 3);
+  for (const chest of chests) {
+    assert.deepEqual(chest.contents, { coins: CHESTS[chest.id].coins, items: CHESTS[chest.id].items });
+  }
+});
+
 test('un ticket de ruleta no se gasta como si fuera una poción', opts, async () => {
   const id = await api.user('despistada');
   await api.query('INSERT INTO user_items (user_id, item_id, quantity) VALUES ($1, $2, 1)', [id, ticketId]);
