@@ -95,3 +95,24 @@ test('B2: dos peticiones simultáneas no duplican el refill', { skip: !HAS_DB },
      WHERE um.user_id = $1 AND um.is_active AND m.is_daily`, [uid])).rows[0].n;
   assert.equal(active, 2);
 });
+
+test('reclamar da también la experiencia prometida, una sola vez', { skip: !HAS_DB }, async () => {
+  const { rows: [mission] } = await query(
+    `INSERT INTO missions (title_key, goal_type, goal_value, reward_coins, reward_gems, reward_xp, is_daily)
+     VALUES ('t_xp','streak',1,30,2,150,false) RETURNING id`);
+  await query('INSERT INTO user_missions (user_id, mission_id, current_value, is_completed) VALUES ($1,$2,1,true)', [uid, mission.id]);
+  const wallet = async () => (await query('SELECT reppy_coins, reppy_gems, cha_xp, total_xp FROM users WHERE id = $1', [uid])).rows[0];
+  const claim = () => fetch(`${base}/claim/${mission.id}`, { method: 'POST', headers: auth() });
+
+  const start = await wallet();
+  const [one, two] = await Promise.all([claim(), claim()]);
+  assert.deepEqual([one.status, two.status].sort(), [200, 400], 'solo una de las dos cobra');
+  const paid = await (one.status === 200 ? one : two).json();
+  assert.equal(paid.reward_xp, 150);
+
+  const end = await wallet();
+  assert.equal(end.reppy_coins - start.reppy_coins, 30);
+  assert.equal(end.reppy_gems - start.reppy_gems, 2);
+  assert.equal(end.cha_xp - start.cha_xp, 150);
+  assert.ok(end.total_xp >= start.total_xp + 150, 'el nivel se recalcula al reclamar');
+});

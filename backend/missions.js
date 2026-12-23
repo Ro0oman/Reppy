@@ -3,6 +3,7 @@ import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
 import { parseId } from './utils/input.js';
 import { updateMissionProgress } from './utils/missions.js';
+import { recalculateUserStats } from './utils/stats.js';
 
 const router = express.Router();
 
@@ -144,7 +145,7 @@ router.get('/', authenticate, async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching/refilling missions:', error);
-    res.status(500).json({ message: 'Error fetching missions' });
+    res.status(500).json({ message: 'No se han podido cargar las misiones' });
   }
 });
 
@@ -152,7 +153,7 @@ router.get('/', authenticate, async (req, res) => {
 router.post('/claim/:missionId', authenticate, async (req, res) => {
   const userId = req.user.id;
   const missionId = parseId(req.params.missionId);
-  if (!missionId) return res.status(404).json({ message: 'Mission not found or not started' });
+  if (!missionId) return res.status(404).json({ message: 'Misión no encontrada' });
 
   try {
     const result = await withTransaction(async (client) => {
@@ -182,30 +183,33 @@ router.post('/claim/:missionId', authenticate, async (req, res) => {
         `, [userId, missionId]);
 
         if (stateRes.rowCount === 0) {
-          return { status: 404, body: { message: 'Mission not found or not started' } };
+          return { status: 404, body: { message: 'Misión no encontrada' } };
         }
         if (!stateRes.rows[0].is_completed) {
-          return { status: 400, body: { message: 'Mission not completed yet' } };
+          return { status: 400, body: { message: 'Todavía no has completado esta misión' } };
         }
-        return { status: 400, body: { message: 'Reward already claimed' } };
+        return { status: 400, body: { message: 'Ya habías reclamado esta recompensa' } };
       }
 
       // We own the claim. Read reward amounts from the source-of-truth table
       // (never trust a value the client could have influenced).
       const missionRes = await client.query(
-        'SELECT title_key, reward_coins, reward_gems FROM missions WHERE id = $1',
+        'SELECT title_key, reward_coins, reward_gems, COALESCE(reward_xp, 0) AS reward_xp FROM missions WHERE id = $1',
         [missionId]
       );
       const mission = missionRes.rows[0];
 
       // Pay out — same transaction, so the claim flag and the reward commit or
       // roll back together. A crash here cannot leave a claimed-but-unpaid row.
+      // La experiencia va a `cha_xp`, la única que no se recalcula a partir de las reps
+      // (igual que en los planes y en las misiones de campaña). Antes se anunciaba y no se daba.
       await client.query(`
         UPDATE users
         SET reppy_coins = reppy_coins + $1,
-            reppy_gems = reppy_gems + $2
-        WHERE id = $3
-      `, [mission.reward_coins, mission.reward_gems, userId]);
+            reppy_gems = reppy_gems + $2,
+            cha_xp = COALESCE(cha_xp, 0) + $3
+        WHERE id = $4
+      `, [mission.reward_coins, mission.reward_gems, mission.reward_xp, userId]);
 
       if (mission.reward_gems > 0) {
         await client.query(`
@@ -228,7 +232,8 @@ router.post('/claim/:missionId', authenticate, async (req, res) => {
         body: {
           message: 'Reward claimed successfully',
           reward_coins: mission.reward_coins,
-          reward_gems: mission.reward_gems
+          reward_gems: mission.reward_gems,
+          reward_xp: mission.reward_xp
         }
       };
     });
@@ -238,12 +243,17 @@ router.post('/claim/:missionId', authenticate, async (req, res) => {
     if (result.status === 200) {
       await updateMissionProgress(userId, 'complete_3_missions', result.completedCount, false);
       await updateMissionProgress(userId, 'complete_5_missions', result.completedCount, false);
+      // El nivel sale de la experiencia. Si esto falla, el premio ya está cobrado y se
+      // recalculará con el siguiente entreno.
+      if (result.body.reward_xp > 0) {
+        await recalculateUserStats(userId).catch((error) => console.error('Error updating level after mission:', error));
+      }
     }
 
     return res.status(result.status).json(result.body);
   } catch (error) {
     console.error('Error claiming mission:', error);
-    res.status(500).json({ message: 'Error claiming reward' });
+    res.status(500).json({ message: 'No se ha podido reclamar la recompensa' });
   }
 });
 
