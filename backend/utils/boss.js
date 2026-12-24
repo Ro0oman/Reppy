@@ -20,8 +20,10 @@ export function bossHpForActiveUsers(activeUsers) {
  * 2026-07-27). Sólo se recalcula el HP; `start_date`/`end_date` siguen sin uso.
  * Un boss ya dañado conserva su `current_hp`: subir el techo no le devuelve vida,
  * para no invalidar el daño que la comunidad ya le hizo.
+ *
+ * @param {number|null} [bossId] solo ese jefe; por defecto, todos los que quedan en pie
  */
-export async function syncBossHealth() {
+export async function syncBossHealth(bossId = null) {
   try {
     console.log('[BOSS_SYNC] Starting health recalculation...');
     
@@ -65,10 +67,10 @@ export async function syncBossHealth() {
                  ELSE $1
                END AS hp
         FROM boss_fights
-        WHERE status != 'defeated'
+        WHERE status != 'defeated' AND ($2::int IS NULL OR id = $2)
       ) AS scaled
       WHERE boss_fights.id = scaled.id
-    `, [newTotalHp]);
+    `, [newTotalHp, bossId]);
 
     console.log('[BOSS_SYNC] Successfully updated boss health templates.');
     return { activeUsers, newTotalHp };

@@ -41,6 +41,7 @@
 
     <h3 class="os-section mt-6">{{ i18n.t('set_account') }}</h3>
     <div class="os-rows">
+      <router-link v-if="auth.user?.is_admin" :to="{ name: 'admin', params: { lang: i18n.locale } }" class="flex min-h-[56px] w-full items-center gap-3 font-medium text-foreground"><Shield class="h-5 w-5 text-muted" /><span class="flex-1">{{ i18n.t('adm_title') }}</span><ChevronRight class="h-4 w-4 text-muted" /></router-link>
       <PasswordForm v-if="auth.user?.has_password" />
       <button type="button" class="flex min-h-[56px] w-full items-center gap-3 text-left font-medium text-foreground" @click="auth.logout()"><LogOut class="h-5 w-5 text-muted" />{{ i18n.t('sign_out') }}</button>
       <DeleteAccount />
@@ -56,7 +57,7 @@
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { LogOut, Monitor, Moon, Sun } from 'lucide-vue-next';
+import { ChevronRight, LogOut, Monitor, Moon, Shield, Sun } from 'lucide-vue-next';
 import OsSheet from '@/components/os/OsSheet.vue';
 import DeleteAccount from '@/components/settings/DeleteAccount.vue';
 import HevySettings from '@/components/settings/HevySettings.vue';

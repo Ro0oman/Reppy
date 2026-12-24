@@ -1,40 +1,72 @@
 import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate, isAdmin } from './middleware.js';
-import { MAX_INT, parseInteger, RequestError, sendError } from './utils/input.js';
+import { syncBossHealth } from './utils/boss.js';
+import { MAX_INT, parseId, parseInteger, parseText, RequestError, sendError } from './utils/input.js';
+import { COSMETIC_TYPES, GEAR_TYPES } from './utils/items.js';
 import { runReferralReminders } from './utils/referralReminders.js';
 
 const router = express.Router();
 
-// --- Cosmetics Management ---
+// --- Cosméticos ---
 
-// Create cosmetic
-router.post('/cosmetics', authenticate, isAdmin, async (req, res) => {
-  const { name, description, type, price, css_value, is_seasonal, rarity } = req.body;
+const RARITIES = ['common', 'rare', 'especial', 'legendary', 'calistenico', 'cosmico'];
+
+/** Los campos del formulario de un objeto, ya comprobados. */
+const readItem = (body) => {
+  const name = parseText(body.name);
+  if (!name) throw new RequestError(400, 'Ponle un nombre');
+  const rarity = body.rarity || 'common';
+  if (!RARITIES.includes(rarity)) throw new RequestError(400, 'Esa rareza no existe');
+  const [price, gems] = [body.price, body.price_gems].map((n) => parseInteger(n || 0));
+  if (price === null || gems === null) throw new RequestError(400, 'El precio tiene que ser un número entero, de cero para arriba');
+  return [name, String(body.description || '').trim(), price, gems, String(body.css_value || '').trim() || null, body.is_seasonal === true, rarity];
+};
+const itemError = (res, error, fallback) =>
+  sendError(res, error.code === '23505' ? new RequestError(409, 'Ya hay un objeto con ese nombre') : error, fallback);
+
+// Todo lo que no es equipo de combate, con cuánta gente lo tiene
+router.get('/cosmetics', authenticate, isAdmin, async (req, res) => {
   try {
-    const result = await query(
-      'INSERT INTO items (name, description, type, price, css_value, is_seasonal, rarity) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
-      [name, description, type, price, css_value, is_seasonal || false, rarity || 'common']
-    );
-    res.status(201).json(result.rows[0]);
+    const { rows } = await query(
+      `SELECT i.*, COUNT(ui.item_id)::int AS owners
+       FROM items i
+       LEFT JOIN user_items ui ON ui.item_id = i.id
+       WHERE NOT (i.type = ANY($1))
+       GROUP BY i.id
+       ORDER BY i.id DESC`,
+      [GEAR_TYPES]);
+    res.json(rows);
   } catch (error) {
-    sendError(res, error, 'Error creating cosmetic');
+    sendError(res, error, 'Error al cargar los objetos');
   }
 });
 
-// Update cosmetic
-router.put('/cosmetics/:id', authenticate, isAdmin, async (req, res) => {
-  const { id } = req.params;
-  const { name, description, type, price, css_value, is_seasonal, rarity } = req.body;
+router.post('/cosmetics', authenticate, isAdmin, async (req, res) => {
   try {
-    const result = await query(
-      'UPDATE items SET name=$1, description=$2, type=$3, price=$4, css_value=$5, is_seasonal=$6, rarity=$7 WHERE id=$8 RETURNING *',
-      [name, description, type, price, css_value, is_seasonal || false, rarity || 'common', id]
-    );
-    if (result.rowCount === 0) throw new RequestError(404, 'Cosmetic not found');
-    res.json(result.rows[0]);
+    const { type } = req.body;
+    if (!COSMETIC_TYPES.includes(type)) throw new RequestError(400, 'Ese tipo de cosmético no existe');
+    const { rows: [item] } = await query(
+      `INSERT INTO items (name, description, price, price_gems, css_value, is_seasonal, rarity, type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [...readItem(req.body), type]);
+    res.status(201).json(item);
   } catch (error) {
-    sendError(res, error, 'Error updating cosmetic');
+    itemError(res, error, 'Error al crear el objeto');
+  }
+});
+
+// El tipo no se cambia: quien lo lleva puesto se quedaría con dos objetos en el mismo hueco.
+router.put('/cosmetics/:id', authenticate, isAdmin, async (req, res) => {
+  try {
+    const { rows: [item] } = await query(
+      `UPDATE items SET name = $1, description = $2, price = $3, price_gems = $4, css_value = $5, is_seasonal = $6, rarity = $7
+       WHERE id = $8 RETURNING *`,
+      [...readItem(req.body), parseId(req.params.id)]);
+    if (!item) throw new RequestError(404, 'Ese objeto ya no existe');
+    res.json(item);
+  } catch (error) {
+    itemError(res, error, 'Error al guardar el objeto');
   }
 });
 
@@ -49,75 +81,75 @@ router.delete('/cosmetics/:id', authenticate, isAdmin, async (req, res) => {
   }
 });
 
-// --- Boss Management ---
+// --- Jefes ---
+// Van uno detrás de otro por `order_index`, siempre hay uno en juego y la vida se calcula con la
+// gente activa (utils/boss.js). Las fechas de la tabla no se usan.
 
-// Get all bosses
+/** «Normal», «épico» (×3 de vida) o «legendario» (×8); decide también el cofre que da. */
+const readKind = (kind) => {
+  if (!['normal', 'epic', 'legendary'].includes(kind)) throw new RequestError(400, 'Esa clase de jefe no existe');
+  return { epic: kind === 'epic', legendary: kind === 'legendary' };
+};
+const readBossName = (value) => {
+  const name = parseText(value);
+  if (!name) throw new RequestError(400, 'Ponle un nombre');
+  return name;
+};
+
+// Los jefes, en el orden en que tocan, con cuánta gente les ha pegado
 router.get('/bosses', authenticate, isAdmin, async (req, res) => {
   try {
-    const result = await query('SELECT * FROM boss_fights ORDER BY start_date DESC');
-    res.json(result.rows);
+    const { rows } = await query(
+      `SELECT b.*, COUNT(p.user_id) FILTER (WHERE COALESCE(p.damage_dealt, 0) + COALESCE(p.past_damage, 0) > 0)::int AS fighters
+       FROM boss_fights b
+       LEFT JOIN event_participants p ON p.boss_fight_id = b.id
+       GROUP BY b.id
+       ORDER BY b.order_index, b.id`);
+    res.json(rows);
   } catch (error) {
-    sendError(res, error, 'Error fetching bosses');
+    sendError(res, error, 'Error al cargar los jefes');
   }
 });
 
-// Create/Spawn Boss
+// Uno nuevo se pone el último: con el orden 0 que se le daba antes, sustituía en el acto al que
+// la comunidad estuviera peleando.
 router.post('/bosses', authenticate, isAdmin, async (req, res) => {
-  const { name, description, total_hp, start_date, end_date, image_url, boss_gif, boss_damaged, order_index } = req.body;
   try {
-    const result = await query(
-      `INSERT INTO boss_fights (name, description, total_hp, current_hp, start_date, end_date, image_url, boss_gif, boss_damaged, order_index)
-       VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [name, description, total_hp, start_date || new Date(), end_date || new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000), image_url, boss_gif || null, boss_damaged || null, order_index || 0]
-    );
-    res.status(201).json(result.rows[0]);
+    const { description, image_url, boss_gif, boss_damaged, kind = 'normal' } = req.body;
+    const { epic, legendary } = readKind(kind);
+    const { rows: [{ id }] } = await query(
+      `INSERT INTO boss_fights (name, description, image_url, boss_gif, boss_damaged, is_epic, is_legendary, total_hp, current_hp, start_date, end_date, order_index)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 1, 1, NOW(), NOW() + INTERVAL '100 years', (SELECT COALESCE(MAX(order_index), 0) + 1 FROM boss_fights))
+       RETURNING id`,
+      [readBossName(req.body.name), description || '', image_url || null, boss_gif || null, boss_damaged || null, epic, legendary]);
+    await syncBossHealth(id);
+    const { rows: [boss] } = await query('SELECT * FROM boss_fights WHERE id = $1', [id]);
+    res.status(201).json(boss);
   } catch (error) {
-    sendError(res, error, 'Error creating boss');
+    sendError(res, error, 'Error al crear el jefe');
   }
 });
 
-// Update Boss
+// Solo cambia lo que llega: la vida que le quede, su puesto y su estado no se tocan.
 router.put('/bosses/:id', authenticate, isAdmin, async (req, res) => {
-  const { id } = req.params;
-  const { name, description, total_hp, current_hp, start_date, end_date, image_url, boss_gif, boss_damaged, status, order_index } = req.body;
   try {
-    // Get current boss data to fill missing fields
-    const currentBossRes = await query('SELECT * FROM boss_fights WHERE id = $1', [id]);
-    if (currentBossRes.rows.length === 0) return res.status(404).json({ message: 'Boss not found' });
-    const b = currentBossRes.rows[0];
-
-    const result = await query(
+    const id = parseId(req.params.id);
+    const { name, description, image_url, boss_gif, boss_damaged, kind } = req.body;
+    const { epic, legendary } = kind === undefined ? {} : readKind(kind);
+    const { rowCount } = await query(
       `UPDATE boss_fights SET
-        name=$1,
-        description=$2,
-        total_hp=$3,
-        current_hp=$4,
-        start_date=$5,
-        end_date=$6,
-        image_url=$7,
-        status=$8,
-        order_index=$9,
-        boss_gif=$10,
-        boss_damaged=$11
-       WHERE id=$12 RETURNING *`,
-      [
-        name || b.name,
-        description || b.description,
-        total_hp ?? b.total_hp,
-        current_hp ?? b.current_hp,
-        start_date || b.start_date,
-        end_date || b.end_date,
-        image_url ?? b.image_url,
-        status || b.status,
-        order_index ?? b.order_index,
-        boss_gif ?? b.boss_gif,
-        boss_damaged ?? b.boss_damaged,
-        id
-      ]
-    );
-    res.json(result.rows[0]);
+         name = COALESCE($1, name), description = COALESCE($2, description), image_url = COALESCE($3, image_url),
+         boss_gif = COALESCE($4, boss_gif), boss_damaged = COALESCE($5, boss_damaged),
+         is_epic = COALESCE($6, is_epic), is_legendary = COALESCE($7, is_legendary)
+       WHERE id = $8`,
+      [name === undefined ? null : readBossName(name), description ?? null, image_url ?? null, boss_gif ?? null, boss_damaged ?? null,
+        epic ?? null, legendary ?? null, id]);
+    if (rowCount === 0) throw new RequestError(404, 'Ese jefe ya no existe');
+    if (kind !== undefined) await syncBossHealth(id);
+    const { rows: [boss] } = await query('SELECT * FROM boss_fights WHERE id = $1', [id]);
+    res.json(boss);
   } catch (error) {
-    sendError(res, error, 'Error updating boss');
+    sendError(res, error, 'Error al guardar el jefe');
   }
 });
 
@@ -135,15 +167,26 @@ router.delete('/bosses/:id', authenticate, isAdmin, async (req, res) => {
 
 // --- Analytics ---
 
+/**
+ * Lo que pasó en siete días, los que acabaron hace `ago`. Las misiones se cuentan por las gemas
+ * que dieron: su propia tabla se reescribe cada vez que vuelven a tocar.
+ */
+const recentWeek = (ago) => query(
+  `SELECT
+     (SELECT COUNT(*)::int FROM users WHERE DATE(created_at AT TIME ZONE 'UTC') BETWEEN CURRENT_DATE - $1::int - 6 AND CURRENT_DATE - $1::int) AS signups,
+     (SELECT COUNT(DISTINCT user_id)::int FROM reps WHERE date BETWEEN CURRENT_DATE - $1::int - 6 AND CURRENT_DATE - $1::int) AS active,
+     (SELECT COALESCE(SUM(count), 0)::int FROM reps WHERE date BETWEEN CURRENT_DATE - $1::int - 6 AND CURRENT_DATE - $1::int) AS reps,
+     (SELECT COUNT(*)::int FROM gem_transactions WHERE source = 'mission' AND DATE(created_at AT TIME ZONE 'UTC') BETWEEN CURRENT_DATE - $1::int - 6 AND CURRENT_DATE - $1::int) AS missions`,
+  [ago]);
+
 router.get('/analytics', authenticate, isAdmin, async (req, res) => {
   try {
     const [
       funnelRes,
       retentionRes,
-      weeklyRes,
-      prevWeeklyRes,
-      dailySignupsRes,
-      dailyActiveRes,
+      nowRes,
+      previousRes,
+      dailyRes,
     ] = await Promise.all([
 
       // Funnel: signup → first rep → mission claimed → D1 return
@@ -151,7 +194,7 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
         SELECT
           (SELECT COUNT(*)::int FROM users) AS total_signups,
           (SELECT COUNT(DISTINCT user_id)::int FROM reps) AS users_with_reps,
-          (SELECT COUNT(DISTINCT user_id)::int FROM user_missions WHERE is_claimed = true) AS users_mission_claimed,
+          (SELECT COUNT(DISTINCT user_id)::int FROM gem_transactions WHERE source = 'mission') AS users_mission_claimed,
           (SELECT COUNT(DISTINCT u2.id)::int
            FROM users u2
            WHERE u2.created_at <= NOW() - INTERVAL '2 days'
@@ -187,58 +230,32 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
           ) AS d7_retained
       `),
 
-      // This week
-      query(`
-        SELECT
-          (SELECT COUNT(*)::int FROM users WHERE created_at >= DATE_TRUNC('week', NOW())) AS new_signups,
-          (SELECT COUNT(DISTINCT user_id)::int FROM reps WHERE date >= DATE_TRUNC('week', NOW())) AS active_users,
-          (SELECT COALESCE(SUM(count),0)::int FROM reps WHERE date >= DATE_TRUNC('week', NOW())) AS total_reps,
-          (SELECT COUNT(*)::int FROM user_missions WHERE is_claimed = true AND last_updated >= DATE_TRUNC('week', NOW())) AS missions_claimed
-      `),
+      // Los últimos siete días, con hoy, y los siete anteriores
+      recentWeek(0),
+      recentWeek(7),
 
-      // Last week
+      // Los últimos 14 días, también los que no tuvieron altas o entrenos: sin ellos, el gráfico
+      // juntaba días que no van seguidos.
       query(`
-        SELECT
-          (SELECT COUNT(*)::int FROM users WHERE created_at >= DATE_TRUNC('week', NOW()) - INTERVAL '7 days' AND created_at < DATE_TRUNC('week', NOW())) AS new_signups,
-          (SELECT COUNT(DISTINCT user_id)::int FROM reps WHERE date >= DATE_TRUNC('week', NOW()) - INTERVAL '7 days' AND date < DATE_TRUNC('week', NOW())) AS active_users,
-          (SELECT COALESCE(SUM(count),0)::int FROM reps WHERE date >= DATE_TRUNC('week', NOW()) - INTERVAL '7 days' AND date < DATE_TRUNC('week', NOW())) AS total_reps,
-          (SELECT COUNT(*)::int FROM user_missions WHERE is_claimed = true AND last_updated >= DATE_TRUNC('week', NOW()) - INTERVAL '7 days' AND last_updated < DATE_TRUNC('week', NOW())) AS missions_claimed
-      `),
-
-      // Daily signups last 14 days
-      query(`
-        SELECT DATE(created_at AT TIME ZONE 'UTC') AS day, COUNT(*)::int AS count
-        FROM users
-        WHERE created_at >= NOW() - INTERVAL '14 days'
-        GROUP BY day ORDER BY day
-      `),
-
-      // Daily active users last 14 days
-      query(`
-        SELECT date AS day, COUNT(DISTINCT user_id)::int AS count
-        FROM reps
-        WHERE date >= NOW() - INTERVAL '14 days'
-        GROUP BY date ORDER BY date
+        SELECT day::date AS day,
+               (SELECT COUNT(*)::int FROM users WHERE DATE(created_at AT TIME ZONE 'UTC') = day::date) AS signups,
+               (SELECT COUNT(DISTINCT user_id)::int FROM reps WHERE date = day::date) AS active
+        FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, INTERVAL '1 day') AS day
+        ORDER BY day
       `),
     ]);
 
     const funnel = funnelRes.rows[0];
     const retention = retentionRes.rows[0];
-    const week = weeklyRes.rows[0];
-    const prevWeek = prevWeeklyRes.rows[0];
 
     const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
-    const delta = (a, b) => b > 0 ? Math.round(((a - b) / b) * 100) : null;
 
     res.json({
       funnel: {
         signups: funnel.total_signups,
         activated: funnel.users_with_reps,
-        activated_pct: pct(funnel.users_with_reps, funnel.total_signups),
         mission_claimed: funnel.users_mission_claimed,
-        mission_pct: pct(funnel.users_mission_claimed, funnel.users_with_reps),
         d1_returned: funnel.d1_returned,
-        d1_pct: pct(funnel.d1_returned, funnel.total_signups),
       },
       retention: {
         d1_rate: pct(retention.d1_retained, retention.d1_cohort),
@@ -248,20 +265,8 @@ router.get('/analytics', authenticate, isAdmin, async (req, res) => {
         d7_cohort: retention.d7_cohort,
         d7_retained: retention.d7_retained,
       },
-      weekly: {
-        this_week: week,
-        last_week: prevWeek,
-        delta: {
-          signups: delta(week.new_signups, prevWeek.new_signups),
-          active_users: delta(week.active_users, prevWeek.active_users),
-          total_reps: delta(week.total_reps, prevWeek.total_reps),
-          missions_claimed: delta(week.missions_claimed, prevWeek.missions_claimed),
-        },
-      },
-      charts: {
-        daily_signups: dailySignupsRes.rows,
-        daily_active: dailyActiveRes.rows,
-      },
+      recent: { now: nowRes.rows[0], previous: previousRes.rows[0] },
+      daily: dailyRes.rows, // [{ day, signups, active }], del más antiguo a hoy
     });
   } catch (err) {
     sendError(res, err, 'Error fetching analytics');
