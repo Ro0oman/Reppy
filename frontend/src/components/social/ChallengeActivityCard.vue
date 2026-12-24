@@ -35,9 +35,9 @@ import { Share2, Smartphone, Square, Target } from 'lucide-vue-next';
 import PriceTag from '@/components/items/PriceTag.vue';
 import OsSheet from '@/components/os/OsSheet.vue';
 import Versus from '@/components/social/Versus.vue';
-import { useChallengeShare } from '@/composables/useChallengeShare';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
+import { useNotificationStore } from '@/stores/notification';
 import { formatHoursLeft } from '@/utils/duration';
 import { ARENAS, arenaImage } from '@/utils/pvpArenas';
 import { timeAgo } from '@/utils/timeAgo';
@@ -47,7 +47,7 @@ import { challengeSides } from '@/utils/versus';
 const props = defineProps({ activity: { type: Object, required: true } });
 const auth = useAuthStore();
 const i18n = useI18nStore();
-const { share, generating } = useChallengeShare();
+const notifications = useNotificationStore();
 const FORMATS = [
   { id: 'story', label: 'share_story', ratio: '9:16', icon: Smartphone },
   { id: 'square', label: 'share_square', ratio: '1:1', icon: Square },
@@ -63,10 +63,20 @@ const title = computed(() => {
 });
 const now = useNow({ interval: 30000 });
 
-const sharing = ref(false);
-const send = (format) => {
+const sharing = ref(false); // eligiendo el formato
+const generating = ref(false);
+const send = async (format) => {
   sharing.value = false;
-  // Siempre la misma arena de fondo para el mismo reto.
-  share(challenge.value, format, arenaImage(ARENAS[challenge.value.id % ARENAS.length]));
+  generating.value = true;
+  try {
+    const { shareChallenge } = await import('@/share/challenge');
+    // Siempre la misma arena de fondo para el mismo reto.
+    await shareChallenge(challenge.value, format, arenaImage(ARENAS[challenge.value.id % ARENAS.length]));
+  } catch (error) {
+    console.error('[24 h] share failed', error);
+    notifications.notify(i18n.t('share_image_failed'), 'error');
+  } finally {
+    generating.value = false;
+  }
 };
 </script>

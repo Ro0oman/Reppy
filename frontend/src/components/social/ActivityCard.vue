@@ -216,7 +216,7 @@ const share = async () => {
   const text = i18n.t('feed_share_text', { name: props.activity.user_name });
   const url = `${window.location.origin}/${i18n.locale}/social?user=${props.activity.user_id}&date=${props.activity.date}`;
   // Con el dibujo de los músculos trabajados, si se puede hacer.
-  const file = await import('@/composables/useMuscleShare').then(({ buildMuscleShareImage }) => buildMuscleShareImage(props.activity, i18n.locale)).catch(() => null);
+  const file = await import('@/share/muscles').then(({ muscleImage }) => muscleImage(props.activity)).catch(() => null);
   try {
     // Al ir con una imagen muchas apps ignoran `url`: el enlace va también en el texto.
     if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Reppy', text: `${text} ${url}`, url });
@@ -225,13 +225,7 @@ const share = async () => {
     if (error?.name === 'AbortError') return; // ha cerrado el menú sin compartir
   }
   // Sin menú para compartir: se baja la imagen y se copia el enlace.
-  if (file) {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = file.name;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  }
+  if (file) (await import('@/share/card')).download(file);
   const copied = await navigator.clipboard?.writeText(`${text} ${url}`).then(() => true, () => false);
   if (copied || file) notifications.notify(i18n.t(!file ? 'ui_link_copied' : copied ? 'feed_shared_image' : 'share_image_saved'), 'success');
 };

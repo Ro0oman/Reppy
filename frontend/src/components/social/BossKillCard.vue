@@ -42,8 +42,8 @@ const top = computed(() => kill.value.top3 || []);
 const share = async () => {
   generating.value = true;
   try {
-    const { useBossKillShare } = await import('@/composables/useBossKillShare.js');
-    await useBossKillShare().share(kill.value, top.value);
+    const { shareBossKill } = await import('@/share/bossKill');
+    await shareBossKill(kill.value);
   } catch (error) {
     console.error('[boss kill] share failed', error);
     notifications.notify(i18n.t('share_image_failed'), 'error');

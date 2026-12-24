@@ -63,6 +63,7 @@ import { CalendarCheck, Flame, Snowflake, Target } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { celebrate } from '@/utils/celebrate';
 import { getLocalDateString } from '@/utils/dateUtils.js';
 import { isClaimable } from '@/utils/missions';
 import { useMissions } from '@/composables/useMissions';
@@ -89,21 +90,20 @@ const weekTarget = computed(() => Number(streak.value?.jackpotDaysRequired || 5)
 const weekProgress = computed(() => Math.min(Number(streak.value?.weeklyProgress || 0), weekTarget.value));
 
 const celebrateKey = () => `reppy_streak_celebrated_v1:${authStore.user?.id || 'guest'}`;
-const maybeCelebrate = async (status) => {
+const maybeCelebrate = (status) => {
   if (typeof window === 'undefined' || !status?.trainedToday) return;
   const today = getLocalDateString();
   if (localStorage.getItem(celebrateKey()) === today) return;
   localStorage.setItem(celebrateKey(), today);
   if (status.streak <= 0) return;
-  const { default: confetti } = await import('canvas-confetti');
-  confetti({ particleCount: 34, spread: 44, startVelocity: 24, scalar: 0.75, origin: { y: 0.18 }, colors: ['#3b82f6', '#60a5fa', '#ffffff'], disableForReducedMotion: true });
+  celebrate({ particleCount: 34, spread: 44, startVelocity: 24, scalar: 0.75, origin: { y: 0.18 } });
 };
 
 const fetchStreak = async () => {
   try {
     const res = await axios.get('/api/streak/status', { params: { t: Date.now() } });
     streak.value = res.data;
-    await maybeCelebrate(res.data);
+    maybeCelebrate(res.data);
   } catch (error) {
     console.error('Error fetching streak status:', error);
   }
