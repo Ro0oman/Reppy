@@ -3,6 +3,7 @@ import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
 import { getLocalDateString } from './utils/date.js';
 import { isTimedExerciseUnit } from './utils/exerciseUnits.js';
+import { blockTexts } from './utils/guidedPlanTexts.js';
 import { parseId, RequestError, sendError, toInt } from './utils/input.js';
 import { finishLog, MAX_COUNT, recordSet } from './utils/logSet.js';
 import { repsLimiter } from './utils/rateLimiters.js';
@@ -20,34 +21,23 @@ const normalizeJson = (value) => {
   return value;
 };
 
-const SOCIAL_PLAN_NAME_MAP = {
-  plan_first_pullup_title: 'Primera Dominada',
-  plan_five_pullups_title: '5 Dominadas',
-  plan_ten_pullups_title: '10 Dominadas',
-  plan_twenty_pushups_title: '20 Flexiones',
+// Cómo se llama cada plan de serie en la publicación del día.
+const POST_PLAN_NAMES = {
+  plan_first_pullup_title: { es: 'Primera dominada', en: 'First pull-up' },
+  plan_five_pullups_title: { es: '5 dominadas', en: '5 pull-ups' },
+  plan_ten_pullups_title: { es: '10 dominadas', en: '10 pull-ups' },
+  plan_twenty_pushups_title: { es: '20 flexiones', en: '20 push-ups' },
 };
 
-const SOCIAL_EXERCISE_NAME_MAP = {
-  pullups: 'Dominadas',
-  pushups: 'Flexiones',
-  dips: 'Fondos',
-  muscleups: 'Muscle Ups',
-  weighted_pullups: 'Dominadas lastradas',
-  legs: 'Pierna',
-  scapular_pulls: 'Escapulares',
-  dead_hang: 'Dead Hang',
-  negative_pullups: 'Negativas de dominada',
-  inverted_rows: 'Remos invertidos',
-  assisted_pullups: 'Dominadas asistidas',
-  incline_pushups: 'Flexiones inclinadas',
-  scapular_pushups: 'Push-up escapular',
-  plank: 'Plancha',
-};
-
-const toReadableSlug = (slug = '') =>
-  String(slug)
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase());
+/** Título de la publicación, en el idioma de quien entrena: es texto suyo y puede cambiarlo. */
+function postTitle(session, lang) {
+  const names = POST_PLAN_NAMES[session.plan_title_key];
+  const name = names?.[lang] || session.plan_title_key || (lang === 'en' ? 'Workout' : 'Entreno');
+  if (session.is_custom) return name;
+  const day = Number(session.current_day || 1);
+  const days = Number(session.duration_days || 0);
+  return lang === 'en' ? `Day ${day} of ${days}: ${name}` : `Día ${day} de ${days}: ${name}`;
+}
 
 const shapePlan = (row) => ({
   id: row.id,
@@ -85,14 +75,13 @@ const shapeWorkout = (row, blocks = []) => ({
     id: block.id,
     orderIndex: Number(block.order_index || 0),
     blockType: block.block_type,
-    title: block.title,
-    instructions: block.instructions,
+    ...(row.is_custom ? { title: block.title, instructions: block.instructions } : blockTexts(block)),
     exerciseType: block.exercise_type,
     unit: block.exercise_unit || 'reps',
     exerciseTitleKey: block.exercise_title_key || block.exercise_type,
     targetSets: Number(block.target_sets || 1),
     targetReps: Number(block.target_reps || 1),
-    restSeconds: Number(block.rest_seconds || 60),
+    restSeconds: Number(block.rest_seconds ?? 60), // 0 = sin descanso
   })),
 });
 
@@ -457,7 +446,7 @@ router.get('/me', authenticate, async (req, res) => {
     const bundle = await getActivePlanBundle(req.user.id);
     const onboardingCompleted = !!user.goal_onboarding_completed;
 
-    const todayResult = await query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS today, TO_CHAR(CURRENT_DATE + INTERVAL '1 day', 'YYYY-MM-DD') AS tomorrow`);
+    const todayResult = await query(`SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS today, TO_CHAR(CURRENT_DATE + INTERVAL '1 day', 'YYYY-MM-DD') AS tomorrow, (CURRENT_DATE + 1)::timestamptz AS unlocks_at`);
     const todayStr = todayResult.rows[0].today;
     const completedToday = !!(bundle.activePlan && bundle.activePlan.lastCompletedDateStr === todayStr);
 
@@ -481,6 +470,8 @@ router.get('/me', authenticate, async (req, res) => {
       todayWorkout,
       isTrainingLockedToday,
       lockedUntilDate,
+      // El instante en que se abre el siguiente día: el del servidor, no la medianoche de cada móvil.
+      unlocksAt: completedToday ? todayResult.rows[0].unlocks_at : null,
       completedToday,
       isPlanPaused,
       nextWorkoutPreview,
@@ -697,7 +688,6 @@ function buildSetLogs(blocks, incomingSets) {
         setIndex: i + 1,
         exerciseType: block.exercise_type || 'pullups',
         unit: block.exercise_unit,
-        titleKey: block.exercise_title_key,
         targetReps: Number(block.target_reps || 0),
         actualReps: Math.min(MAX_COUNT, clampInt(set.actualReps ?? set.actual_reps, 0)),
         completed: !!set.completed,
@@ -706,17 +696,8 @@ function buildSetLogs(blocks, incomingSets) {
   });
 }
 
-/** Resumen para el feed: «30 reps Dominadas (3 sets) | 60s Plancha (1 set)». */
-function describeSets(byExercise) {
-  return [...byExercise].map(([slug, { sets, total, unit, titleKey }]) => {
-    const name = SOCIAL_EXERCISE_NAME_MAP[slug]
-      || (titleKey && !titleKey.startsWith('ex_') ? titleKey : toReadableSlug(slug));
-    return `${total}${isTimedExerciseUnit(unit) ? 's' : ' reps'} ${name} (${sets} ${sets === 1 ? 'set' : 'sets'})`;
-  }).join(' | ');
-}
-
 /** Registra la sesión entera (series, premio, publicación y avance del plan) o nada. */
-async function completeSession(client, userId, sessionId, incomingSets) {
+async function completeSession(client, userId, sessionId, incomingSets, lang) {
   const user = await lockUserWithGear(client, userId);
 
   const { rows: [session] } = await client.query(
@@ -747,7 +728,7 @@ async function completeSession(client, userId, sessionId, incomingSets) {
   if (!session) throw new RequestError(409, 'Workout session is no longer available for the current training day');
 
   const { rows: blocks } = await client.query(
-    `SELECT tpb.*, COALESCE(e.unit, 'reps') AS exercise_unit, e.title_key AS exercise_title_key
+    `SELECT tpb.*, COALESCE(e.unit, 'reps') AS exercise_unit
      FROM training_plan_blocks tpb
      LEFT JOIN exercises e ON e.slug = tpb.exercise_type
      WHERE tpb.plan_day_id = $1
@@ -777,15 +758,10 @@ async function completeSession(client, userId, sessionId, incomingSets) {
   );
 
   const byExercise = new Map();
-  for (const set of sets) {
-    const entry = byExercise.get(set.exerciseType) || { sets: 0, total: 0, unit: set.unit, titleKey: set.titleKey };
-    entry.sets += 1;
-    entry.total += set.actualReps;
-    byExercise.set(set.exerciseType, entry);
-  }
+  for (const set of sets) byExercise.set(set.exerciseType, (byExercise.get(set.exerciseType) || 0) + set.actualReps);
 
   const logs = [];
-  for (const [exerciseType, { total }] of byExercise) {
+  for (const [exerciseType, total] of byExercise) {
     if (total > 0) logs.push(await recordSet(client, user, { exerciseType, count: total }));
   }
 
@@ -832,24 +808,14 @@ async function completeSession(client, userId, sessionId, incomingSets) {
 
   const day = Number(session.current_day || 1);
   const days = Number(session.duration_days || 0);
-  const planName = SOCIAL_PLAN_NAME_MAP[session.plan_title_key] || session.plan_title_key || 'Plan de entrenamiento';
-  await client.query(
-    `INSERT INTO daily_summaries (user_id, date, title, description)
-     VALUES ($1, $2, $3, $4)
+  // La publicación ya enumera los ejercicios. Un título que haya escrito la persona se respeta.
+  const { rows: [post] } = await client.query(
+    `INSERT INTO daily_summaries (user_id, date, title)
+     VALUES ($1, $2, $3)
      ON CONFLICT (user_id, date)
-     DO UPDATE SET
-       title = EXCLUDED.title,
-       description = CASE
-         WHEN daily_summaries.description IS NULL OR daily_summaries.description = ''
-         THEN EXCLUDED.description
-         ELSE daily_summaries.description || E'\n\n' || EXCLUDED.description
-       END`,
-    [
-      userId,
-      getLocalDateString(),
-      `Dia ${day}/${days} completado - ${planName}`,
-      `Quedan ${Math.max(0, days - day)} dias - ${describeSets(byExercise)}`,
-    ]
+     DO UPDATE SET title = COALESCE(NULLIF(daily_summaries.title, ''), EXCLUDED.title)
+     RETURNING title, description`,
+    [userId, getLocalDateString(), postTitle(session, lang)]
   );
 
   // Bloqueo hasta mañana y avance. Una rutina propia es una sola sesión que se repite: se
@@ -878,6 +844,7 @@ async function completeSession(client, userId, sessionId, incomingSets) {
       completionRate,
       rewardXp,
       rewardCoins,
+      post,
     },
   };
 }
@@ -887,9 +854,10 @@ router.post('/sessions/:id/complete', authenticate, repsLimiter, async (req, res
     const sessionId = parseId(req.params.id);
     if (!sessionId) throw new RequestError(400, 'Invalid session id');
     const sets = Array.isArray(req.body?.sets) ? req.body.sets : [];
+    const lang = req.body?.lang === 'en' ? 'en' : 'es';
 
     const { user, logs, summary } = await withTransaction(
-      client => completeSession(client, req.user.id, sessionId, sets));
+      client => completeSession(client, req.user.id, sessionId, sets, lang));
     await finishLog(user, logs);
     res.json({ ok: true, ...summary });
   } catch (error) {

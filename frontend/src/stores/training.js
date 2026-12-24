@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import axios from 'axios';
+import { useI18nStore } from '@/stores/i18n';
 
 export const useTrainingStore = defineStore('training', {
   state: () => ({
@@ -7,16 +8,18 @@ export const useTrainingStore = defineStore('training', {
     customPlans: [],
     activePlan: null,
     todayWorkout: null,
-    onboardingMode: null,
     onboardingCompleted: false,
     canShowOnboarding: false,
     completedToday: false,
-    isTrainingLockedToday: false,
-    lockedUntilDate: null,
+    unlocksAt: null, // cuándo se abre el día siguiente, si el de hoy ya está hecho
     nextWorkoutPreview: null,
     isPlanPaused: false,
-    loading: false,
   }),
+
+  getters: {
+    /** La rutina guiada con días ya hechos: cambiar a otra la devuelve al día 1. */
+    planInProgress: ({ activePlan }) => (activePlan && !activePlan.isCustom && activePlan.currentDay > 1 ? activePlan : null),
+  },
 
   actions: {
     async fetchPlans() {
@@ -57,12 +60,10 @@ export const useTrainingStore = defineStore('training', {
       const res = await axios.get('/api/training/me');
       this.activePlan = res.data.activePlan || null;
       this.todayWorkout = res.data.todayWorkout || null;
-      this.onboardingMode = res.data.onboardingMode || null;
       this.onboardingCompleted = !!res.data.onboardingCompleted;
       this.canShowOnboarding = !!res.data.canShowOnboarding;
       this.completedToday = !!res.data.completedToday;
-      this.isTrainingLockedToday = !!res.data.isTrainingLockedToday;
-      this.lockedUntilDate = res.data.lockedUntilDate || null;
+      this.unlocksAt = res.data.unlocksAt || null;
       this.nextWorkoutPreview = res.data.nextWorkoutPreview || null;
       this.isPlanPaused = !!res.data.isPlanPaused;
     },
@@ -102,7 +103,7 @@ export const useTrainingStore = defineStore('training', {
     },
 
     async completeSession(sessionId, sets) {
-      const res = await axios.post(`/api/training/sessions/${sessionId}/complete`, { sets });
+      const res = await axios.post(`/api/training/sessions/${sessionId}/complete`, { sets, lang: useI18nStore().locale });
       await this.fetchMine();
       return res.data;
     },

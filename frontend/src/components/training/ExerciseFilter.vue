@@ -4,7 +4,7 @@
       {{ slug === 'all' ? i18n.t('community_all') : nameOf(slug) }}
     </button>
     <button type="button" class="os-filter" @click="editing = true"><Star class="h-4 w-4" />{{ i18n.t('picker_favorites') }}</button>
-    <FavoritesModal :is-open="editing" @close="editing = false" @saved="loadFavorites" />
+    <FavoritesModal v-if="editing" @close="editing = false" @saved="loadFavorites" />
   </div>
 </template>
 

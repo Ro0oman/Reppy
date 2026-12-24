@@ -14,7 +14,7 @@
         <span class="line-clamp-2 w-full">{{ nameOf(slug) }}</span>
       </button>
     </div>
-    <FavoritesModal :is-open="editing" @close="editing = false" @saved="loadFavorites" />
+    <FavoritesModal v-if="editing" @close="editing = false" @saved="loadFavorites" />
   </div>
 </template>
 

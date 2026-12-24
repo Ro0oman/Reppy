@@ -1164,6 +1164,13 @@ BEGIN
   END IF;
 END $$;
 
+-- El script que dio de alta los ejercicios de los planes cambió «Push-up escapular» (calentamiento de
+-- flexiones) por la dominada escapular: el plan de flexiones pedía barra y registraba dominadas.
+UPDATE training_plan_blocks b SET exercise_type = 'scapular_pushups'
+  FROM training_plan_days d JOIN training_plans p ON p.id = d.plan_id
+  WHERE d.id = b.plan_day_id AND p.owner_user_id IS NULL
+    AND b.title = 'Push-up escapular' AND b.exercise_type = 'scapular_pulls';
+
 -- El email se compara sin mayúsculas al entrar y al registrarse.
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
 -- Los seguidores se buscan por la segunda columna; el UNIQUE solo sirve para la primera.

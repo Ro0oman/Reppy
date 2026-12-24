@@ -17,5 +17,16 @@ export function exerciseName(t, titleKey, slug = '') {
   return name === key ? key.replace(/_/g, ' ') : name;
 }
 
-/** La descripción: un texto escrito a mano o una clave `ex_…`. */
-export const exerciseText = (t, text) => (text?.startsWith('ex_') ? t(text) : text);
+/**
+ * Qué trabaja un ejercicio y cómo se hace (un paso por línea). Los de serie están traducidos; de los
+ * demás solo hay lo que alguien escribiera a mano en la base de datos.
+ */
+export function exerciseGuide(t, { slug, description_key: description, technique_key: technique }) {
+  const text = (part, written) => {
+    const key = `ex_${slug}_${part}`;
+    const translated = t(key);
+    if (translated !== key) return translated;
+    return written && !written.startsWith('ex_') ? written : '';
+  };
+  return { what: text('what', description), how: text('how', technique) };
+}

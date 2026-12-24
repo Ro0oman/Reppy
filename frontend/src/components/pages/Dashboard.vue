@@ -52,19 +52,9 @@
     <!-- Cuánto falta para el próximo prestigio (cuando ya se puede, lo anuncia el aviso de arriba) -->
     <PrestigeProgress hide-when-eligible />
 
-    <SkillTreeModal />
-
-    <QuickStartOnboardingModal
-      :show="showQuickStartModal"
-      @close="handleCloseQuickStartModal"
-      @start="handleStartQuickStart"
-      @guide="handleQuickStartGuide"
-    />
-    <GoalOnboardingModal
-      :show="showGoalOnboarding"
-      @close="handleGoalOnboardingClose"
-      @selected="handleGuidedPlanSelected"
-    />
+    <SkillTreeModal v-if="skillTreeStore.showModal" />
+    <QuickStartOnboardingModal v-if="showQuickStartModal" @close="handleCloseQuickStartModal" @start="handleStartQuickStart" @guide="handleQuickStartGuide" />
+    <PlanPicker v-if="planPicker" :first-time="planPicker === 'first'" @close="handlePlanPickerClose" @selected="handleGuidedPlanSelected" />
   </div>
 </template>
 
@@ -91,7 +81,7 @@ import PrestigeProgress from '@/components/ui/PrestigeProgress.vue';
 import TrainingPlanSection from '@/components/dashboard/TrainingPlanSection.vue';
 import EnergyPicker from '@/components/training/EnergyPicker.vue';
 import QuickStartOnboardingModal from '@/components/modals/QuickStartOnboardingModal.vue';
-import GoalOnboardingModal from '@/components/modals/GoalOnboardingModal.vue';
+import PlanPicker from '@/components/training/PlanPicker.vue';
 import SkillTreeModal from '@/components/dashboard/SkillTreeModal.vue';
 import { getLocalDateString } from '@/utils/dateUtils.js';
 import { celebrate } from '@/utils/celebrate';
@@ -122,7 +112,7 @@ const { exercise, pickFavorite } = useExerciseChoice();
 const bossCardRef = ref(null);
 const todayRef = ref(null);
 const showQuickStartModal = ref(false);
-const showGoalOnboarding = ref(false);
+const planPicker = ref(''); // '' | 'first' (se ofrece por primera vez) | 'change'
 const highlightRepsInput = ref(false);
 const repsInputSection = ref(null);
 // Los golpes salen sobre el jefe si se está viendo.
@@ -133,15 +123,6 @@ const QUICKSTART_SEEN_PREFIX = 'reppy_quickstart_seen_v1';
 const GOAL_ONBOARDING_DISMISSED_PREFIX = 'reppy_goal_onboarding_dismissed_v1';
 const PLAN_PROMO_DISMISSED_PREFIX = 'reppy_plan_promo_dismissed_v1';
 const FIRST_REP_CELEBRATED_PREFIX = 'reppy_first_rep_celebrated_v1';
-
-// Scroll lock when modals are active
-watch([showQuickStartModal, showGoalOnboarding], ([quickStartModal, goalOnboarding]) => {
-  if (quickStartModal || goalOnboarding) {
-    document.body.style.overflow = 'hidden';
-  } else {
-    document.body.style.overflow = '';
-  }
-});
 
 const getQuickStartStorageKey = () => `${QUICKSTART_SEEN_PREFIX}:${authStore.user?.id || 'guest'}`;
 const getGoalOnboardingDismissedKey = () => `${GOAL_ONBOARDING_DISMISSED_PREFIX}:${authStore.user?.id || 'guest'}`;
@@ -348,7 +329,7 @@ const fetchData = async ({ skipFetchMine = false } = {}) => {
         showQuickStartModal.value = true;
       } else if (trainingStore.canShowOnboarding && !hasDismissedGoalOnboarding()) {
         // Returning new user who already logged → now offer a guided plan.
-        showGoalOnboarding.value = true;
+        planPicker.value = 'first';
       }
     }
 
@@ -371,8 +352,8 @@ const handleGuidedPlanSelected = async () => {
   await fetchData();
 };
 
-const handleGoalOnboardingClose = (payload = {}) => {
-  showGoalOnboarding.value = false;
+const handlePlanPickerClose = (payload = {}) => {
+  planPicker.value = '';
 
   if (
     payload?.reason === 'dismissed' &&
@@ -386,7 +367,7 @@ const handleGoalOnboardingClose = (payload = {}) => {
 const openPlanPicker = () => {
   clearGoalOnboardingDismissed();
   clearPlanPromoDismissed();
-  showGoalOnboarding.value = true;
+  planPicker.value = 'change';
 };
 
 onMounted(async () => {

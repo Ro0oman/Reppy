@@ -6,7 +6,7 @@
       <span v-else class="shrink-0 text-sm text-muted">{{ i18n.t('prestige_progress_either') }}</span>
     </div>
     <p v-if="status.eligible" class="mt-1 text-sm text-muted">{{ i18n.t('prestige_banner_desc', { roman }) }}</p>
-    <div v-else class="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-6">
+    <div v-else class="mt-3 grid gap-3 sm:gap-6" :class="{ 'sm:grid-cols-2': rows.length > 1 }">
       <div v-for="row in rows" :key="row.id">
         <p class="flex justify-between text-sm text-muted"><span>{{ row.label }}</span><span class="tabular-nums">{{ row.value }} / {{ row.target }}</span></p>
         <div class="os-minibar mt-1.5"><i :style="{ width: `${Math.min(100, (row.value / row.target) * 100)}%` }"></i></div>

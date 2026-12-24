@@ -39,6 +39,8 @@ const handleCopyLogs = async () => {
 
 <style scoped>
 .toast {
+  --rest: translateX(-50%);
+  --from: translateY(-16px);
   position: fixed;
   top: calc(12px + env(safe-area-inset-top));
   left: 50%;
@@ -47,7 +49,7 @@ const handleCopyLogs = async () => {
   gap: 12px;
   width: min(26rem, calc(100vw - 24px));
   padding: 8px 8px 8px 16px;
-  transform: translateX(-50%);
+  transform: var(--rest);
   border: 1px solid var(--os-line-strong);
   border-radius: var(--os-radius-card);
   background: var(--os-panel-raised);
@@ -63,5 +65,9 @@ const handleCopyLogs = async () => {
   font-weight: 500;
 }
 .toast-enter-active, .toast-leave-active { transition: opacity 200ms var(--os-ease), transform 260ms var(--os-ease); }
-.toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, -16px); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: var(--rest) var(--from); }
+/* Con sitio de sobra, en la esquina: arriba en el centro tapaba el título de las ventanas. */
+@media (min-width: 1024px) {
+  .toast { --rest: translateX(0); --from: translateY(16px); top: auto; right: 24px; bottom: 24px; left: auto; width: 22rem; }
+}
 </style>

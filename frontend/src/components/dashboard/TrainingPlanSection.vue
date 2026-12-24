@@ -10,16 +10,18 @@
 
     <div class="space-y-2.5">
       <TodayWorkout v-if="showWorkout" :workout="training.todayWorkout" :completed-today="training.completedToday"
-        :next-workout-preview="training.nextWorkoutPreview" :active-plan="training.activePlan" @completed="emit('changed')" />
+        :next-workout-preview="training.nextWorkoutPreview" :is-custom="training.activePlan?.isCustom" @completed="emit('changed')">
+        <template v-if="training.activePlan" #actions><button type="button" class="os-iconbtn -mr-2 -mt-1.5" :aria-label="i18n.t('routine_options')" @click="managing = true"><Ellipsis class="h-5 w-5" /></button></template>
+      </TodayWorkout>
 
-      <button v-if="training.activePlan" type="button" class="os-card flex w-full items-center gap-3 p-3.5 text-left transition-colors hover:bg-[var(--os-panel-raised)]" @click="managing = true">
-        <span class="os-tile text-muted"><ClipboardList class="h-5 w-5" /></span>
-        <span class="min-w-0 flex-1">
-          <span class="block truncate font-medium text-foreground">{{ i18n.t(training.activePlan.titleKey) }}</span>
-          <span class="block text-sm text-muted">{{ i18n.t(training.isPlanPaused ? 'dash_plan_paused' : 'dash_active_plan') }}</span>
-        </span>
-        <ChevronRight class="h-5 w-5 shrink-0 text-muted" />
-      </button>
+      <!-- En pausa -->
+      <div v-else-if="training.activePlan" class="os-card flex items-center gap-3 p-3.5">
+        <button type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" @click="managing = true">
+          <span class="os-tile text-muted"><Pause class="h-5 w-5" /></span>
+          <span class="min-w-0 flex-1"><span class="block font-medium text-foreground">{{ i18n.t(training.activePlan.titleKey) }}</span><span class="block text-sm text-muted">{{ i18n.t('dash_plan_paused') }}</span></span>
+        </button>
+        <button type="button" class="os-command os-command--sm" @click="planActions[0].run()">{{ i18n.t('dash_plan_resume') }}</button>
+      </div>
 
       <div v-if="showPromo" class="os-card relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0 pr-8 sm:pr-0">
@@ -50,7 +52,7 @@
 <script setup>
 // Rutina de hoy, gestión del plan activo y avisos cuando no hay plan.
 import { computed, ref } from 'vue';
-import { ArrowLeftRight, ChevronRight, ClipboardList, Dumbbell, LogOut, Pause, Play, X } from 'lucide-vue-next';
+import { ArrowLeftRight, Dumbbell, Ellipsis, LogOut, Pause, Play, X } from 'lucide-vue-next';
 import OsSheet from '@/components/os/OsSheet.vue';
 import TodayWorkout from '@/components/training/TodayWorkout.vue';
 import { useAuthStore } from '@/stores/auth';
