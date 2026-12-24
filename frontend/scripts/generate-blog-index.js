@@ -20,9 +20,9 @@ const posts = JSON.parse(fs.readFileSync(SRC, 'utf8'));
 const index = posts.map(({ locales = {}, ...post }) => ({
   ...post,
   locales: Object.fromEntries(
-    Object.entries(locales).map(([lang, { title, excerpt, content }]) => [
+    Object.entries(locales).map(([lang, { title, seoTitle, excerpt, content }]) => [
       lang,
-      { title, excerpt, minutes: Math.max(1, Math.round(content.split(/\s+/).length / WORDS_PER_MINUTE)) },
+      { title, seoTitle, excerpt, minutes: Math.max(1, Math.round(content.split(/\s+/).length / WORDS_PER_MINUTE)) },
     ])
   ),
 }));

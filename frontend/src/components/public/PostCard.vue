@@ -7,7 +7,7 @@
     </span>
     <img v-else ref="photo" class="post__photo" :src="post.image" alt="" :loading="eager ? 'eager' : 'lazy'" width="800" height="450" @error="broken = true" />
     <div class="post__body">
-      <component :is="heading" class="post__title">{{ text.title }}</component>
+      <component :is="heading" class="post__title">{{ cleanTitle(text.title) }}</component>
       <p class="post__excerpt">{{ text.excerpt }}</p>
       <p class="post__meta">
         {{ blogCategoryLabel(i18n, post.category) }} · {{ i18n.t('blog_minutes', { n: text.minutes }) }}
@@ -21,6 +21,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { Apple, BookOpen, CalendarCheck, Check, Megaphone, Sprout, Swords } from 'lucide-vue-next';
 import { postSlugFor } from '@/blogSlugs';
+import { cleanTitle } from '@/data/seoMeta';
 import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';

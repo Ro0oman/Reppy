@@ -30,7 +30,7 @@
 <script setup>
 import { useRoute, useRouter } from 'vue-router';
 import { useI18nStore } from '@/stores/i18n';
-import { localizedPath } from '@/utils/localizedPath';
+import { alternatePath } from '@/utils/seoHead';
 
 // Barra de quien visita sin sesión: portada, blog, landings y perfiles públicos.
 const LINKS = [
@@ -47,7 +47,7 @@ const isOn = (id) => route.name === id || (id === 'blog-list' && route.name === 
 
 const switchLocale = () => {
   const lang = i18n.locale === 'es' ? 'en' : 'es';
-  router.push({ path: localizedPath(route, lang) ?? `/${lang}`, query: route.query, hash: route.hash });
+  router.push({ path: alternatePath(lang) || `/${lang}`, query: route.query, hash: route.hash });
 };
 </script>
 

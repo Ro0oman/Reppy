@@ -61,15 +61,22 @@ Dos tablas que **deben mantenerse sincronizadas**:
 
 ## SEO / blog
 
-Pipeline en el `build` de `frontend`: doble fuente del blog (`backend/blogData.json` →
-`frontend/src/blogPosts.json` vía `sync-blog`), `vite-ssg` genera HTML, `scripts/fix-ssg-seo.js`
-sobrescribe metadatos.
-
-- `npm run build` termina avisando a los buscadores (IndexNow). Para probar, solo `npx vite-ssg build`.
-- Páginas públicas: textos en `src/data/landings.js`, capturas en `src/data/screenshots.js`, piezas en
-  `components/public/`. Una nueva se añade también en `router.js`, `scripts/generate-sitemap.js` y `nginx.conf`.
+- **`frontend/src/data/seoMeta.js`** es la única fuente de páginas públicas, slugs por idioma,
+  títulos y descripciones. La usan el router, `fix-ssg-seo.js` (escribe el `<head>` estático),
+  `utils/seoHead.js` (el del cliente), el sitemap y `check-seo.mjs`. No escribir metadatos en otro sitio.
+- El contenido de las landings está en `src/data/{landings,comparisons}.js`; las pinta `LandingPage.vue`.
+  Página nueva = entrada en `seoMeta.js` + su contenido + los 301 de `nginx.conf` (el comprobador avisa).
+- Blog: se edita `backend/blogData.json`; `sync-blog` lo copia a `frontend/src/blogPosts.json`. Al cambiar
+  un artículo, poner `updated` (es el `<lastmod>`). `seoTitle` es el título corto para el buscador.
+- `npm run check:seo` (tras compilar; también en CI) revisa canonical, hreflang, sitemap, enlaces y 301.
+- IndexNow no avisa en el build: lo hace el contenedor cuando la versión nueva ya está publicada.
+- Las piezas de las páginas públicas están en `components/public/`; las capturas, en `src/data/screenshots.js`.
 - `dist/index.html` es la plantilla vacía que reciben las rutas de la app; mientras cargan se ve `.boot`.
 - Artículos: `scripts/blog/` los convierte en HTML al compilar, un fichero por artículo e idioma.
+- Para probar: `SSG_ATHLETES=0 npx vite-ssg build && node scripts/fix-ssg-seo.js`. Sin `SSG_ATHLETES=0`, los
+  perfiles públicos se piden a la API de producción.
+
+Historial de decisiones: `memory/reppy-seo-setup.md`.
 
 ## Convenciones
 

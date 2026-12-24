@@ -81,6 +81,8 @@ app.use(helmet({
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'tiny' : 'dev', {
   skip: (req) => req.originalUrl.endsWith('/health'), // la plataforma pregunta cada pocos segundos
 }));
+// La API no se indexa: robots.txt solo evita el rastreo, no que salga en el buscador.
+app.use((req, res, next) => { res.setHeader('X-Robots-Tag', 'noindex'); next(); });
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ limit: '5mb', extended: true }));
 // Sin cuerpo, Express 5 deja `req.body` sin definir y leer un campo daría un error interno.

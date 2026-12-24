@@ -8,7 +8,7 @@
           <span aria-hidden="true">/</span>
           <router-link :to="blog(blogTopic(post))" class="inline-flex min-h-[32px] items-center transition-colors hover:text-foreground">{{ blogCategoryLabel(i18n, post.category) }}</router-link>
         </p>
-        <h1 class="mt-3 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] [text-wrap:balance] md:text-[48px] md:leading-[1.08]">{{ text.title }}</h1>
+        <h1 class="mt-3 text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] [text-wrap:balance] md:text-[48px] md:leading-[1.08]">{{ heading }}</h1>
         <p class="mt-4 text-lg leading-[1.6] text-muted">{{ text.excerpt }}</p>
         <p class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           <span>{{ post.author }}</span><span aria-hidden="true">·</span>
@@ -18,7 +18,7 @@
         </p>
       </header>
 
-      <img v-if="!broken" ref="photo" :src="post.image" :alt="text.title" class="lp-rise lp-rise-2 mt-7 aspect-video w-full rounded-2xl border border-border object-cover md:mt-10 md:aspect-[21/9]" fetchpriority="high" width="1200" height="675" @error="broken = true" />
+      <img v-if="!broken" ref="photo" :src="post.image" :alt="heading" class="lp-rise lp-rise-2 mt-7 aspect-video w-full rounded-2xl border border-border object-cover md:mt-10 md:aspect-[21/9]" fetchpriority="high" width="1200" height="675" @error="broken = true" />
 
       <div class="mt-8 grid grid-cols-1 gap-8 md:mt-12 lg:grid-cols-[minmax(0,42rem)_15rem] lg:justify-between lg:gap-12">
         <aside v-if="article.toc.length > 2" class="lg:order-2">
@@ -44,10 +44,9 @@
           </div>
 
           <section class="mt-10 rounded-2xl border border-border bg-surface p-6 md:p-8">
-            <h2 class="text-2xl font-semibold leading-tight tracking-[-0.015em]">{{ counter ? counter[i18n.locale].title : i18n.t('blog_cta_title') }}</h2>
-            <p class="mt-2 max-w-md leading-[1.6] text-muted">{{ i18n.t(counter ? 'blog_cta_counter' : 'blog_cta_text') }}</p>
-            <router-link v-if="counter" :to="pagePath(counter, i18n.locale)" class="lp-btn mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-primary-500 px-6 text-base font-semibold text-white">{{ i18n.t('blog_cta_open') }}</router-link>
-            <StartButton v-else class="mt-5" />
+            <h2 class="text-2xl font-semibold leading-tight tracking-[-0.015em]">{{ labelFor(product, i18n.locale) }}</h2>
+            <p class="mt-2 max-w-md leading-[1.6] text-muted">{{ metaForPath(pathFor(product, i18n.locale)).description }}</p>
+            <router-link :to="pathFor(product, i18n.locale)" class="lp-btn mt-5 inline-flex h-12 items-center justify-center rounded-xl bg-primary-500 px-6 text-base font-semibold text-white">{{ i18n.t(product === 'app' ? 'blog_cta_app' : 'blog_cta_open') }}</router-link>
           </section>
         </div>
       </div>
@@ -72,10 +71,9 @@ import { publishedPosts } from '@/blogIndex';
 import { articleOf, findPostBySlug } from '@/blogPosts';
 import PostCard from '@/components/public/PostCard.vue';
 import PublicFooter from '@/components/public/PublicFooter.vue';
-import StartButton from '@/components/public/StartButton.vue';
 import '@/components/public/article.css';
 import '@/components/public/public.css';
-import { LANDINGS, pagePath } from '@/data/landings';
+import { cleanTitle, labelFor, metaForPath, pathFor } from '@/data/seoMeta';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
@@ -85,7 +83,6 @@ import { getLocalDateString } from '@/utils/dateUtils';
 // Un artículo del blog. router.js lo descarga antes de llegar aquí (src/blogPosts.js) y pone el
 // título y los metadatos.
 const SITE = 'https://reppy.romandev.app';
-const COUNTERS = { dominadas: 'pull-up-counter', flexiones: 'push-up-counter' };
 
 const route = useRoute();
 const router = useRouter();
@@ -98,20 +95,26 @@ watch(() => route.params.slug, (next) => { if (next) slug.value = next; });
 
 const post = computed(() => findPostBySlug(slug.value));
 const text = computed(() => post.value.locales[i18n.locale] ?? post.value.locales.en);
+const heading = computed(() => cleanTitle(text.value.title));
 const article = computed(() => articleOf(post.value, i18n.locale));
 const date = computed(() => new Date(post.value.date).toLocaleDateString(i18n.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
 const blog = (tema) => ({ name: 'blog-list', params: { lang: i18n.locale }, query: tema ? { tema } : {} });
 
 const mounted = ref(false);
 const read = computed(() => mounted.value && !!auth.user?.read_blogs?.includes(post.value.slug));
-// Quien no tiene cuenta puede contar aquí mismo una serie de lo que acaba de leer.
-const counter = computed(() => (mounted.value && auth.isAuthenticated ? null : LANDINGS[COUNTERS[post.value.category]]));
+// La página de Reppy que va con lo que se acaba de leer.
+const product = computed(() => {
+  const { slug: name, category } = post.value;
+  if (/fondos/.test(name)) return 'dips';
+  if (/muscle-up/.test(name)) return 'muscleups';
+  return { dominadas: 'pullups', flexiones: 'pushups' }[category] ?? 'app';
+});
 
-/** Primero lo del mismo tema y, si no llega, las guías principales. */
+/** Los tres siguientes, por temas y en círculo: así ningún artículo se queda sin enlaces desde otros. */
 const related = computed(() => {
-  const others = publishedPosts(getLocalDateString()).filter((other) => other !== post.value);
-  const same = others.filter((other) => blogTopic(other) === blogTopic(post.value));
-  return [...new Set([...same, ...others])].slice(0, 3);
+  const posts = publishedPosts(getLocalDateString()).sort((a, b) => blogTopic(a).localeCompare(blogTopic(b)));
+  const i = posts.indexOf(post.value);
+  return [1, 2, 3].map((step) => posts[(i + step) % posts.length]);
 });
 
 const url = computed(() => `${SITE}${route.path}`);

@@ -1,7 +1,7 @@
 {
-  "name": "Reppy - Contador de Dominadas y Calistenia Gamificada",
+  "name": "Reppy: registro de entrenos con RPG",
   "short_name": "Reppy",
-  "description": "App gratuita de calistenia gamificada. Cuenta dominadas, flexiones, fondos y muscle ups. Sistema RPG con monedas, rankings globales y boss fights comunitarios.",
+  "description": "Registra tus entrenos, sube a tu personaje, equípate armas y armaduras y mata jefes con tus repeticiones. Gratis y sin anuncios.",
   "id": "/",
   "start_url": "/dashboard",
   "display": "standalone",
@@ -43,7 +43,7 @@
       "sizes": "1200x630",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Reppy Dashboard - Tracker de Calistenia con Heatmap de Actividad"
+      "label": "Reppy: registro de entrenos con armas, armaduras y jefes"
     }
   ]
 }

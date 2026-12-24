@@ -76,7 +76,7 @@ const render = (svg) =>
 
 // Failure-tolerant: las OG images son un extra de SEO/social; si el binario nativo
 // de resvg no está disponible en el entorno de build, avisamos pero NO rompemos el
-// deploy (mismo criterio que indexnow-ping.js).
+// deploy (mismo criterio que indexnow-payload.js).
 try {
   let count = 0;
   for (const lang of ['es', 'en']) {

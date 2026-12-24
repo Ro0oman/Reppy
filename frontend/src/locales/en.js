@@ -305,19 +305,19 @@ export default {
 
     // FAQ
     faq_q1: 'Is Reppy free?',
-    faq_a1: 'Yes, Reppy is 100% free. You can sign up with Google and start tracking your calisthenics reps at no cost.',
+    faq_a1: 'Yes, all of it. There’s no paid plan and no ads, and the code is open source. Sign up with Google or with your email and start.',
     faq_q2: 'What exercises can I track?',
-    faq_a2: 'Pull-ups, push-ups, dips, muscle-ups, weighted pull-ups, inverted rows, legs, planks and more. You can also create your own, by reps or by time. Each one deals different damage to bosses.',
+    faq_a2: 'Pull-ups, push-ups, dips, muscle-ups, weighted pull-ups, legs, inverted rows, planks, dead hangs, boxing or cycling. You create the missing ones, by reps or by time, and you can add weight to any of them.',
     faq_q3: 'How does the RPG system work?',
-    faq_a3: 'Every rep gives you Reppy Coins and XP in your attributes: Strength (STR), Dexterity (DEX) and Endurance (END). Your streak raises Vigor (VIG), blog guides raise Intelligence (INT), boss damage raises Faith (FTH) and the community raises Charisma (CHA). Spend coins on weapons and armor to hit harder.',
-    faq_q4: 'What are Boss Fights?',
-    faq_a4: 'Fights where the whole community hits the same boss. Every rep you log deals damage based on your level, attributes and gear. When it falls, everyone who took part gets a chest.',
+    faq_a3: 'What you train raises your character’s stats: Strength, Dexterity, Endurance and Vigor. Intelligence grows by reading the blog guides and Faith by damaging bosses. Every rep also pays coins to buy gear.',
+    faq_q4: 'How do the bosses work?',
+    faq_a4: 'There’s one active boss shared by the whole community. Every rep you log takes health off it based on your level, stats and gear, and when it falls, everyone who hit it gets a chest. There’s also a boss campaign to play on your own.',
     faq_q5: 'Can I see my training progress?',
-    faq_a5: 'Yes. You get a calendar of the days you trained, your streak, your records, total volume per exercise and a daily goal.',
+    faq_a5: 'Yes: reps per week, a calendar of training days, volume, records, streak and a daily goal you choose. Each exercise also has its own history.',
     faq_q6: 'Can I compete with others?',
-    faq_a6: 'Yes. Global rankings are filtered by day, week, month, and all-time. You can also add friends for a private leaderboard.',
+    faq_a6: 'Yes. There’s a global leaderboard by exercise and period (today, week, month, year or all time) and another with just your friends.',
     faq_q8: 'Do I need to download anything?',
-    faq_a8: 'No. Reppy is a web app that works in your browser. Compatible with Chrome, Firefox, Safari, and Edge.',
+    faq_a8: 'No. Reppy is a website and works in Chrome, Firefox, Safari and Edge, on your phone and on your computer. It isn’t in the App Store or Google Play.',
 
     // Privacy
     private_desc: 'Nobody else can see your profile, and you do not appear in rankings, the feed or search.',
@@ -412,7 +412,7 @@ export default {
     landing_hero_subtitle: 'Log pull-ups, push-ups and dips, level up 7 stats and equip weapons and armor. Free, in your browser, no ads.',
 
     // Landing (rediseño dic 2026)
-    lp_eyebrow: 'Calisthenics RPG app, free',
+    lp_eyebrow: 'Free gamified workout tracker',
     lp_h1: 'The calisthenics app where every rep hits a boss',
     lp_cta_start: 'Start free',
     lp_cta_continue: 'Go train',
@@ -420,17 +420,12 @@ export default {
     lp_fact_free: 'No paid plan',
     lp_fact_web: 'No download',
     lp_fact_open: 'Open source',
-    lp_alt_log: 'Reppy: quick pull-up rep logging',
-    lp_alt_gear: 'Reppy: inventory with helmet, weapon, armor and boots',
-    lp_alt_hist: 'Reppy: reps per week and a calendar of training days',
-    lp_alt_time: 'Reppy: a workout with timed exercises, reps and added weight',
-    lp_alt_routines: 'Reppy: calisthenics routines by level',
     lp_inside_title: 'Under the game, a real workout log',
-    lp_inside_sub: 'Sets, reps, weight and time, with your whole history saved.',
+    lp_inside_sub: 'Reps, weight and time, with your whole history saved.',
     lp_log_title: 'Log a set in two taps',
     lp_log_desc: 'Pick the exercise, set the number and log it. You can repeat your last set, undo it, add weight or log timed exercises like a plank or a boxing round.',
     lp_hist_title: 'Your progress, week by week',
-    lp_hist_desc: 'Reps per week, a calendar of training days, PRs and streak. If you train in the gym with Hevy, your workouts import on their own.',
+    lp_hist_desc: 'Reps per week, a calendar of training days, PRs and streak. If you use Hevy Pro at the gym, connect it and your workouts import on their own.',
     lp_routines_title: 'Routines for your first pull-up and beyond',
     lp_routines_desc: 'Plans by level, like “My first pull-up” or “First 20 push-ups”, or a routine of your own with any exercises you like.',
     lp_rpg_title: 'Your character grows with your training',
@@ -780,7 +775,7 @@ export default {
     // FAQ & LB
     landing_faq_title: 'FAQ',
     landing_lb_subtitle_main: 'Who is training the most right now',
-    landing_footer_desc: 'Reppy is a calisthenics app with RPG progression, a social feed, community bosses and real-time notifications. Available in English and Spanish.',
+    landing_footer_desc: 'Reppy is a workout log that plays like an RPG: log reps, level up, gear up and fight bosses with the community. In English and Spanish.',
 
     // Additional Inventory
     inv_new_badge: 'New',
@@ -1136,7 +1131,7 @@ export default {
     dash_active_effects: 'Active effects',
     landing_lb_preparing: 'Preparing leaderboard...',
     faq_q7: 'Does it work on mobile?',
-    faq_a7: 'Yes. Reppy is optimized for mobile, with a responsive interface and a bottom navigation bar for quick access.',
+    faq_a7: 'Yes. You use it in your phone’s browser and can add it to your home screen to open it like an app.',
     ui_share: 'Share',
     onb_level_beginner: 'Beginner',
     onb_level_intermediate: 'Intermediate',
@@ -1771,8 +1766,6 @@ export default {
     athlete_join_text: 'Every rep you log takes health off the community boss and makes your character grow. Free and with no ads.',
     athlete_history: 'Days trained',
     athlete_gear: 'Gear',
-    athlete_meta_title: '{name} — Reppy Athlete Lv.{level} | {reps} reps',
-    athlete_meta_desc: '{name}\'s Reppy profile: {reps} total reps, {streak}-day streak, level {level}. Favourite: {exercise}.',
     lp_attr_name_cha: 'Charisma',
 
     // Contadores y páginas de buscadores
@@ -1790,7 +1783,6 @@ export default {
     counter_note_in: 'The log will open with this set filled in.',
     login_counted: 'Your set is waiting: {exercise} × {n}. Once you’re in, you can log it with one tap.',
     pub_shots_title: 'What Reppy looks like',
-    pub_shot_gear: 'Gear up to hit harder',
     compare_with: 'Compare with',
     compare_unknown: 'Not listed',
     yes: 'Yes',
@@ -1806,9 +1798,6 @@ export default {
     blog_minutes_read: '{n} min read',
     blog_toc: 'In this article',
     blog_related: 'Keep reading',
-    blog_cta_title: 'From reading to training',
-    blog_cta_text: 'Log your sets in Reppy: every rep levels you up and takes health off a boss.',
-    blog_cta_counter: 'Tap the screen on every rep, no sign-up needed. If you want to save the set, create your account when you finish.',
     blog_cta_open: 'Open the counter',
 
     // Imágenes para compartir
@@ -1888,5 +1877,13 @@ export default {
     adm_item_delete_owned: '{n} people own it and will lose it. This can\'t be undone.',
     adm_item_delete_owned_one: '1 person owns it and will lose it. This can\'t be undone.',
     adm_item_delete_clean: 'Nobody owns it. This can\'t be undone.',
+    faq_q9: 'Are the weapons and armor just cosmetic?',
+    faq_a9: 'No. Helmet, weapon, armor and boots add stats, and those stats change how much damage you deal to bosses. There are five rarities: common, rare, special, legendary and calisthenic.',
+    faq_q10: 'Does it work if I train at the gym?',
+    faq_a10: 'Yes. Create your exercises and log them with weight, or connect Hevy (it needs their Pro plan) and every workout imports on its own. Reppy keeps the day’s total per exercise; to analyze every set, Hevy does it better.',
+    lpg_facts_title: 'What each rep is worth in Reppy',
+    lpg_guides_title: 'Guides to train it better',
+    lpg_related: 'Related pages',
+    blog_cta_app: 'See what Reppy does',
 };
 

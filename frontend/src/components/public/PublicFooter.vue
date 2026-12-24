@@ -19,10 +19,18 @@
 
 <script setup>
 import { computed } from 'vue';
-import { siteLinks } from '@/data/landings';
+import { labelFor, pathFor } from '@/data/seoMeta';
 import { useI18nStore } from '@/stores/i18n';
 
 // Pie de las páginas públicas: enlaza todas las que se abren desde un buscador.
+const PAGES = {
+  counters: ['pullups', 'pushups', 'dips', 'muscleups', 'chinups'],
+  apps: ['app', 'challenge', 'blog'],
+  comparisons: ['vsHabitica', 'vsRpg', 'vsApps'],
+};
+
 const i18n = useI18nStore();
-const groups = computed(() => siteLinks(i18n.locale === 'en' ? 'en' : 'es'));
+const groups = computed(() => Object.fromEntries(Object.entries(PAGES).map(([group, keys]) => [
+  group, keys.map((key) => ({ to: pathFor(key, i18n.locale), name: labelFor(key, i18n.locale) })),
+])));
 </script>

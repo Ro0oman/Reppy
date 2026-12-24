@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import axios from 'axios';
 import { UserX, WifiOff } from 'lucide-vue-next';
@@ -84,24 +84,27 @@ import ExerciseRows from '@/components/profile/ExerciseRows.vue';
 import Heatmap from '@/components/training/Heatmap.vue';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
+import { athleteMeta } from '@/data/seoMeta';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { attributesOf } from '@/utils/attributes';
 import { exerciseName } from '@/utils/exerciseName';
 import { GEAR_TYPES, kindLabel, statLabel } from '@/utils/items';
 import { rarityColor } from '@/utils/rarity';
+import { applySeo } from '@/utils/seoHead';
 
 // Perfil que se comparte fuera: /atleta/<nombre>. Se ve sin cuenta; los privados responden 404.
 const props = defineProps({ username: { type: String, required: true } });
 
-const SITE = 'https://reppy.romandev.app';
 const route = useRoute();
 const authStore = useAuthStore();
 const i18n = useI18nStore();
 
-const profile = ref(null);
-const position = ref(null);
-const loading = ref(true);
+// Al generar la web en estático, los datos los deja listos vite.config.js (scripts/athletes.js).
+const prerendered = import.meta.env.SSR ? globalThis.__SSG_ATHLETES__?.[props.username] : null;
+const profile = ref(prerendered?.profile ?? null);
+const position = ref(prerendered?.rank ?? null);
+const loading = ref(!prerendered);
 const missing = ref(false);
 
 const user = computed(() => profile.value.user);
@@ -115,42 +118,13 @@ const figures = computed(() => [
   ...(position.value ? [{ label: i18n.t('athlete_position'), value: `#${position.value}` }] : []),
 ]);
 
-const setMeta = (selector, attribute, value) => document.querySelector(selector)?.setAttribute(attribute, value);
-
+/** Un perfil que no existe, o que es privado, no se indexa. */
 function updateMeta() {
-  if (!profile.value) return;
-  const { stats, titles } = profile.value;
-  const { name, current_level: level, avatar_url: avatar } = user.value;
-  const facts = { name, level, reps: i18n.n(stats.totalReps, 0), streak: stats.streak, exercise: exerciseName(i18n.t, titles?.[stats.favExercise], stats.favExercise) };
-  const title = i18n.t('athlete_meta_title', facts);
-  const description = i18n.t('athlete_meta_desc', facts);
-  const url = `${SITE}${route.path}`;
-  const photo = avatar && new URL(avatar, url).href; // las redes piden la dirección entera
-
-  document.title = title;
-  setMeta('meta[name="description"]', 'content', description);
-  setMeta('meta[property="og:title"]', 'content', title);
-  setMeta('meta[property="og:description"]', 'content', description);
-  setMeta('meta[property="og:url"]', 'content', url);
-  if (photo) setMeta('meta[property="og:image"]', 'content', photo);
-  setMeta('meta[name="twitter:title"]', 'content', title);
-  setMeta('meta[name="twitter:description"]', 'content', description);
-  setMeta('link[rel="canonical"]', 'href', url);
-
-  let script = document.getElementById('athlete-jsonld');
-  if (!script) {
-    script = Object.assign(document.createElement('script'), { id: 'athlete-jsonld', type: 'application/ld+json' });
-    document.head.appendChild(script);
-  }
-  script.textContent = JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name,
-    url,
-    image: photo || undefined,
-    description,
-    memberOf: { '@type': 'Organization', name: 'Reppy', url: SITE },
-  });
+  if (!profile.value && !missing.value) return;
+  const meta = profile.value
+    ? athleteMeta({ name: user.value.name, level: user.value.current_level, reps: profile.value.stats.totalReps }, i18n.locale)
+    : { title: 'Reppy', description: i18n.t('landing_hero_subtitle') };
+  applySeo({ path: route.path, ...meta, noindex: !profile.value });
 }
 
 async function load() {
@@ -171,15 +145,14 @@ async function load() {
     updateMeta();
   } catch (error) {
     missing.value = error.response?.status === 404;
+    updateMeta();
   } finally {
     if (username === props.username) loading.value = false;
   }
 }
 
 if (!import.meta.env.SSR) watch(() => props.username, load, { immediate: true });
-// Al cambiar de idioma, router.js pone antes los textos genéricos de la página.
 watch(() => route.path, updateMeta);
-onUnmounted(() => document.getElementById('athlete-jsonld')?.remove());
 </script>
 
 <style scoped>

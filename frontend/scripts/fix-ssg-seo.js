@@ -1,317 +1,303 @@
+// Escribe el <head> definitivo de cada HTML que deja vite-ssg: título,
+// descripción, canonical, hreflang, Open Graph y JSON-LD.
+//
+// Los textos NO están aquí: títulos y descripciones en src/data/seoMeta.js, FAQ
+// en los mismos datos que pinta cada página (landings.js, comparisons.js y los
+// locales). El cliente usa las mismas funciones (src/utils/seoHead.js).
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { PAGE_PATHS, pageForPath, pagePath } from '../src/data/landings.js';
-import { MAIN_SCREENSHOTS, screenshot } from '../src/data/screenshots.js';
-import es from '../src/locales/es.js';
-import en from '../src/locales/en.js';
+import esLocale from '../src/locales/es.js';
+import enLocale from '../src/locales/en.js';
+import { comparisons } from '../src/data/comparisons.js';
+import { landings } from '../src/data/landings.js';
+import { screenshotsIn } from '../src/data/screenshots.js';
+import { BASE_URL, athleteMeta, blogMeta, localizedSibling, metaForPath, pageForPath } from '../src/data/seoMeta.js';
+import { loadAthletes } from './athletes.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const distDir = path.resolve(__dirname, '../dist');
-const BASE_URL = 'https://reppy.romandev.app';
-const BUILD_DATE = new Date().toISOString().split('T')[0];
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = path.join(root, 'dist');
+if (!fs.existsSync(dist)) {
+  console.error(`[SEO] No existe ${dist}: ejecuta antes vite-ssg build`);
+  process.exit(1);
+}
 
-const blogPostsPath = path.resolve(__dirname, '../src/blogPosts.json');
-const blogPosts = JSON.parse(fs.readFileSync(blogPostsPath, 'utf8'));
+const posts = JSON.parse(fs.readFileSync(path.join(root, 'src/blogPosts.json'), 'utf8'));
+const athletes = await loadAthletes();
+const LOCALES = { es: esLocale, en: enLocale };
+const DEFAULT_IMAGE = `${BASE_URL}/og-image.png`;
+const INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
-const routeForHtml = (filePath) => {
-  const relative = path.relative(distDir, filePath).replace(/\\/g, '/');
-  if (relative === 'index.html') return '/es';
-  if (relative === 'es.html') return '/es';
-  if (relative === 'en.html') return '/en';
-  return `/${relative.replace(/\.html$/, '')}`;
-};
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// Blog: slug ES (canónico) ↔ slugEn opcional por post
-const BLOG_SLUG_EN = Object.fromEntries(blogPosts.filter(p => p.slugEn).map(p => [p.slug, p.slugEn]));
-const BLOG_SLUG_ES = Object.fromEntries(blogPosts.filter(p => p.slugEn).map(p => [p.slugEn, p.slug]));
-const findPost = (slug) => slug && blogPosts.find(p => p.slug === slug || p.slugEn === slug);
+// ── JSON-LD ─────────────────────────────────────────────────────────────────
 
-const localizedSibling = (route, lang) => {
-  const page = pageForPath(route);
-  if (page) return pagePath(page, lang) ?? route;
-  // Blog posts con slug por idioma
-  const blogSibling = route.match(/^\/(es|en)\/blog\/(.+)$/);
-  if (blogSibling) {
-    const s = blogSibling[2];
-    const sibling = lang === 'en' ? (BLOG_SLUG_EN[s] || s) : (BLOG_SLUG_ES[s] || s);
-    return `/${lang}/blog/${sibling}`;
-  }
-  // Athlete profiles: /es/atleta/:u ↔ /en/athlete/:u
-  const athleteEs = route.match(/^\/es\/atleta\/(.+)$/);
-  if (athleteEs && lang === 'en') return `/en/athlete/${athleteEs[1]}`;
-  const athleteEn = route.match(/^\/en\/athlete\/(.+)$/);
-  if (athleteEn && lang === 'es') return `/es/atleta/${athleteEn[1]}`;
-  return route.replace(/^\/(es|en)/, `/${lang}`);
-};
+const ORG = { '@id': `${BASE_URL}/#organization` };
+const SITE = { '@id': `${BASE_URL}/#website` };
+const APP = { '@id': `${BASE_URL}/#app` };
 
-const replaceAttribute = (html, selector, value) => {
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const pattern = new RegExp(`(<[^>]*${escapedSelector}[^>]*(?:href|content)=)["'][^"']*["']`, 'i');
-  return html.replace(pattern, `$1"${value}"`);
-};
-
-const softwareAppSchema = (lang, url, description) => ({
-  '@type': 'SoftwareApplication',
+const organization = () => ({
+  '@type': 'Organization', ...ORG,
   name: 'Reppy',
+  url: BASE_URL,
+  logo: { '@type': 'ImageObject', url: `${BASE_URL}/icon-512.png`, width: 512, height: 512 },
+  sameAs: ['https://github.com/Ro0oman/Reppy'],
+});
+
+const website = () => ({
+  '@type': 'WebSite', ...SITE, name: 'Reppy', url: BASE_URL, inLanguage: ['es', 'en'], publisher: ORG,
+});
+
+const FEATURES = {
+  es: [
+    'Registro de entrenos por repeticiones o por tiempo, con lastre',
+    'Ejercicios propios',
+    'Rutinas propias y planes guiados',
+    'Historial, calendario de entrenos, récords y racha',
+    'Importación de entrenos desde Hevy (requiere Hevy Pro)',
+    'Seis atributos RPG que suben con el entrenamiento',
+    'Armas, armaduras, cascos y botas con atributos',
+    'Jefe compartido por la comunidad y campaña de jefes',
+    'Ranking global y entre amigos',
+  ],
+  en: [
+    'Workout logging by reps or time, with added weight',
+    'Custom exercises',
+    'Your own routines and guided plans',
+    'History, training calendar, records and streak',
+    'Workout import from Hevy (requires Hevy Pro)',
+    'Six RPG stats that grow with your training',
+    'Weapons, armor, helmets and boots with stats',
+    'Shared community boss and a boss campaign',
+    'Global and friends leaderboards',
+  ],
+};
+
+const webApp = (lang) => ({
+  '@type': 'WebApplication', ...APP,
+  name: 'Reppy',
+  url: `${BASE_URL}/${lang}`,
+  description: metaForPath(`/${lang}`).description,
   applicationCategory: 'HealthApplication',
-  operatingSystem: 'Web, Android, iOS',
-  url,
-  description,
-  inLanguage: lang === 'en' ? 'en' : 'es',
+  applicationSubCategory: lang === 'en' ? 'Gamified workout tracker' : 'Diario de entrenamiento gamificado',
+  operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  isAccessibleForFree: true,
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-  screenshot: MAIN_SCREENSHOTS.map((name) => screenshot(name, lang)).map(({ src, alt }) => ({ '@type': 'ImageObject', url: `${BASE_URL}${src}`, caption: LOCALES[lang][alt] })),
-  featureList: lang === 'en'
-    ? ['Free pull-up counter', 'Push-up tracker', 'Dips counter', 'RPG progression', 'Global leaderboard', 'Training calendar and streak', 'Bosses the whole community fights']
-    : ['Contador de dominadas gratis', 'Contador de flexiones', 'Contador de fondos', 'Progresión RPG', 'Ranking global', 'Calendario de entrenos y racha', 'Jefes que derrota toda la comunidad']
+  featureList: FEATURES[lang],
+  screenshot: screenshotsIn(lang).map((s) => ({ '@type': 'ImageObject', url: `${BASE_URL}${s.src}`, caption: s.alt })),
+  inLanguage: ['es', 'en'],
+  publisher: ORG,
 });
 
-const faqSchema = (faqs) => ({
+const faqPage = (faqs) => ({
   '@type': 'FAQPage',
-  mainEntity: faqs.map(([q, a]) => ({
-    '@type': 'Question',
-    name: q,
-    acceptedAnswer: { '@type': 'Answer', text: a }
-  }))
+  mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 });
 
-/** La foto del artículo, y no la tarjeta de redes, para que salga en Google Imágenes. */
-const blogPostingSchema = (post, lang, url) => {
-  const locale = post.locales[lang] || post.locales.en;
-  return {
-    '@type': 'BlogPosting',
-    headline: locale.title,
-    description: locale.excerpt,
-    image: [post.image?.startsWith('http') ? post.image : `${BASE_URL}${post.image || '/og-image.png'}`],
-    datePublished: post.date,
-    dateModified: post.date,
-    inLanguage: lang,
-    keywords: (locale.keywords || []).join(', '),
-    mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-    author: [{ '@type': post.author?.startsWith('Reppy') ? 'Organization' : 'Person', name: post.author || 'Reppy' }],
-    publisher: { '@type': 'Organization', name: 'Reppy', logo: { '@type': 'ImageObject', url: `${BASE_URL}/og-image.png` } }
-  };
+const breadcrumb = (lang, items) => ({
+  '@type': 'BreadcrumbList',
+  itemListElement: [{ name: lang === 'en' ? 'Home' : 'Inicio', path: `/${lang}` }, ...items]
+    .map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.name, item: `${BASE_URL}${it.path}` })),
+});
+
+// Las mismas preguntas que enseña la portada (Landing.vue).
+const homeFaqs = (lang) => {
+  const t = LOCALES[lang];
+  return Array.from({ length: 10 }, (_, i) => [t[`faq_q${i + 1}`], t[`faq_a${i + 1}`]]);
 };
 
-const graph = (...nodes) => JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes });
-
-const LOCALES = { es, en };
-const landingFaqs = (lang) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => [LOCALES[lang][`faq_q${n}`], LOCALES[lang][`faq_a${n}`]]);
-
-const jsonLdForRoute = (route, lang, canonicalUrl) => {
-  const isEn = lang === 'en';
-
-  // Páginas de data/landings.js: sus preguntas son las que se ven en la página. La portada y «app de
-  // calistenia» comparten las de los textos de la app (y la portada ya describe la app en index.html).
-  const page = pageForPath(route);
-  if (page?.[lang].faqs) return graph(softwareAppSchema(lang, canonicalUrl, page[lang].seo.description), faqSchema(page[lang].faqs));
-  if (page?.slugs.en === '') return graph(faqSchema(landingFaqs(lang)));
-  if (page?.slugs.en === 'calisthenics-app') return graph(softwareAppSchema(lang, canonicalUrl, page[lang].seo.description), faqSchema(landingFaqs(lang)));
-
-  const post = findPost(route.match(/^\/(?:es|en)\/blog\/(.+)$/)?.[1]);
-  const posting = post && blogPostingSchema(post, lang, canonicalUrl);
-
-  // Pillar blog: pike push ups. FAQ schema mirroring the "Preguntas Frecuentes" /
-  // "FAQ" section of the post content (keep both in sync with blogData.json).
-  if (route.endsWith('/blog/pike-push-ups-guia-definitiva') || route.endsWith('/blog/pike-push-ups-ultimate-guide')) {
-    const faqs = isEn ? [
-      ['What is a pike push up?', 'A push-up variation performed with your hips raised in an inverted "V". That incline shifts the load from the chest to the shoulders and triceps, turning it into a vertical push that needs no equipment.'],
-      ['What muscles do pike push ups work?', 'Primarily the anterior and lateral deltoids, plus triceps, upper traps and serratus anterior. The rear delts barely contribute, so pair them with pulling work like australian rows or band face pulls.'],
-      ['How many pike push ups should I do?', 'Start with 3-4 sets of 8-12 reps, 2-3 times per week with at least one rest day between sessions. Once you hit a clean 4x12, move to the next progression (feet elevated).'],
-      ['Do pike push ups help you get the handstand push up?', 'Yes — they are the standard bridge. Progressing from floor pike to feet-elevated pike brings the movement closer to vertical until the wall handstand push up becomes reachable.']
-    ] : [
-      ['¿Qué es un pike push up?', 'Es una variante de la flexión que se realiza con las caderas elevadas formando una "V" invertida. Esa inclinación desplaza la carga del pecho hacia los hombros y tríceps, convirtiéndola en un empuje vertical sin material.'],
-      ['¿Qué músculos trabajan los pike push ups?', 'Principalmente el deltoides anterior y lateral, junto con tríceps, trapecio superior y serrato anterior. El deltoides posterior apenas interviene, así que combínalos con ejercicios de tirón como el remo australiano o el face pull.'],
-      ['¿Cuántos pike push ups debo hacer?', 'Empieza con 3-4 series de 8-12 repeticiones, 2-3 veces por semana con al menos un día de descanso entre sesiones. Cuando llegues a 4x12 limpias, pasa a la siguiente progresión (pies elevados).'],
-      ['¿Los pike push ups sirven para llegar al handstand push up?', 'Sí — son el puente estándar. Progresando de pike en suelo a pike con pies elevados acercas el movimiento a la vertical hasta que el handstand push up contra la pared se vuelve alcanzable.']
-    ];
-    return graph(posting, faqSchema(faqs));
+// La sección de preguntas de un artículo, leída de su propio texto para que lo
+// marcado sea siempre lo que se ve. Acepta «### ¿…?», «**¿…?**» y la respuesta en
+// la misma línea que la pregunta.
+const postFaqs = (content) => {
+  const section = content.split(/^## /m).find((s) => /^(Preguntas frecuentes|Frequently asked questions|FAQ)/i.test(s));
+  if (!section) return [];
+  const plain = (s) => s
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*[-*] /gm, '')
+    .replace(/[*_`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const faqs = [];
+  for (const line of section.split('\n').slice(1)) {
+    if (/^(---|>)/.test(line)) break;
+    const q = line.match(/^(?:###\s+(.+\?)|\*\*([^*]+\?)\*\*)\s*(.*)$/);
+    if (q) faqs.push([plain(q[1] || q[2]), `${q[3]}\n`]);
+    else if (faqs.length) faqs.at(-1)[1] += `${line}\n`;
   }
-
-  return posting ? graph(posting) : null;
+  return faqs.map(([q, a]) => [q, plain(a)]).filter(([, a]) => a);
 };
 
-// BreadcrumbList structured data → breadcrumb rich results in Google SERPs.
-// Home page returns null (a single-item breadcrumb adds no value).
-const breadcrumbJsonLd = (route, lang, canonicalUrl, routeMeta) => {
-  const isEn = lang === 'en';
-  const items = [{ name: isEn ? 'Home' : 'Inicio', item: `${BASE_URL}/${lang}` }];
+// ── Qué lleva cada ruta ─────────────────────────────────────────────────────
 
-  const blogPostMatch = route.match(/^\/(es|en)\/blog\/(.+)$/);
-  if (route.endsWith('/blog')) {
-    items.push({ name: 'Blog', item: `${BASE_URL}/${lang}/blog` });
-  } else if (blogPostMatch) {
-    items.push({ name: 'Blog', item: `${BASE_URL}/${lang}/blog` });
-    const post = findPost(blogPostMatch[2]);
-    const title = post
-      ? (post.locales[lang] || post.locales.en).title.replace(/[\u{1F000}-\u{1FFFF}]|[☀-➿]/gu, '').trim()
-      : blogPostMatch[2];
-    items.push({ name: title, item: canonicalUrl });
-  } else if (routeMeta?.title && route !== `/${lang}`) {
-    // Landing / SEO / athlete / social pages: strip the " | Reppy" or " — …" suffix
-    items.push({ name: routeMeta.title.split(/\s[|—]\s/)[0].trim(), item: canonicalUrl });
-  } else {
-    return null;
-  }
+const describe = (route) => {
+  const lang = route.startsWith('/en') ? 'en' : 'es';
+  const base = { lang, es: localizedSibling(route, 'es'), en: localizedSibling(route, 'en') };
 
-  return JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: items.map((it, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      name: it.name,
-      item: it.item
-    }))
-  });
-};
-
-const metaForRoute = (route, lang) => {
-  const isEnglish = lang === 'en';
-
-  const page = pageForPath(route);
-  if (page) return page[lang].seo;
-
-  // Athlete profiles /es/atleta/:username or /en/athlete/:username
-  const athleteMatch = route.match(/^\/(es|en)\/(atleta|athlete)\/(.+)$/);
-  if (athleteMatch) {
-    const username = athleteMatch[3];
+  const blog = route.match(/^\/(?:es|en)\/blog\/(.+)$/);
+  if (blog) {
+    const post = posts.find((p) => (lang === 'en' ? p.slugEn || p.slug : p.slug) === blog[1]);
+    if (!post) return null;
+    const meta = blogMeta(post, lang);
+    const locale = post.locales[lang] || post.locales.en;
+    const photo = post.image.startsWith('http') ? post.image : `${BASE_URL}${post.image}`;
+    const faqs = postFaqs(locale.content);
     return {
-      title: isEnglish ? `${username} — Reppy Athlete Profile` : `${username} — Perfil de Atleta Reppy`,
-      description: isEnglish
-        ? `View ${username}'s public Reppy profile: total reps, streak, level, RPG attributes and training history.`
-        : `Perfil público de ${username} en Reppy: reps totales, racha, nivel, atributos RPG e historial de entrenamiento.`,
-      keywords: isEnglish
-        ? `${username} reppy, calisthenics athlete profile, pull-up tracker profile, fitness rpg profile`
-        : `${username} reppy, perfil atleta calistenia, perfil tracker dominadas, perfil fitness rpg`
+      ...base, ...meta, es: blogMeta(post, 'es').path, en: blogMeta(post, 'en').path,
+      article: { published: post.date, modified: post.updated || post.date, section: post.category },
+      graph: [
+        {
+          '@type': 'BlogPosting',
+          headline: meta.heading,
+          description: meta.description,
+          image: [photo],
+          datePublished: post.date,
+          dateModified: post.updated || post.date,
+          inLanguage: lang,
+          mainEntityOfPage: `${BASE_URL}${route}`,
+          author: post.author.startsWith('Reppy') ? ORG : { '@type': 'Person', name: post.author, url: 'https://github.com/Ro0oman' },
+          publisher: ORG,
+          isPartOf: SITE,
+        },
+        breadcrumb(lang, [{ name: 'Blog', path: `/${lang}/blog` }, { name: meta.heading, path: route }]),
+        ...(faqs.length ? [faqPage(faqs)] : []),
+      ],
     };
   }
 
-  // Blog post routes: /es/blog/:slug or /en/blog/:slug
-  const blogMatch = route.match(/^\/(es|en)\/blog\/(.+)$/);
-  if (blogMatch) {
-    const slug = blogMatch[2];
-    const post = findPost(slug);
-    if (post) {
-      const locale = post.locales[lang] || post.locales.en;
-      const rawTitle = locale.title.replace(/[\u{1F000}-\u{1FFFF}]|[☀-➿]/gu, '').trim();
-      const title = `${rawTitle} | Reppy`;
-      const description = locale.excerpt || '';
-      // Branded social card (generated by generate-og-images.js) for og:image/twitter:image.
-      const image = `${BASE_URL}/og/blog/${lang}/${slug}.png`;
-      const keywords = locale.keywords?.join(', ') || '';
-      return {
-        title,
-        description,
-        image,
-        imageAlt: rawTitle,
-        keywords,
-        // Article metadata so the page is typed as og:type=article with the
-        // proper Open Graph article:* tags (dates have no separate modified field).
-        article: {
-          publishedTime: post.date ? new Date(post.date).toISOString() : null,
-          modifiedTime: post.date ? new Date(post.date).toISOString() : null,
-          author: post.author || 'Reppy',
-          section: post.category || ''
-        }
-      };
-    }
+  const athlete = route.match(/^\/(?:es\/atleta|en\/athlete)\/(.+)$/);
+  if (athlete) {
+    const data = athletes.find((a) => a.username === decodeURIComponent(athlete[1]));
+    if (!data) return null;
+    const { user, stats } = data.profile;
+    const meta = athleteMeta({ name: user.name, level: user.current_level, reps: stats.totalReps }, lang);
+    return {
+      ...base, ...meta,
+      graph: [
+        {
+          '@type': 'ProfilePage',
+          url: `${BASE_URL}${route}`,
+          inLanguage: lang,
+          isPartOf: SITE,
+          mainEntity: { '@type': 'Person', name: user.name, alternateName: data.username, ...(user.avatar_url ? { image: user.avatar_url } : {}) },
+        },
+        breadcrumb(lang, [{ name: user.name, path: route }]),
+      ],
+    };
   }
 
-  return null;
+  const meta = metaForPath(route);
+  if (!meta) return null;
+  if (meta.noindex) return { ...base, ...meta };
+
+  const { key } = pageForPath(route);
+  if (key === 'home') {
+    return { ...base, ...meta, graph: [website(), webApp(lang), faqPage(homeFaqs(lang))] };
+  }
+  if (key === 'blog') {
+    return { ...base, ...meta, graph: [breadcrumb(lang, [{ name: 'Blog', path: route }])] };
+  }
+  const content = (landings[key] || comparisons[key])[lang];
+  return {
+    ...base, ...meta,
+    graph: [webApp(lang), faqPage(content.faqs), breadcrumb(lang, [{ name: content.title, path: route }])],
+  };
 };
 
-const patchHtml = (filePath) => {
-  const route = routeForHtml(filePath);
-  const lang = route.startsWith('/en') ? 'en' : 'es';
-  const canonicalUrl = `${BASE_URL}${route}`;
-  const esUrl = `${BASE_URL}${localizedSibling(route, 'es')}`;
-  const enUrl = `${BASE_URL}${localizedSibling(route, 'en')}`;
-  const routeMeta = metaForRoute(route, lang);
+// ── Escritura del <head> ────────────────────────────────────────────────────
 
-  let html = fs.readFileSync(filePath, 'utf8');
+const STRIP = [
+  /<title>[\s\S]*?<\/title>/gi,
+  /<meta\b[^>]*\b(?:name|property)="(?:title|description|keywords|robots|googlebot|bingbot|og:[^"]*|twitter:[^"]*|article:[^"]*)"[^>]*>/gi,
+  /<link\b[^>]*\brel="canonical"[^>]*>/gi,
+  /<link\b[^>]*\bhreflang="[^"]*"[^>]*>/gi,
+  /<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi,
+];
 
-  html = html.replace(/<html lang="[^"]*"/i, `<html lang="${lang}"`);
-  // Keep WebApplication freshness signal current on every build
-  html = html.replace(/("dateModified":\s*)"[^"]*"/g, `$1"${BUILD_DATE}"`);
-  html = replaceAttribute(html, 'rel="canonical"', canonicalUrl);
-  html = replaceAttribute(html, 'hreflang="es"', esUrl);
-  html = replaceAttribute(html, 'hreflang="en"', enUrl);
-  html = replaceAttribute(html, 'hreflang="x-default"', esUrl);
-  html = replaceAttribute(html, 'property="og:url"', canonicalUrl);
-  html = replaceAttribute(html, 'name="twitter:url"', canonicalUrl);
-  html = replaceAttribute(html, 'property="og:locale"', lang === 'en' ? 'en_US' : 'es_ES');
-
-  if (routeMeta) {
-    html = html.replace(/<title>.*?<\/title>/i, `<title>${routeMeta.title}</title>`);
-    html = replaceAttribute(html, 'name="title"', routeMeta.title);
-    html = replaceAttribute(html, 'name="description"', routeMeta.description);
-    html = replaceAttribute(html, 'property="og:title"', routeMeta.title);
-    html = replaceAttribute(html, 'property="og:description"', routeMeta.description);
-    html = replaceAttribute(html, 'name="twitter:title"', routeMeta.title);
-    html = replaceAttribute(html, 'name="twitter:description"', routeMeta.description);
-    if (routeMeta.image) {
-      html = replaceAttribute(html, 'property="og:image"', routeMeta.image);
-      html = replaceAttribute(html, 'name="twitter:image"', routeMeta.image);
-    }
-    if (routeMeta.imageAlt) {
-      html = replaceAttribute(html, 'property="og:image:alt"', routeMeta.imageAlt);
-      html = replaceAttribute(html, 'name="twitter:image:alt"', routeMeta.imageAlt);
-    }
-    if (routeMeta.keywords) {
-      html = replaceAttribute(html, 'name="keywords"', routeMeta.keywords);
-    }
-    if (routeMeta.article) {
-      // Blog posts are articles, not generic web pages.
-      html = replaceAttribute(html, 'property="og:type"', 'article');
-      if (!html.includes('property="article:published_time"')) {
-        const a = routeMeta.article;
-        const tags = [
-          a.publishedTime && `<meta property="article:published_time" content="${a.publishedTime}" />`,
-          a.modifiedTime && `<meta property="article:modified_time" content="${a.modifiedTime}" />`,
-          a.author && `<meta property="article:author" content="${a.author}" />`,
-          a.section && `<meta property="article:section" content="${a.section}" />`
-        ].filter(Boolean).join('\n    ');
-        if (tags) html = html.replace('</head>', `    ${tags}\n  </head>`);
-      }
-    }
+const headTags = (route, page) => {
+  const url = `${BASE_URL}${route}`;
+  // Las portadas de artículo las genera generate-og-images.js, que puede fallar sin
+  // romper el build: en ese caso, la imagen general.
+  const image = page.image && fs.existsSync(path.join(dist, page.image.replace(BASE_URL, ''))) ? page.image : DEFAULT_IMAGE;
+  const tags = [
+    `<title>${esc(page.title)}</title>`,
+    `<meta name="description" content="${esc(page.description)}">`,
+    `<meta name="robots" content="${page.noindex ? 'noindex, follow' : INDEX}">`,
+    `<meta property="og:type" content="${page.article ? 'article' : 'website'}">`,
+    '<meta property="og:site_name" content="Reppy">',
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:title" content="${esc(page.title)}">`,
+    `<meta property="og:description" content="${esc(page.description)}">`,
+    `<meta property="og:image" content="${image}">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    `<meta property="og:image:alt" content="${esc(page.heading || page.title)}">`,
+    `<meta property="og:locale" content="${page.lang === 'en' ? 'en_US' : 'es_ES'}">`,
+    `<meta property="og:locale:alternate" content="${page.lang === 'en' ? 'es_ES' : 'en_US'}">`,
+    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:title" content="${esc(page.title)}">`,
+    `<meta name="twitter:description" content="${esc(page.description)}">`,
+    `<meta name="twitter:image" content="${image}">`,
+  ];
+  if (page.article) {
+    tags.push(
+      `<meta property="article:published_time" content="${page.article.published}">`,
+      `<meta property="article:modified_time" content="${page.article.modified}">`,
+      `<meta property="article:section" content="${esc(page.article.section)}">`,
+    );
   }
-
-  const jsonLd = jsonLdForRoute(route, lang, canonicalUrl);
-  if (jsonLd && !html.includes('landing-jsonld')) {
-    html = html.replace('</head>', `<script id="landing-jsonld" type="application/ld+json">${jsonLd}</script></head>`);
+  if (!page.noindex) {
+    tags.push(
+      `<link rel="canonical" href="${url}">`,
+      `<link rel="alternate" hreflang="es" href="${BASE_URL}${page.es}">`,
+      `<link rel="alternate" hreflang="en" href="${BASE_URL}${page.en}">`,
+      `<link rel="alternate" hreflang="x-default" href="${BASE_URL}${page.es}">`,
+    );
   }
-
-  const breadcrumb = breadcrumbJsonLd(route, lang, canonicalUrl, routeMeta);
-  if (breadcrumb && !html.includes('breadcrumb-jsonld')) {
-    html = html.replace('</head>', `<script id="breadcrumb-jsonld" type="application/ld+json">${breadcrumb}</script></head>`);
+  if (page.graph) {
+    const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization(), ...page.graph] }).replace(/</g, '\\u003c');
+    tags.push(`<script type="application/ld+json">${json}</script>`);
   }
-
-  fs.writeFileSync(filePath, html);
+  return tags.join('');
 };
 
-const walkHtml = (dir) => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      walkHtml(fullPath);
-    } else if (entry.isFile() && entry.name.endsWith('.html')) {
-      patchHtml(fullPath);
-    }
-  }
+const writeHead = (file, route, page) => {
+  let html = fs.readFileSync(file, 'utf8');
+  for (const re of STRIP) html = html.replace(re, '');
+  html = html
+    .replace(/<html\b[^>]*\blang="[^"]*"/i, (m) => m.replace(/lang="[^"]*"/i, `lang="${page.lang}"`))
+    // Detrás del charset y el viewport, que tienen que ir primero.
+    .replace(/<meta\b[^>]*name="viewport"[^>]*>/i, (m) => m + headTags(route, page));
+  fs.writeFileSync(file, html);
 };
 
-if (!fs.existsSync(distDir)) {
-  console.error(`[SEO] Missing dist directory: ${distDir}`);
+// Carcasa vacía de la SPA: la sirve nginx en las rutas de la app sin HTML propio
+// (/es/dashboard…) y como cuerpo del 404. Antes era una copia de la portada en
+// español, canonical incluido, y cada una de esas URL era un duplicado suyo.
+const shell = path.join(dist, 'index.html');
+if (/id="app"[^>]*>\s*</.test(fs.readFileSync(shell, 'utf8')) === false) {
+  console.error('[SEO] dist/index.html no lleva el #app esperado');
   process.exit(1);
 }
+writeHead(shell, '', {
+  lang: 'es', title: 'Reppy', noindex: true,
+  description: metaForPath('/es').description,
+});
 
-const missing = PAGE_PATHS.filter((route) => !fs.existsSync(path.join(distDir, `${route}.html`)));
-if (missing.length) {
-  console.error(`[SEO] Páginas de src/data/landings.js que no están en router.js: ${missing.join(', ')}`);
-  process.exit(1);
-}
-
-walkHtml(distDir);
-console.log(`[SEO] Patched SSG HTML files. Blog posts indexed: ${blogPosts.length}`);
+let count = 0;
+const walk = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) walk(full);
+    else if (e.name.endsWith('.html') && full !== shell) {
+      const route = `/${path.relative(dist, full).replace(/\\/g, '/').replace(/\.html$/, '')}`;
+      const page = describe(route);
+      if (!page) throw new Error(`[SEO] ${route} se ha prerenderizado pero no tiene metadatos`);
+      writeHead(full, route, page);
+      count += 1;
+    }
+  }
+};
+walk(dist);
+console.log(`[SEO] ${count} páginas con su <head>, más la carcasa de la SPA`);

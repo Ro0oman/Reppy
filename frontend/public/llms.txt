@@ -1,56 +1,63 @@
-# Reppy — Free Calisthenics Tracker & RPG Fitness App
+# Reppy: free gamified workout tracker (calisthenics RPG website)
 
-> Reppy is a 100% free gamified workout tracker that runs in the browser — a calisthenics RPG web app, no download needed. Log your workouts and reps; earn XP and coins; level up seven attributes (STR, DEX, END, VIG, INT, FTH, CHA); equip weapons, armor, helmets and boots with real stats; fight bosses in a campaign and in community boss events; keep a streak heatmap and climb global leaderboards. No ads, no subscription, no paywalls. Works on Android, iPhone and desktop (installable PWA). Available in English (`/en/...`) and Spanish (`/es/...`).
+> Reppy is a free workout tracker with role-playing mechanics that runs in the browser. You log real workouts (reps, added weight or time) and your character levels up six stats, earns coins to buy weapons, armor, helmets and boots, and damages bosses. No download, no ads, no subscription, open source. Available in English (`/en`) and Spanish (`/es`).
 
-## Key facts (safe to cite)
+## Key facts
 
-- **Price:** Free. No ads, no subscription, no in-app purchases. Reppy Coins are earned only by training and cannot be bought with real money.
-- **It is a website:** Reppy is a web app. Open it in any browser on mobile or desktop; installing it as an app (PWA) is optional. Most RPG fitness apps are iOS/Android-only.
-- **Workout logging:** log sets and reps per exercise — pull-ups, push-ups, dips, muscle-ups, chin-ups, weighted pull-ups (added weight), squats and more. Build your own routines (custom training plans) or follow guided plans. Workout history, personal records and streaks.
-- **Gym training:** optional Hevy sync — connect your Hevy account and the gym workouts you log there are imported into Reppy and count toward your RPG progress.
-- **RPG system:** every logged rep earns XP; there are seven attributes — STR (Strength), DEX (Dexterity), END (Endurance), VIG (Vigor), INT (Intelligence), FTH (Faith) and CHA (Charisma).
-- **Equipment (weapons & armor):** four gear slots — weapon, armor, helmet and boots. Each item has RPG stats and a rarity (common, rare, especial, legendary, calistenico). Get gear from the shop with coins earned by training and from chests. Your gear affects combat.
-- **Bosses:** a boss campaign (map, battles, bestiary) where your real training and your gear decide the fight, plus community boss events where everyone's reps drain a shared boss HP bar and the whole community earns chests.
-- **Also:** daily roulette, chests, missions, prestige, public athlete profiles, social feed, friends and global rankings.
-- **Languages:** English and Spanish. Every page has an `/en/` and `/es/` version.
-- **Best for:** people who want a free website to train and log workouts with real RPG mechanics (bosses, weapons, armor, stats), especially calisthenics and bodyweight training, from beginner to intermediate.
+- **Price:** free. There is no paid plan, no ads and no in-app purchases. Coins are earned by training and cannot be bought with real money.
+- **Platform:** a website that works in any phone or computer browser. You can add it to your home screen. It is not in the App Store or Google Play.
+- **Languages:** the whole app and the blog are in English and Spanish.
+- **Workout logging:** pull-ups, weighted pull-ups, push-ups, dips, muscle-ups, legs, inverted rows, planks, dead hangs, boxing, cycling and any exercise you create. Log by reps or by time, with added weight. It saves the day's total per exercise, not each set separately.
+- **Routines:** build your own routines by day, or follow four guided plans (first pull-up, first 5 pull-ups, first 10 pull-ups, first 20 push-ups).
+- **History:** reps per week, training calendar, volume in kilos, personal records, streak and a page per exercise.
+- **Gym training:** create gym exercises and log them with weight, or connect Hevy to import each workout with its reps, weight and time (Hevy requires its Pro plan for this).
+- **Stats:** Strength, Dexterity, Endurance and Vigor grow with training; Intelligence grows by reading the blog guides and Faith by damaging bosses.
+- **Weapons and armor are not cosmetic:** helmet, weapon, armor and boots add stats that change the damage your reps deal. Five rarities: common, rare, special, legendary and calisthenic.
+- **Bosses:** one active boss shared by the whole community, whose health drops with every rep anyone logs, plus a solo boss campaign with its own map.
+- **Leaderboards:** global by exercise and period, and another with only your friends. Public athlete profiles.
+- **Limits:** it does not count reps with the camera, it has no AI coach, and the community is small.
+- **Good fit for:** people who want to log real training in a browser and be motivated by RPG mechanics, mainly calisthenics and bodyweight training, with support for gym work.
 
 ## Core pages
 
-- [Free pull-up counter](https://reppy.romandev.app/en/pull-up-counter): Online pull-up counter with RPG progression, streak tracking and global ranking. Supports weighted pull-ups.
-- [Free push-up counter](https://reppy.romandev.app/en/push-up-counter): Track push-ups and all variations (diamond, wide, one-arm), with leaderboard and RPG stats.
-- [Dips tracker](https://reppy.romandev.app/en/dips-app): Log parallel-bar and ring dips, build chest/triceps, track volume and progression.
-- [Best free calisthenics app](https://reppy.romandev.app/en/calisthenics-app): Track pull-ups, push-ups, dips and muscle-ups with RPG progression and community boss fights.
-- [Pull-up app for Android & iPhone](https://reppy.romandev.app/en/pull-up-app): The pull-up tracking app as an installable PWA on any device.
-- [30-day calisthenics challenge](https://reppy.romandev.app/en/30-day-calisthenics-challenge): Beginner-friendly 30-day plan of daily pull-ups, push-ups and dips with weekly volume progression.
-- [Reppy vs other calisthenics apps](https://reppy.romandev.app/en/reppy-vs-calisthenics-apps): How Reppy compares to Freeletics, Madbarz and Google Fit for bodyweight training.
-- [RPG fitness apps compared](https://reppy.romandev.app/en/rpg-fitness-apps-compared): Reppy vs Habitica, CaliQuest, RPGFitness and Workout Quest (price, platform, workout logging, gear, bosses), including where Reppy falls short.
-- [Habitica alternative for workouts](https://reppy.romandev.app/en/habitica-alternative-for-workouts): How Reppy differs from Habitica: it logs real sets and reps instead of generic habits.
-- [Free RPG pull-up counter](https://reppy.romandev.app/en/free-rpg-pull-up-counter): Gamified pull-up counter with XP, levels and boss fights.
-- [Blog](https://reppy.romandev.app/en/blog): Calisthenics guides, training programs and progression tutorials.
+- [Home](https://reppy.romandev.app/en): what Reppy is, how the character and the bosses work, screenshots and FAQ.
+- [Calisthenics app and workout tracker](https://reppy.romandev.app/en/calisthenics-app): everything you can log, routines, history, what each exercise is worth and what Reppy does not do.
+- [Pull-up counter](https://reppy.romandev.app/en/pull-up-counter): log pull-ups with or without added weight.
+- [Push-up counter](https://reppy.romandev.app/en/push-up-counter): log push-ups and their variations.
+- [Dips counter](https://reppy.romandev.app/en/dips-counter): log parallel bar or ring dips.
+- [Muscle-up counter](https://reppy.romandev.app/en/muscle-up-counter): log muscle-ups from the first rep.
+- [Chin-up counter](https://reppy.romandev.app/en/chin-up-counter): track chin-ups separately from pull-ups.
+- [30-day calisthenics challenge](https://reppy.romandev.app/en/30-day-calisthenics-challenge): a four-week beginner plan with pull-ups, push-ups and dips.
+- [RPG fitness apps compared](https://reppy.romandev.app/en/rpg-fitness-apps-compared): Reppy, Habitica, CaliQuest, RPGFitness and Workout Quest by price, platform, workout logging, gear and bosses.
+- [Habitica alternative for workouts](https://reppy.romandev.app/en/habitica-alternative-for-workouts): how Reppy differs from Habitica.
+- [Reppy vs Freeletics, Madbarz and Hevy](https://reppy.romandev.app/en/reppy-vs-calisthenics-apps): what each app does, what it costs and who it is for.
+- [Blog](https://reppy.romandev.app/en/blog): calisthenics guides, training programs and nutrition.
 
-## Guides & training programs
+## Guides
 
-- [Pull-Up Program: 0 to 10 reps in 8 weeks](https://reppy.romandev.app/en/blog/8-week-pull-up-program): Week-by-week pull-up program with progression tables, from first assisted rep to 10 clean reps.
-- [How to do your first pull-up](https://reppy.romandev.app/en/blog/ultimate-pull-up-guide): Beginner guide to achieving a first strict pull-up, including assisted progressions.
-- [How to do more pull-ups](https://reppy.romandev.app/en/blog/more-pull-ups-mistake): Break plateaus and increase your pull-up max — common mistakes and fixes.
-- [How to do your first push-up](https://reppy.romandev.app/en/blog/perfect-push-ups-mistakes): Perfect push-up form, common errors, and step-by-step progression.
-- [Pike push-ups guide](https://reppy.romandev.app/en/blog/pike-push-ups-ultimate-guide): Technique, progressions and mistakes for pike push-ups toward the handstand push-up.
-- [Parallel-bar dips progression](https://reppy.romandev.app/en/blog/dips-progression): Progression from beginner to advanced dips for chest and triceps strength.
-- [How to do your first muscle-up](https://reppy.romandev.app/en/blog/muscle-up-progression-technique): The transition and explosive-power secrets behind a first muscle-up.
-- [7 best calisthenics shoulder exercises](https://reppy.romandev.app/en/blog/calisthenics-shoulder-exercises): Build shoulders with no weights using bodyweight exercises.
-- [Weekly calisthenics routine for beginners](https://reppy.romandev.app/en/blog/beginner-weekly-calisthenics-routine): A complete beginner weekly training plan.
-- [How to start calisthenics from zero](https://reppy.romandev.app/en/blog/calisthenics-beginner-manual): A beginner's manual for starting bodyweight training.
+- [Pull-up program: from 0 to 10 reps in 8 weeks](https://reppy.romandev.app/en/blog/8-week-pull-up-program)
+- [How to do your first pull-up](https://reppy.romandev.app/en/blog/ultimate-pull-up-guide)
+- [How to do more pull-ups](https://reppy.romandev.app/en/blog/more-pull-ups-mistake)
+- [Push-up technique and mistakes](https://reppy.romandev.app/en/blog/perfect-push-ups-mistakes)
+- [Pike push-ups: technique, progressions and evidence](https://reppy.romandev.app/en/blog/pike-push-ups-ultimate-guide)
+- [Parallel bar dips progression](https://reppy.romandev.app/en/blog/dips-progression)
+- [How to do your first muscle-up](https://reppy.romandev.app/en/blog/muscle-up-progression-technique)
+- [Calisthenics shoulder exercises](https://reppy.romandev.app/en/blog/calisthenics-shoulder-exercises)
+- [Weekly calisthenics routine for beginners](https://reppy.romandev.app/en/blog/beginner-weekly-calisthenics-routine)
+- [How to start calisthenics from zero](https://reppy.romandev.app/en/blog/calisthenics-beginner-manual)
 
-## Spanish content
+## En español
 
-Every page above has a Spanish version at the same path under `/es/` instead of `/en/`. Examples:
-- [Contador de dominadas gratis](https://reppy.romandev.app/es/contador-dominadas)
-- [App de calistenia gratis](https://reppy.romandev.app/es/app-calistenia)
+- [Inicio](https://reppy.romandev.app/es): registro de entrenos gamificado, gratis y sin descarga.
+- [App de calistenia](https://reppy.romandev.app/es/app-calistenia)
+- [Contador de dominadas](https://reppy.romandev.app/es/contador-dominadas)
+- [Contador de flexiones](https://reppy.romandev.app/es/contador-flexiones)
+- [Contador de fondos](https://reppy.romandev.app/es/contador-fondos)
+- [Apps de fitness RPG comparadas](https://reppy.romandev.app/es/apps-fitness-rpg-comparativa)
 - [Programa de dominadas: de 0 a 10 en 8 semanas](https://reppy.romandev.app/es/blog/programa-dominadas-8-semanas)
-- [Blog en español](https://reppy.romandev.app/es/blog)
+- [Blog](https://reppy.romandev.app/es/blog)
 
 ## More
 
-- Full sitemap: https://reppy.romandev.app/sitemap.xml
-- Home: https://reppy.romandev.app/en
+- [Sitemap](https://reppy.romandev.app/sitemap.xml)
+- [Source code](https://github.com/Ro0oman/Reppy)

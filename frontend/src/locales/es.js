@@ -308,21 +308,21 @@ export default {
 
     // FAQ
     faq_q1: '¿Reppy es gratis?',
-    faq_a1: 'Sí, Reppy es 100% gratuito. Puedes registrarte con Google y empezar a contar tus repeticiones de calistenia sin ningún coste.',
+    faq_a1: 'Sí, entera. No tiene plan de pago ni anuncios, y el código es abierto. Te registras con Google o con tu email y empiezas.',
     faq_q2: '¿Qué ejercicios puedo registrar?',
-    faq_a2: 'Dominadas, flexiones, fondos, muscle-ups, dominadas con lastre, remo invertido, pierna, plancha y más. También puedes crear los tuyos, por repeticiones o por tiempo. Cada uno hace un daño distinto a los bosses.',
+    faq_a2: 'Dominadas, flexiones, fondos, muscle-ups, dominadas con lastre, pierna, remo invertido, plancha, colgarse, boxeo o bicicleta. Los que falten los creas tú, por repeticiones o por tiempo, y a todos les puedes añadir peso.',
     faq_q3: '¿Cómo funciona el sistema RPG?',
-    faq_a3: 'Cada repetición te da Reppy Coins y XP en tus atributos: Fuerza (STR), Destreza (DEX) y Resistencia (END). La racha sube el Vigor (VIG), las guías del blog la Inteligencia (INT), el daño a los bosses la Fe (FTH) y la comunidad el Carisma (CHA). Gasta las monedas en armas y armaduras para pegar más fuerte.',
-    faq_q4: '¿Qué son las Boss Fights?',
-    faq_a4: 'Combates en los que toda la comunidad pega al mismo boss. Cada repetición que registras le hace daño según tu nivel, tus atributos y tu equipo. Cuando cae, quienes han participado reciben un cofre.',
+    faq_a3: 'Lo que entrenas sube los atributos de tu personaje: Fuerza, Destreza, Resistencia y Vigor. La Inteligencia sube al leer guías del blog y la Fe al dañar jefes. Cada repetición da además monedas para comprar equipo.',
+    faq_q4: '¿Cómo funcionan los jefes?',
+    faq_a4: 'Hay un jefe activo que comparte toda la comunidad. Cada repetición que registras le quita vida según tu nivel, tus atributos y tu equipo, y cuando cae, quienes le han pegado reciben un cofre. También hay una campaña de jefes para jugar por tu cuenta.',
     faq_q5: '¿Puedo ver mi progreso de entrenamiento?',
-    faq_a5: 'Sí. Tienes un calendario con los días entrenados, tu racha, tus récords, el volumen total por ejercicio y una meta diaria.',
+    faq_a5: 'Sí: repeticiones por semana, calendario de días entrenados, volumen, récords, racha y una meta diaria que eliges tú. Cada ejercicio tiene además su propio historial.',
     faq_q6: '¿Puedo competir con otros?',
-    faq_a6: 'Sí. Los rankings globales se filtran por día, semana, mes y total. También puedes añadir amigos para ver un ranking privado.',
+    faq_a6: 'Sí. Hay un ranking global por ejercicio y por periodo (hoy, semana, mes, año o total) y otro solo con tus amigos.',
     faq_q7: '¿Funciona en el móvil?',
-    faq_a7: 'Sí. Reppy está optimizado para móvil con una interfaz responsive y una barra de navegación inferior de acceso rápido.',
+    faq_a7: 'Sí. Se usa desde el navegador del móvil y puedes añadirla a la pantalla de inicio para abrirla como una app.',
     faq_q8: '¿Necesito descargar algo?',
-    faq_a8: 'No. Reppy es una web app que funciona en tu navegador. Compatible con Chrome, Firefox, Safari y Edge.',
+    faq_a8: 'No. Reppy es una web y funciona en Chrome, Firefox, Safari y Edge, en el móvil y en el ordenador. No está en App Store ni en Google Play.',
 
     // Privacy
     private_desc: 'Nadie más puede ver tu perfil, y no sales en rankings, en el muro ni en las búsquedas.',
@@ -416,7 +416,7 @@ export default {
     landing_hero_subtitle: 'Registra dominadas, flexiones y fondos, sube 7 atributos y equípate armas y armaduras. Gratis, en el navegador y sin anuncios.',
 
     // Landing (rediseño dic 2026)
-    lp_eyebrow: 'App de calistenia con rol, gratis',
+    lp_eyebrow: 'Entrenamiento gamificado y gratis',
     lp_h1: 'La app de calistenia donde cada repetición pega a un jefe',
     lp_cta_start: 'Empezar gratis',
     lp_cta_continue: 'Ir a entrenar',
@@ -424,17 +424,12 @@ export default {
     lp_fact_free: 'Sin plan de pago',
     lp_fact_web: 'Sin descarga',
     lp_fact_open: 'Código abierto',
-    lp_alt_log: 'Reppy: registro rápido de repeticiones de dominadas',
-    lp_alt_gear: 'Reppy: inventario con casco, arma, armadura y botas',
-    lp_alt_hist: 'Reppy: repeticiones por semana y calendario de días entrenados',
-    lp_alt_time: 'Reppy: entreno con ejercicios por tiempo, repeticiones y lastre',
-    lp_alt_routines: 'Reppy: rutinas de calistenia por niveles',
     lp_inside_title: 'Debajo del juego, un diario de entrenamiento de verdad',
-    lp_inside_sub: 'Series, repeticiones, peso y tiempo, con todo tu historial guardado.',
+    lp_inside_sub: 'Repeticiones, peso y tiempo, con todo tu historial guardado.',
     lp_log_title: 'Apunta una serie en dos toques',
     lp_log_desc: 'Elige el ejercicio, ajusta el número y registra. Puedes repetir la última serie, deshacerla, añadir lastre o apuntar ejercicios por tiempo, como la plancha o un asalto de boxeo.',
     lp_hist_title: 'Tu progreso, semana a semana',
-    lp_hist_desc: 'Repeticiones por semana, calendario de días entrenados, récords y racha. Si entrenas en el gimnasio con Hevy, tus entrenos se importan solos.',
+    lp_hist_desc: 'Repeticiones por semana, calendario de días entrenados, récords y racha. Si en el gimnasio usas Hevy Pro, conéctalo y tus entrenos se importan solos.',
     lp_routines_title: 'Rutinas para tu primera dominada y más',
     lp_routines_desc: 'Planes por niveles, como «Mi primera dominada» o «Primeras 20 flexiones», o una rutina tuya con los ejercicios que quieras.',
     lp_rpg_title: 'Tu personaje crece con lo que entrenas',
@@ -785,7 +780,7 @@ export default {
     landing_faq_title: 'Preguntas frecuentes',
     landing_lb_subtitle_main: 'Quién está entrenando más ahora mismo',
     landing_lb_preparing: 'Preparando Ranking...',
-    landing_footer_desc: 'Reppy es una app de calistenia con rol, feed social, jefes de la comunidad y avisos en tiempo real. Disponible en español e inglés.',
+    landing_footer_desc: 'Reppy es un diario de entrenamiento con forma de juego de rol: registras repeticiones, subes de nivel, te equipas y peleas contra jefes con la comunidad. En español y en inglés.',
 
     // Additional Inventory
     inv_new_badge: 'Nuevo',
@@ -884,7 +879,7 @@ export default {
     notif_push_never: 'No volver a preguntar',
 
      //Modal de favoritos
-     ex_legs: 'Pierna',
+    ex_legs: 'Pierna',
      ex_arms: 'Brazos',
      ex_cardio: 'Cardio',
      ex_back: 'Espalda',
@@ -1777,8 +1772,6 @@ export default {
     athlete_join_text: 'Cada repetición que apuntas le quita vida al jefe de la comunidad y hace crecer a tu personaje. Gratis y sin anuncios.',
     athlete_history: 'Días entrenados',
     athlete_gear: 'Equipo',
-    athlete_meta_title: '{name} — Atleta Reppy Nv.{level} | {reps} reps',
-    athlete_meta_desc: 'Perfil de {name} en Reppy: {reps} repeticiones totales, racha de {streak} días, nivel {level}. Ejercicio favorito: {exercise}.',
     lp_attr_name_cha: 'Carisma',
 
     // Contadores y páginas de buscadores
@@ -1796,7 +1789,6 @@ export default {
     counter_note_in: 'Se abrirá el registro con esta serie puesta.',
     login_counted: 'Tu serie te espera: {exercise} × {n}. Al entrar podrás registrarla con un toque.',
     pub_shots_title: 'Así es Reppy por dentro',
-    pub_shot_gear: 'Equípate para pegar más fuerte',
     compare_with: 'Comparar con',
     compare_unknown: 'No consta',
     yes: 'Sí',
@@ -1812,9 +1804,6 @@ export default {
     blog_minutes_read: '{n} min de lectura',
     blog_toc: 'En este artículo',
     blog_related: 'Sigue leyendo',
-    blog_cta_title: 'De leer a entrenar',
-    blog_cta_text: 'Registra tus series en Reppy: cada repetición sube tu nivel y le quita vida a un jefe.',
-    blog_cta_counter: 'Toca la pantalla en cada repetición, sin registrarte. Si quieres guardar la serie, creas la cuenta al terminar.',
     blog_cta_open: 'Abrir el contador',
 
     // Imágenes para compartir
@@ -1894,5 +1883,13 @@ export default {
     adm_item_delete_owned: 'Lo tienen {n} personas y lo perderán. No se puede deshacer.',
     adm_item_delete_owned_one: 'Lo tiene 1 persona y lo perderá. No se puede deshacer.',
     adm_item_delete_clean: 'No lo tiene nadie. No se puede deshacer.',
+    faq_q9: '¿Las armas y armaduras son solo cosméticas?',
+    faq_a9: 'No. Casco, arma, armadura y botas suman atributos, y esos atributos cambian cuánto daño haces a los jefes. Hay cinco rarezas: común, rara, especial, legendaria y calisténica.',
+    faq_q10: '¿Sirve si entreno en el gimnasio?',
+    faq_a10: 'Sí. Creas tus ejercicios y los apuntas con peso, o conectas Hevy (hace falta su plan Pro) y cada entreno se importa solo. Reppy guarda el total del día por ejercicio; si quieres analizar cada serie, Hevy lo hace mejor.',
+    lpg_facts_title: 'Lo que vale cada repetición en Reppy',
+    lpg_guides_title: 'Guías para entrenarlo mejor',
+    lpg_related: 'Páginas relacionadas',
+    blog_cta_app: 'Ver qué hace Reppy',
 };
 

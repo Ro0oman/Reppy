@@ -46,7 +46,12 @@ Disallow: /pvp
 Disallow: /es/pvp
 Disallow: /en/pvp
 
-# API
+# API. Las lecturas públicas que pintan el perfil de atleta y el jefe quedan
+# abiertas: si no, Google no puede renderizar esas páginas (las respuestas de la
+# API llevan X-Robots-Tag: noindex).
 Disallow: /api
+Allow: /api/profile/
+Allow: /api/leaderboard/
+Allow: /api/boss/active
 
 Sitemap: https://reppy.romandev.app/sitemap.xml

@@ -2,7 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useI18nStore } from './stores/i18n'
 import { trackPageview } from './utils/analytics'
-import { localizedPath } from './utils/localizedPath'
+import { applySeo } from './utils/seoHead'
+import { SEO_PAGES, canonicalRedirect, metaForPath } from './data/seoMeta'
 
 // Lazy load components to optimize the landing performance
 const Landing = () => import('./components/pages/Landing.vue')
@@ -19,35 +20,26 @@ const Inventory = () => import('./components/pages/Inventory.vue')
 const Profile = () => import('./components/pages/Profile.vue')
 const Login = () => import('./components/pages/Login.vue')
 const AdminPanel = () => import('./components/pages/AdminPanel.vue')
-const ExerciseLanding = () => import('./components/pages/ExerciseLanding.vue')
 const Notifications = () => import('./components/pages/Notifications.vue')
 const BlogList = () => import('./components/pages/BlogList.vue')
 const Codex = () => import('./components/pages/Codex.vue')
 const PvpBattleView = () => import('./components/pages/PvpBattleView.vue')
 const Missions = () => import('./components/pages/Missions.vue')
 const NotFound = () => import('./components/pages/NotFound.vue')
-const ChallengeLanding = () => import('./components/pages/ChallengeLanding.vue')
-const ComparisonLanding = () => import('./components/pages/ComparisonLanding.vue')
+const LandingPage = () => import('./components/pages/LandingPage.vue')
 const PublicProfile = () => import('./components/pages/PublicProfile.vue')
 
-// Páginas a las que se llega desde un buscador: dirección en español y en inglés, componente y
-// nombre. Sus textos, títulos y descripciones están en data/landings.js.
-const SEARCH_PAGES = [
-  ['contador-dominadas', 'pull-up-counter', ExerciseLanding, 'seo-dominadas'],
-  ['contador-flexiones', 'push-up-counter', ExerciseLanding, 'seo-flexiones'],
-  ['contador-fondos', 'dips-counter', ExerciseLanding, 'seo-contador-fondos'],
-  ['contador-muscle-ups', 'muscle-up-counter', ExerciseLanding, 'seo-contador-muscleups'],
-  ['contador-dominadas-supinas', 'chin-up-counter', ExerciseLanding, 'seo-contador-chinups'],
-  [undefined, 'free-rpg-pull-up-counter', ExerciseLanding, 'seo-free-rpg-pullup'],
-  ['app-calistenia', 'calisthenics-app', Landing, 'seo-calistenia'],
-  ['app-dominadas', 'pull-up-app', ExerciseLanding, 'seo-app-dominadas'],
-  ['app-flexiones', 'push-up-app', ExerciseLanding, 'seo-app-flexiones'],
-  ['app-fondos', 'dips-app', ExerciseLanding, 'seo-app-fondos'],
-  ['reto-calistenia-30-dias', '30-day-calisthenics-challenge', ChallengeLanding, 'seo-reto-30'],
-  ['reppy-vs-otras-apps-calistenia', 'reppy-vs-calisthenics-apps', ComparisonLanding, 'seo-vs'],
-  ['alternativa-habitica-entrenar', 'habitica-alternative-for-workouts', ComparisonLanding, 'seo-vs-habitica'],
-  ['apps-fitness-rpg-comparativa', 'rpg-fitness-apps-compared', ComparisonLanding, 'seo-vs-rpg-apps'],
-];
+// Páginas públicas de producto: una ruta por entrada de seoMeta.js (slug español,
+// con el inglés de alias). El título y la descripción también salen de ahí.
+const landingRoutes = SEO_PAGES
+  .filter((page) => page.key !== 'home' && page.key !== 'blog')
+  .map((page) => ({
+    path: page.slugs.es,
+    alias: page.slugs.en,
+    component: LandingPage,
+    name: `seo-${page.key}`,
+    props: { page: page.key }
+  }))
 
 export const routes = [
   // Redirección adaptativa de la raíz basada en detección de idioma
@@ -176,14 +168,7 @@ export const routes = [
         name: 'missions',
         meta: { requiresAuth: true, titleKey: 'nav_missions' }
       },
-      ...SEARCH_PAGES.map(([es, en, component, name]) => ({
-        path: es ?? en,
-        alias: es ? en : [],
-        component,
-        name,
-        props: component === Landing ? false : { id: en },
-        meta: { slugs: { es, en } },
-      })),
+      ...landingRoutes,
       { 
         path: 'blog', 
         component: BlogList, 
@@ -210,7 +195,7 @@ export const routes = [
         component: PublicProfile,
         name: 'public-profile',
         props: true,
-        meta: { title: 'Atleta | Reppy', slugs: { es: 'atleta', en: 'athlete' } }
+        meta: { ownSeo: true }
       }
     ]
   },
@@ -228,10 +213,19 @@ export function setupRouterGuards(router) {
     const authStore = useAuthStore()
     const i18n = useI18nStore()
     
-    // 0. Una dirección sin idioma (/social, la de un aviso…) es la misma página en el suyo.
-    if (to.name === 'not-found') {
-      const localized = { path: `/${i18n.locale || 'es'}${to.path}`, query: to.query, hash: to.hash };
-      if (router.resolve(localized).name !== 'not-found') return next(localized);
+    // 0. Ruta sin idioma (/social, /contador-dominadas) → la misma con el idioma actual
+    if (!to.params.lang && to.path !== '/') {
+      const localized = `/${i18n.locale || 'es'}${to.path}`;
+      if (router.resolve(localized).name !== 'not-found') {
+        return next({ path: localized, query: to.query, hash: to.hash });
+      }
+    }
+
+    // Páginas fusionadas y slugs del otro idioma (/es/pull-up-counter) → la URL buena.
+    // nginx hace el mismo 301 para quien llega de fuera.
+    const canonicalPath = canonicalRedirect(to.path);
+    if (canonicalPath) {
+      return next({ path: canonicalPath, query: to.query, hash: to.hash, replace: true });
     }
 
     // 1. Sync language from URL if present
@@ -242,82 +236,17 @@ export function setupRouterGuards(router) {
     // 1b. El texto de un artículo se descarga antes de enseñarlo.
     const article = to.name === 'blog-post' ? await (await import('./blogPosts')).openArticle(to.params.slug, to.params.lang || 'es') : null;
     if (article?.redirect) return next({ path: article.redirect, replace: true });
-    const pathIn = (lang) => article?.paths[lang] ?? localizedPath(to, lang);
 
-    // 2. Sincronizar Etiquetas SEO Globales (Canonical, Hreflang)
-    const baseUrl = 'https://reppy.romandev.app'
-    const currentLang = to.params.lang || 'es'
-    const currentPath = pathIn(currentLang) ?? to.path
-    
-    // Canonical
-    if (typeof document !== 'undefined') {
-      let canonical = document.querySelector('link[rel="canonical"]')
-      if (canonical) {
-        canonical.setAttribute('href', `${baseUrl}${currentPath}`)
-      }
-    }
-
-    // Hreflang alternates
-    if (typeof document !== 'undefined') {
-      const langs = ['es', 'en']
-      langs.forEach(l => {
-        let alt = document.querySelector(`link[hreflang="${l}"]`)
-        if (alt) {
-          alt.setAttribute('href', `${baseUrl}${pathIn(l) ?? currentPath}`)
-        }
-      })
-    }
-
-    // x-default
-    if (typeof document !== 'undefined') {
-      let xDefault = document.querySelector('link[hreflang="x-default"]')
-      if (xDefault) {
-        xDefault.setAttribute('href', `${baseUrl}${pathIn('es') ?? currentPath}`)
-      }
-    }
-
-    // 3. Configurar el título y descripción de la página
-    const defaultDescriptions = {
-      es: 'Registra tus dominadas y flexiones, sube de nivel tus atributos RPG, participa en bosses y recibe notificaciones en tiempo real.',
-      en: 'Track pull-ups and push-ups, level up RPG stats, join boss fights, and get real-time notifications.'
-    };
-
-    // Las páginas públicas tienen los suyos en data/landings.js, los mismos que el HTML estático.
-    const isPublic = !to.meta.titleKey && !to.meta.title;
-    const seo = article?.seo ?? (isPublic ? (await import('./data/landings')).pageForPath(currentPath)?.[currentLang]?.seo : null);
-    const title = seo?.title ?? (to.meta.titleKey ? `${i18n.t(to.meta.titleKey)} | Reppy` : (to.meta.title || 'Reppy'));
-    const description = seo?.description ?? (defaultDescriptions[currentLang] || defaultDescriptions.es);
-
-    // Meta tags dinámicos para descripción y redes sociales
-    const metas = {
-      'description': description,
-      'og:title': title,
-      'og:description': description,
-      'og:url': `${baseUrl}${currentPath}`,
-      'twitter:title': title,
-      'twitter:description': description,
-      'og:locale': currentLang === 'en' ? 'en_US' : 'es_ES'
-    };
-
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('lang', currentLang);
-      document.title = title;
-      Object.entries(metas).forEach(([name, content]) => {
-        let el = document.querySelector(`meta[name="${name}"]`) || document.querySelector(`meta[property="${name}"]`);
-        if (el) el.setAttribute('content', content);
-      });
-
-      // Soft-404 fix (auditoría 2026-07, SEO): la ruta catch-all (`not-found`)
-      // se sirve con HTTP 200 vía el fallback SPA, así que sin esto Google podría
-      // indexar URLs inventadas. Marcamos la not-found como `noindex` y
-      // restauramos el `index` por defecto en cualquier otra ruta. (El 404 real
-      // por status HTTP sigue necesitando la config de Traefik/Coolify.)
-      const robotsEl = document.querySelector('meta[name="robots"]');
-      if (robotsEl) {
-        robotsEl.setAttribute('content', to.name === 'not-found'
-          ? 'noindex, follow'
-          : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-      }
+    // 2. Metadatos. Solo se indexan las páginas de seoMeta.js y los artículos; los perfiles
+    // públicos ponen los suyos (meta.ownSeo) cuando saben qué están enseñando.
+    const currentLang = to.params.lang || i18n.locale || 'es'
+    if (!to.meta.ownSeo) {
+      const seo = article?.seo || metaForPath(to.path) || {
+        title: to.meta.titleKey ? `${i18n.t(to.meta.titleKey)} | Reppy` : (to.meta.title || 'Reppy'),
+        description: i18n.t('landing_hero_subtitle'),
+        noindex: true
+      };
+      applySeo({ path: to.path, ...seo });
     }
 
     const isAuthenticated = authStore.isAuthenticated

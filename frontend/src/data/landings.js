@@ -1,676 +1,511 @@
-// Páginas a las que se llega desde un buscador: contadores, «app de…», el reto de 30 días y las
-// comparativas. Cada una tiene aquí su dirección, lo que ve un buscador (`seo`), sus textos y sus
-// preguntas, en los dos idiomas. No van en los locales porque son textos largos de una sola página.
+// Contenido de las páginas públicas de producto (contadores, app, reto y
+// comparativa con apps de entreno). Una entrada por clave de SEO_PAGES
+// (seoMeta.js); la pinta LandingPage.vue y las FAQ van también al JSON-LD desde
+// aquí, así que lo que se marca es siempre lo que se ve.
 //
-// Es la única fuente: la usan las páginas, el enrutador (título y descripción), vite.config.js (qué
-// se genera en estático) y scripts/fix-ssg-seo.js (metadatos y datos estructurados). Una página
-// nueva se añade también a router.js, a scripts/generate-sitemap.js y a nginx.conf.
-// Lo que se diga de Reppy tiene que ser verdad en la app.
-import { comparisons } from './comparisons.js';
+// Bilingüe aquí y no en los locales porque son textos largos de una sola página.
+// Las cifras salen del código: daño y monedas de la tabla `exercises`
+// (difficulty_multiplier / coin_multiplier), atributos de backend/utils/stats.js,
+// tiempo de backend/utils/exerciseUnits.js. Nada de cifras de usuarios inventadas.
 
-// La guía de cada ejercicio, para la página de su contador.
-export const EXERCISE_GUIDES = {
+const FACT = {
+  es: { dmg: 'Golpe base al jefe', coins: 'Monedas', stats: 'Atributos que sube', weight: 'Con lastre' },
+  en: { dmg: 'Base hit on the boss', coins: 'Coins', stats: 'Stats it raises', weight: 'With added weight' },
+};
+const facts = (lang, dmg, coins, stats, weight) => [
+  [FACT[lang].dmg, dmg], [FACT[lang].coins, coins], [FACT[lang].stats, stats], [FACT[lang].weight, weight],
+];
+
+export const landings = {
   pullups: {
+    posts: ['guia-definitiva-dominadas', 'programa-dominadas-8-semanas', 'grease-the-groove-mas-dominadas', 'dolor-antebrazo-codo-dominadas'],
+    related: ['chinups', 'muscleups', 'pushups', 'dips', 'app'],
     es: {
-      why: ['¿Para qué sirve un contador de dominadas?', [
-        'Saber cuántas dominadas haces es la única forma de asegurar una sobrecarga progresiva: si no las apuntas, no sabes si esta semana has hecho más que la pasada.',
-        'En Reppy cada serie queda en tu historial y en un calendario con los días entrenados, y hace crecer la Fuerza y la Resistencia de tu personaje.',
-      ]],
-      tips: ['Cómo mejorar tus dominadas', [
-        ['Mira el volumen de la semana', 'No busques solo el máximo en una serie. Suma las repeticiones de toda la semana e intenta subirlas un 5 % cada mes.'],
-        ['Cambia de agarre', 'Combina dominadas pronas, supinas y neutras. Todas suman la misma experiencia.'],
-        ['Constancia antes que intensidad', 'Cincuenta dominadas cinco días a la semana valen más que doscientas en un solo día. En el calendario se ve enseguida.'],
-      ]],
-      guide: ['Guía para hacer bien las dominadas', [
-        ['Por qué llevar la cuenta', 'Mucha gente se estanca porque no sabe cuánto volumen hace. Un contador de dominadas es el primer paso para salir de ahí: al registrar cada serie ves la tendencia, notas si te estás pasando o descubres que entrenas menos de lo que creías.'],
-        ['Técnica y calidad', 'Una dominada no es solo pasar la barbilla por encima de la barra. Es controlar las escápulas, no balancearse y completar el recorrido. Cuenta solo las repeticiones limpias: son las que te dicen si mejoras.'],
-        ['Por qué Reppy para tus dominadas', 'Está hecho por y para gente que entrena calistenia. Con el peso corporal se progresa despacio, y por eso cada entreno hace avanzar algo más: tu nivel, tu equipo y la vida de un jefe al que pega toda la comunidad.'],
-      ]],
-    },
-    en: {
-      why: ['What is a pull-up counter for?', [
-        'Knowing how many pull-ups you do is the only way to make sure you are overloading progressively: if you don’t write them down, you can’t tell whether you did more this week than last.',
-        'In Reppy every set goes into your history and into a calendar of the days you trained, and raises your character’s Strength and Endurance.',
-      ]],
-      tips: ['How to get better at pull-ups', [
-        ['Look at weekly volume', 'Don’t just chase a one-set max. Add up the reps of the whole week and try to raise them by 5% each month.'],
-        ['Change your grip', 'Mix overhand, underhand and neutral pull-ups. They all give the same experience.'],
-        ['Consistency before intensity', 'Fifty pull-ups five days a week beat two hundred in a single day. The calendar makes it obvious.'],
-      ]],
-      guide: ['A guide to doing pull-ups well', [
-        ['Why keep count', 'Many people plateau because they don’t know how much volume they do. A pull-up counter is the first step out: logging every set shows you the trend, warns you when you overdo it, or reveals that you train less than you thought.'],
-        ['Technique and quality', 'A pull-up isn’t just getting your chin over the bar. It’s controlling your shoulder blades, not swinging and completing the range. Count only clean reps: they are the ones that tell you whether you’re improving.'],
-        ['Why Reppy for your pull-ups', 'It’s made by and for people who train calisthenics. Bodyweight progress is slow, so every workout moves something else forward too: your level, your gear and the health of a boss the whole community hits.'],
-      ]],
-    },
-  },
-  pushups: {
-    es: {
-      why: ['¿Por qué usar un contador de flexiones?', [
-        'Las flexiones son la base de cualquier rutina de empuje. Sin un contador de flexiones es fácil perder la cuenta en las series largas, y de una semana a otra se olvida lo que hiciste.',
-        'Si registras tus series ves si ganas resistencia o si toca pasar a una variante más difícil para seguir ganando fuerza.',
-      ]],
-      tips: ['Cómo hacer más flexiones', [
-        ['Entrénalas a menudo', 'Mueves menos peso que en una dominada, así que te recuperas antes y puedes hacerlas casi a diario. La racha te ayuda a no dejarlo.'],
-        ['Prueba variantes', 'Diamante, con los pies elevados o a una mano. En Reppy puedes crear la tuya y tendrá su propio historial.'],
-        ['Aprieta el abdomen', 'Una flexión es una plancha en movimiento. Si se hunde la cadera, lo paga la espalda.'],
-      ]],
-      guide: ['De las primeras flexiones a las difíciles', [
-        ['Empezar desde cero', 'Si todavía no te sale una flexión completa, hazlas inclinadas, con las manos en un banco o en una mesa: Reppy las tiene como ejercicio aparte. Cuando hagas tres series de doce, baja la altura.'],
-        ['Cuándo cambiar de variante', 'A partir de veinte flexiones seguidas entrenas más la resistencia que la fuerza. Para seguir ganando fuerza, eleva los pies, junta las manos o ponte lastre, y vuelve a series de seis a doce.'],
-        ['Entrenar como si fuera un juego', 'En Reppy cada flexión es un golpe a un jefe y experiencia para tu personaje. No hace el ejercicio más fácil, pero cuesta menos empezar.'],
-      ]],
-    },
-    en: {
-      why: ['Why use a push-up counter?', [
-        'Push-ups are the base of any pushing routine. Without a push-up counter it’s easy to lose track in long sets, and from one week to the next you forget what you did.',
-        'If you log your sets you can see whether you’re gaining endurance or whether it’s time for a harder variation to keep gaining strength.',
-      ]],
-      tips: ['How to do more push-ups', [
-        ['Train them often', 'You move less weight than in a pull-up, so you recover sooner and can do them almost daily. Your streak helps you stick with it.'],
-        ['Try variations', 'Diamond, feet elevated or one-arm. You can create your own in Reppy and it gets its own history.'],
-        ['Brace your core', 'A push-up is a moving plank. If your hips sag, your back pays for it.'],
-      ]],
-      guide: ['From your first push-ups to the hard ones', [
-        ['Starting from zero', 'If you can’t do a full push-up yet, do them on an incline, with your hands on a bench or a table: Reppy has them as a separate exercise. Once you do three sets of twelve, lower the height.'],
-        ['When to change variation', 'Past twenty push-ups in a row you train endurance more than strength. To keep getting stronger, raise your feet, bring your hands together or add weight, and go back to sets of six to twelve.'],
-        ['Training as a game', 'In Reppy every push-up is a hit on a boss and experience for your character. It doesn’t make the exercise easier, but it makes starting easier.'],
-      ]],
-    },
-  },
-  dips: {
-    es: {
-      why: ['¿Por qué registrar tus fondos en paralelas?', [
-        'Los fondos son el gran ejercicio de empuje con el peso corporal. Si no los apuntas es imposible saber si tu volumen semanal sube o si llevas semanas en el mismo sitio.',
-        'En Reppy cada fondo queda en tu historial, día a día, y hace crecer la Fuerza y la Resistencia de tu personaje.',
-      ]],
-      tips: ['Cómo mejorar tus fondos', [
-        ['Baja del todo', 'Hasta que el codo forme unos 90°. Media repetición entrena media fuerza, y la cuenta deja de decirte la verdad.'],
-        ['Sube poco a poco', 'Aumenta el volumen semanal entre un 5 y un 10 %. En tu historial ves si de verdad está subiendo.'],
-        ['Cambia el estímulo', 'Con lastre, en anillas o en paralelas más altas. Al registrar una serie puedes añadir los kilos que llevas.'],
-      ]],
-      guide: ['Guía de fondos en paralelas', [
-        ['El press de banca de la calistenia', 'Los fondos en paralelas trabajan a la vez la parte baja del pecho, el tríceps y el hombro. Inclina el tronco hacia delante para cargar más el pecho, o mantenlo recto para cargar más el tríceps.'],
-        ['Cuándo añadir lastre', 'Cuando hagas tres series de doce limpias, empieza con 2,5 o 5 kg y vuelve a series de seis a ocho. Con un contador de fondos ves cuándo llega ese momento.'],
-        ['Por qué Reppy para tus fondos', 'Cada fondo te da experiencia y monedas, y le quita vida al jefe de la comunidad junto a las dominadas y las flexiones de los demás.'],
-      ]],
-    },
-    en: {
-      why: ['Why log your dips?', [
-        'Dips are the great bodyweight pushing exercise. If you don’t write them down you can’t tell whether your weekly volume is rising or you’ve been in the same place for weeks.',
-        'In Reppy every dip goes into your history, day by day, and raises your character’s Strength and Endurance.',
-      ]],
-      tips: ['How to get better at dips', [
-        ['Go all the way down', 'Until your elbow reaches about 90°. Half a rep trains half the strength, and the count stops telling you the truth.'],
-        ['Build up slowly', 'Raise your weekly volume by 5 to 10%. Your history shows whether it is really going up.'],
-        ['Change the stimulus', 'Weighted, on rings or on higher bars. When you log a set you can add the kilos you’re carrying.'],
-      ]],
-      guide: ['A guide to parallel bar dips', [
-        ['The bench press of calisthenics', 'Parallel bar dips work the lower chest, the triceps and the shoulder at once. Lean forward to load the chest more, or stay upright to load the triceps more.'],
-        ['When to add weight', 'Once you do three clean sets of twelve, start with 2.5 or 5 kg and go back to sets of six to eight. A dips counter shows you when that moment comes.'],
-        ['Why Reppy for your dips', 'Every dip gives you experience and coins, and takes health off the community boss alongside everyone else’s pull-ups and push-ups.'],
-      ]],
-    },
-  },
-  muscleups: {
-    es: {
-      why: ['¿Por qué contar tus muscle-ups?', [
-        'El muscle-up demuestra que dominas la dominada, el fondo y el paso de uno a otro. Como se hacen pocos, cada repetición cuenta y merece quedar apuntada.',
-        'En Reppy cada uno hace crecer la Destreza de tu personaje, además de la Fuerza y la Resistencia, y tu historial enseña cómo pasaste de una repetición temblorosa a series limpias.',
-      ]],
-      tips: ['Cómo conseguir más muscle-ups', [
-        ['Primero, la base', 'Con 10 dominadas y 15 fondos limpios, el muscle-up pasa a ser un problema de técnica y no de fuerza.'],
-        ['Tira con velocidad', 'Lleva la barra al esternón, no a la barbilla. Las dominadas altas dan la velocidad que pide la transición.'],
-        ['Practica la transición', 'Las negativas lentas por encima de la barra y las repeticiones con goma enseñan el giro de muñeca y la inclinación.'],
-      ]],
-      guide: ['Guía del muscle-up', [
-        ['Tirón y empuje en una sola repetición', 'El muscle-up encadena una dominada explosiva, el paso por encima de la barra y un fondo en barra recta. Trabaja dorsales, bíceps, pecho, tríceps y abdomen: pocos ejercicios con el peso corporal abarcan tanto.'],
-        ['Por qué aquí la cuenta importa más', 'Una sesión normal son entre 5 y 15 repeticiones en total. Con un contador de muscle-ups, pasar de 3 a 6 limpias queda registrado, y es un salto de fuerza enorme.'],
-        ['Por qué Reppy para tus muscle-ups', 'Tienen su propio ranking y son el ejercicio sin lastre que más daño hace a los jefes, así que hasta una sesión corta de técnica te hace avanzar.'],
-      ]],
-    },
-    en: {
-      why: ['Why count your muscle-ups?', [
-        'A muscle-up proves you own the pull-up, the dip and the move between them. You only do a few, so every rep counts and deserves to be written down.',
-        'In Reppy each one raises your character’s Dexterity, along with Strength and Endurance, and your history shows how you went from one shaky rep to clean sets.',
-      ]],
-      tips: ['How to get more muscle-ups', [
-        ['The basics first', 'With 10 clean pull-ups and 15 clean dips, the muscle-up becomes a technique problem and not a strength one.'],
-        ['Pull fast', 'Bring the bar to your sternum, not your chin. High pull-ups build the speed the transition needs.'],
-        ['Drill the transition', 'Slow negatives over the bar and band-assisted reps teach the wrist roll and the lean.'],
-      ]],
-      guide: ['A guide to the muscle-up', [
-        ['A pull and a push in one rep', 'The muscle-up chains an explosive pull-up, the move over the bar and a straight bar dip. It works the lats, biceps, chest, triceps and core: few bodyweight exercises cover so much.'],
-        ['Why counting matters more here', 'A normal session is 5 to 15 reps in total. With a muscle-up counter, going from 3 to 6 clean ones is on record, and it’s a huge jump in strength.'],
-        ['Why Reppy for your muscle-ups', 'They have their own ranking and are the unweighted exercise that hits bosses hardest, so even a short skill session moves you forward.'],
-      ]],
-    },
-  },
-  chinups: {
-    es: {
-      why: ['¿Por qué contar las dominadas supinas?', [
-        'Las dominadas supinas, o chin-ups, se hacen con las palmas hacia ti. Son el tirón vertical que más usa el bíceps y, para mucha gente, la primera dominada que sale.',
-        'En Reppy puedes apuntarlas como dominadas o crear «Dominadas supinas» como ejercicio propio, con su historial aparte. Así ves si un agarre va por detrás del otro.',
-      ]],
-      tips: ['Cómo mejorar tus dominadas supinas', [
-        ['Recorrido completo', 'Sal de los brazos estirados y acaba con la barbilla claramente por encima de la barra.'],
-        ['Pocas y a menudo', 'Varias series fáciles repartidas por el día suman volumen sin quemarte. Con una barra de puerta es perfecto.'],
-        ['Alterna el agarre', 'Combina supinas, pronas y neutras: reparte la carga de los codos y trabaja la espalda por igual.'],
-      ]],
-      guide: ['Guía de dominadas supinas', [
-        ['Supinas y pronas: qué cambia', 'Con las palmas hacia ti, el bíceps tira en su mejor posición. Casi todo el mundo saca una o dos repeticiones más que en prono, y por eso son una buena puerta de entrada a la dominada.'],
-        ['Cómo programarlas', 'Aguantan más volumen que las pronas y agradecen la frecuencia. Con un contador de dominadas supinas ves cuántas haces por semana y cuándo toca añadir lastre.'],
-        ['Por qué Reppy para tus supinas', 'Suman junto a tus dominadas y tus fondos: experiencia, monedas y daño al jefe de la comunidad.'],
-      ]],
-    },
-    en: {
-      why: ['Why count your chin-ups?', [
-        'Chin-ups are done with your palms facing you. They are the vertical pull that uses the biceps most and, for many people, the first one they manage.',
-        'In Reppy you can log them as pull-ups or create “Chin-ups” as your own exercise, with a separate history. That way you see whether one grip lags behind the other.',
-      ]],
-      tips: ['How to get better at chin-ups', [
-        ['Full range', 'Start with straight arms and finish with your chin clearly over the bar.'],
-        ['Little and often', 'Several easy sets spread through the day add volume without burning you out. Perfect with a doorway bar.'],
-        ['Alternate your grip', 'Mix underhand, overhand and neutral: it shares the load on your elbows and works your back evenly.'],
-      ]],
-      guide: ['A guide to chin-ups', [
-        ['Chin-ups and pull-ups: what changes', 'With your palms facing you, the biceps pull from their best position. Almost everyone gets one or two more reps than overhand, which makes them a good way into the pull-up.'],
-        ['How to program them', 'They tolerate more volume than overhand pull-ups and respond well to frequency. A chin-up counter shows how many you do a week and when it’s time to add weight.'],
-        ['Why Reppy for your chin-ups', 'They add up with your pull-ups and dips: experience, coins and damage to the community boss.'],
-      ]],
-    },
-  },
-};
-
-// `count`: ejercicio del contador (y con el que se guarda la serie). `guide`: su guía, de las de
-// arriba. Las páginas de «app de…» no tienen contador y cuentan qué hace la app con ese ejercicio.
-const EXERCISE_PAGES = [
-  {
-    slugs: { es: 'contador-dominadas', en: 'pull-up-counter' }, names: { es: 'Contador de dominadas', en: 'Pull-up counter' }, count: 'pullups', guide: 'pullups',
-    es: {
-      seo: {
-        title: 'Contador de Dominadas Online | Reppy',
-        description: 'Contador de dominadas online y gratis: cuenta sin registrarte, guarda tus series y mira cuánto daño le hacen a un jefe. Con racha, ranking y progresión RPG.',
-        keywords: 'contador dominadas, contador pull-ups, rastrear dominadas, app dominadas gratis, pull-up counter online, tracker calistenia',
-      },
-      eyebrow: 'Contador gratis',
+      eyebrow: 'Contador',
       title: 'Contador de dominadas online',
-      intro: 'Suma tus dominadas y guarda la serie al terminar: queda en tu historial, alarga tu racha y le quita vida a un jefe.',
+      intro: 'Apunta tus dominadas desde el móvil al acabar la serie y deja que Reppy lleve la cuenta: total del día, volumen de la semana, racha y récord. Y cada repetición pega al jefe al que se enfrenta la comunidad.',
+      facts: facts('es', '1 punto por repetición', '1 por repetición', 'Fuerza y Resistencia', '1,5 puntos por repetición, +1 por cada 20 kg'),
+      note: 'El golpe base se multiplica después por tu nivel, tus atributos y tu equipo.',
+      sections: [
+        { title: 'Cómo apuntar tus dominadas', list: [
+          'Abre el panel: el registro rápido es lo primero que ves, con tus últimos ejercicios delante.',
+          'Elige Dominadas y ajusta el número con los atajos o el contador.',
+          'Si llevas chaleco o cinturón, elige «Dominadas con lastre» y pon los kilos.',
+          'Registra. Verás el golpe que le has dado al jefe y lo que ha subido tu personaje.',
+        ] },
+        { title: 'Qué cuenta como una dominada', body: [
+          'Una repetición completa empieza colgado con los brazos estirados y acaba con la barbilla por encima de la barra. Si te balanceas o te quedas a medias, el número deja de servir para compararte contigo mismo el mes que viene.',
+          'Las dominadas con goma, las negativas y los remos invertidos tienen su propio ejercicio en el catálogo. Apúntalos ahí y tu cifra de dominadas estrictas seguirá limpia.',
+        ] },
+        { title: 'Qué mirar para saber si progresas', body: [
+          'El récord de una serie sube despacio. El total semanal te avisa antes: si haces más dominadas a la semana con la misma técnica, vas bien aunque el máximo no se mueva todavía.',
+          'Si aún no te sale ninguna, Reppy tiene cuatro planes por niveles, y uno se llama «Mi primera dominada»: 21 misiones con agarre, remos, negativas y dominadas asistidas.',
+        ] },
+      ],
       faqs: [
-        ['¿El contador de dominadas es gratis?', 'Sí. Puedes contar aquí mismo sin crear una cuenta, y guardar tus series en Reppy también es gratis: no hay suscripción ni anuncios.'],
-        ['¿Qué gano si creo una cuenta?', 'Tus repeticiones se guardan: historial, calendario, racha, récords y ranking. Y cada dominada hace crecer la Fuerza y la Resistencia de tu personaje.'],
-        ['¿Puedo registrar dominadas con lastre?', 'Sí. Al registrar una serie puedes añadir los kilos, y cuentan en tu volumen total.'],
+        ['¿El contador de dominadas es gratis?', 'Sí. No tiene plan de pago, anuncios ni límite de registros. Necesitas una cuenta para que tu historial se guarde.'],
+        ['¿Cuenta las dominadas solo, con la cámara?', 'No. Eres tú quien pone el número al terminar la serie; se tarda un par de toques.'],
+        ['¿Puedo registrar dominadas con lastre?', 'Sí, con el ejercicio «Dominadas con lastre»: pones los kilos, da 3 monedas por repetición, pega más y sube también Destreza.'],
+        ['¿Hay ranking?', 'Sí, un ranking global de dominadas por día, semana, mes, año y total, y otro solo con tus amigos.'],
       ],
     },
     en: {
-      seo: {
-        title: 'Online Pull-up Counter | Reppy',
-        description: 'Free online pull-up counter: count without signing up, save your sets and see how hard they hit a boss. With streaks, a global ranking and RPG progression.',
-        keywords: 'pull-up counter, pull-up tracker, chin-up counter, online pull-up counter, free pull-up tracker, calisthenics tracker',
-      },
-      eyebrow: 'Free counter',
+      eyebrow: 'Counter',
       title: 'Online pull-up counter',
-      intro: 'Add up your pull-ups and save the set when you finish: it goes into your history, extends your streak and takes health off a boss.',
+      intro: 'Log your pull-ups from your phone when the set is done and let Reppy keep count: today’s total, weekly volume, streak and personal best. Every rep also hits the boss the whole community is fighting.',
+      facts: facts('en', '1 point per rep', '1 per rep', 'Strength and Endurance', '1.5 points per rep, +1 for every 20 kg (44 lb)'),
+      note: 'The base hit is then multiplied by your level, your stats and your gear.',
+      sections: [
+        { title: 'How to log your pull-ups', list: [
+          'Open the dashboard: quick log is the first thing you see, with your latest exercises up front.',
+          'Pick Pull-ups and set the number with the shortcuts or the counter.',
+          'Wearing a vest or a belt? Pick “Weighted pull-ups” and enter the kilos.',
+          'Log it. You’ll see how hard you hit the boss and what your character gained.',
+        ] },
+        { title: 'What counts as one pull-up', body: [
+          'A full rep starts from a hang with straight arms and ends with your chin over the bar. If you swing or stop halfway, the number is no use for comparing yourself with yourself next month.',
+          'Band-assisted pull-ups, negatives and inverted rows are separate exercises in the catalog. Log them there and your strict pull-up count stays clean.',
+        ] },
+        { title: 'What to watch to know you’re improving', body: [
+          'Your one-set record moves slowly. The weekly total tells you sooner: if you do more pull-ups a week with the same form, you’re on track even if your max hasn’t moved yet.',
+          'If you can’t do one yet, Reppy has four plans by level, and one is called “My first pull-up”: 21 missions with grip work, rows, negatives and assisted pull-ups.',
+        ] },
+      ],
       faqs: [
-        ['Is this pull-up counter free?', 'Yes. You can count right here without an account, and saving your sets in Reppy is free too: no subscription and no ads.'],
-        ['What do I get if I create an account?', 'Your reps are saved: history, calendar, streak, records and ranking. And every pull-up raises your character’s Strength and Endurance.'],
-        ['Can I log weighted pull-ups?', 'Yes. You can add the kilos when you log a set, and they count toward your total volume.'],
+        ['Is the pull-up counter free?', 'Yes. There’s no paid plan, no ads and no limit on logs. You need an account so your history is saved.'],
+        ['Does it count pull-ups automatically with the camera?', 'No. You enter the number when the set is done; it takes a couple of taps.'],
+        ['Can I log weighted pull-ups?', 'Yes, with the “Weighted pull-ups” exercise: you enter the kilos, it pays 3 coins per rep, hits harder and also raises Dexterity.'],
+        ['Is there a leaderboard?', 'Yes, a global pull-up leaderboard by day, week, month, year and all time, plus one with just your friends.'],
       ],
     },
   },
-  {
-    slugs: { es: 'contador-flexiones', en: 'push-up-counter' }, names: { es: 'Contador de flexiones', en: 'Push-up counter' }, count: 'pushups', guide: 'pushups',
+
+  pushups: {
+    posts: ['flexiones-perfectas-errores', 'pike-push-ups-guia-definitiva', 'flexiones-hombro-pike-pushups', 'calistenia-en-casa-sin-equipo'],
+    related: ['dips', 'pullups', 'challenge', 'muscleups', 'app'],
     es: {
-      seo: {
-        title: 'Contador de Flexiones Gratis | Reppy',
-        description: 'Contador de flexiones online y gratis: deja el móvil en el suelo y toca la pantalla en cada repetición. Guarda tus series, tu racha y tu puesto en el ranking.',
-        keywords: 'contador flexiones, contador push-ups, app flexiones gratis, push-up counter online, tracker flexiones calistenia',
-      },
-      eyebrow: 'Contador gratis',
+      eyebrow: 'Contador',
       title: 'Contador de flexiones online',
-      intro: 'Pon el móvil en el suelo, debajo de la cara, y toca el número con la nariz en cada flexión. Luego guarda la serie.',
+      intro: 'Con las flexiones es fácil perder la cuenta: muchas series, muchas repeticiones y cada día un número distinto. Apúntalas aquí serie a serie y mira el total del día, de la semana y tu racha.',
+      facts: facts('es', '1 punto por repetición', '1 por repetición', 'Fuerza y Resistencia', '+1 punto por cada 20 kg'),
+      note: 'El golpe base se multiplica después por tu nivel, tus atributos y tu equipo.',
+      sections: [
+        { title: 'Para quién es', body: [
+          'Para quien hace flexiones a ratos (al levantarse, entre reuniones, antes de la ducha) y quiere saber cuántas suman. Cada registro se añade al total del día, así que puedes apuntar 15 ahora y 20 luego.',
+        ] },
+        { title: 'Variantes: qué hacer con las inclinadas, diamante o a una mano', body: [
+          'Todo lo que apuntes como Flexiones va al mismo total. Si quieres seguir una variante por separado, crea un ejercicio propio, por ejemplo «Flexiones diamante», y tendrá su historial.',
+          'Si todavía no te salen en el suelo, empieza con las manos en un banco. Cuando hagas 3 series de 12 cómodas, baja la altura. El plan «Primeras 20 flexiones» sigue esa idea: 14 misiones hasta 20 limpias.',
+        ] },
+        { title: 'Tres detalles que cambian la repetición', list: [
+          'Cuerpo en línea de la cabeza a los talones: si la cadera cae, el abdomen ha dejado de trabajar.',
+          'Codos hacia atrás, a unos 45 grados del tronco, no abiertos en cruz.',
+          'Baja hasta que el pecho quede cerca del suelo y estira los brazos del todo arriba.',
+        ] },
+      ],
       faqs: [
-        ['¿El contador de flexiones es gratis?', 'Sí, sin anuncios ni suscripción. Aquí puedes contar sin cuenta; con ella se guardan tus series.'],
-        ['¿Cómo cuenta las flexiones?', 'Tú tocas el número en cada repetición, con la mano o con la nariz si dejas el móvil en el suelo. También puedes sumarlas de cinco en cinco al terminar.'],
-        ['¿Puedo competir con otras personas en flexiones?', 'Sí. Hay un ranking de flexiones por día, semana, mes y total, duelos y un jefe al que pega toda la comunidad.'],
+        ['¿El contador de flexiones es gratis?', 'Sí, sin plan de pago, sin anuncios y sin límite de registros.'],
+        ['¿Tengo que apuntar todas las flexiones de golpe?', 'No. Puedes registrar cada serie cuando la haces y Reppy las suma en el total del día.'],
+        ['¿Puedo seguir distintos tipos de flexiones?', 'Sí. Crea un ejercicio propio para cada variante y verás su progreso por separado.'],
+        ['¿Las flexiones hacen daño al jefe?', 'Sí: 1 punto base por repetición, que tu nivel, tus atributos y tu equipo multiplican.'],
       ],
     },
     en: {
-      seo: {
-        title: 'Free Push-up Counter | Reppy',
-        description: 'Free online push-up counter: put your phone on the floor and tap the screen on every rep. Save your sets, your streak and your place in the ranking.',
-        keywords: 'push-up counter, pushup tracker, free push-up counter, online push-up tracker, bodyweight workout tracker',
-      },
-      eyebrow: 'Free counter',
+      eyebrow: 'Counter',
       title: 'Online push-up counter',
-      intro: 'Put your phone on the floor, under your face, and tap the number with your nose on every push-up. Then save the set.',
+      intro: 'Push-ups are easy to lose track of: lots of sets, lots of reps and a different number every day. Log them here set by set and see your total for the day, the week and your streak.',
+      facts: facts('en', '1 point per rep', '1 per rep', 'Strength and Endurance', '+1 point for every 20 kg (44 lb)'),
+      note: 'The base hit is then multiplied by your level, your stats and your gear.',
+      sections: [
+        { title: 'Who it’s for', body: [
+          'For anyone who does push-ups here and there (after waking up, between meetings, before a shower) and wants to know what they add up to. Every log is added to the day’s total, so you can enter 15 now and 20 later.',
+        ] },
+        { title: 'Variations: incline, diamond or one-arm', body: [
+          'Everything you log as Push-ups goes into the same total. To follow one variation separately, create your own exercise, for example “Diamond push-ups”, and it gets its own history.',
+          'If you can’t do them on the floor yet, start with your hands on a bench. Once 3 sets of 12 feel comfortable, lower the height. The “First 20 push-ups” plan follows that idea: 14 missions up to 20 clean reps.',
+        ] },
+        { title: 'Three details that change the rep', list: [
+          'A straight line from head to heels: if your hips drop, your abs have stopped working.',
+          'Elbows back, around 45 degrees from your torso, not flared out.',
+          'Lower until your chest is close to the floor and lock your arms out at the top.',
+        ] },
+      ],
       faqs: [
-        ['Is this push-up counter free?', 'Yes, with no ads and no subscription. You can count here without an account; with one, your sets are saved.'],
-        ['How does it count push-ups?', 'You tap the number on every rep, with your hand, or with your nose if your phone is on the floor. You can also add them five at a time when you finish.'],
-        ['Can I compete with other people in push-ups?', 'Yes. There is a push-up ranking by day, week, month and overall, duels, and a boss the whole community hits.'],
+        ['Is the push-up counter free?', 'Yes, with no paid plan, no ads and no limit on logs.'],
+        ['Do I have to log all my push-ups at once?', 'No. Log each set when you do it and Reppy adds it to the day’s total.'],
+        ['Can I track different types of push-ups?', 'Yes. Create your own exercise for each variation and you’ll see its progress separately.'],
+        ['Do push-ups damage the boss?', 'Yes: 1 base point per rep, multiplied by your level, stats and gear.'],
       ],
     },
   },
-  {
-    slugs: { es: 'contador-fondos', en: 'dips-counter' }, names: { es: 'Contador de fondos', en: 'Dips counter' }, count: 'dips', guide: 'dips',
-    es: {
-      seo: {
-        title: 'Contador de Fondos Online | Reppy',
-        description: 'Contador de fondos en paralelas online y gratis: cuenta sin registrarte, guarda tus series con lastre o sin él y mira si tu volumen sube cada semana.',
-        keywords: 'contador fondos, contador de fondos en paralelas, contador fondos online, tracker fondos gratis, dips counter',
-      },
-      eyebrow: 'Contador gratis',
-      title: 'Contador de fondos online',
-      intro: 'Apunta tus fondos en paralelas al terminar cada serie, de uno en uno o de cinco en cinco, y guárdalos para ver si tu volumen sube.',
-      faqs: [
-        ['¿El contador de fondos es gratis?', 'Sí. Puedes contar sin cuenta, y guardar tus series también es gratis: sin anuncios y sin suscripción.'],
-        ['¿Los fondos van aparte de los demás ejercicios?', 'Sí. Tienen su historial, sus récords y su ranking, y hacen crecer la Fuerza y la Resistencia de tu personaje.'],
-        ['¿Puedo registrar fondos con lastre o en anillas?', 'Sí. Añades los kilos al registrar la serie. Si quieres llevar los de anillas aparte, puedes crear ese ejercicio.'],
-      ],
-    },
-    en: {
-      seo: {
-        title: 'Free Online Dips Counter | Reppy',
-        description: 'Free online dips counter: count without signing up, save your sets with or without added weight and see whether your volume goes up every week.',
-        keywords: 'dips counter, dip counter, online dips counter, free dips tracker, parallel bar dips counter, calisthenics dips tracker',
-      },
-      eyebrow: 'Free counter',
-      title: 'Online dips counter',
-      intro: 'Write down your dips after each set, one by one or five at a time, and save them to see whether your volume is going up.',
-      faqs: [
-        ['Is this dips counter free?', 'Yes. You can count without an account, and saving your sets is free too: no ads and no subscription.'],
-        ['Are dips tracked separately from other exercises?', 'Yes. They have their own history, records and ranking, and they raise your character’s Strength and Endurance.'],
-        ['Can I log weighted dips or ring dips?', 'Yes. You add the kilos when you log the set. If you want to keep ring dips separate, you can create that exercise.'],
-      ],
-    },
-  },
-  {
-    slugs: { es: 'contador-muscle-ups', en: 'muscle-up-counter' }, names: { es: 'Contador de muscle-ups', en: 'Muscle-up counter' }, count: 'muscleups', guide: 'muscleups',
-    es: {
-      seo: {
-        title: 'Contador de Muscle Ups Online | Reppy',
-        description: 'Contador de muscle-ups online y gratis: cuenta cada repetición, guárdala y sigue tu progreso hacia la barra, con ranking propio y progresión RPG.',
-        keywords: 'contador muscle ups, contador de muscle up, tracker muscle up, registro muscle ups, street workout tracker',
-      },
-      eyebrow: 'Contador gratis',
-      title: 'Contador de muscle-ups online',
-      intro: 'Son pocas repeticiones y cuestan mucho: que no se pierda ninguna. Cuéntalas aquí y guárdalas para ver cómo avanzas.',
-      faqs: [
-        ['¿El contador de muscle-ups es gratis?', 'Sí. Puedes contar sin cuenta, y guardar tus series también es gratis: sin anuncios y sin suscripción.'],
-        ['¿Reppy tiene los muscle-ups como ejercicio propio?', 'Sí, con su historial, sus récords y su ranking. Sin lastre, son el ejercicio que más daño hace por repetición.'],
-        ['¿Cuántas dominadas necesito antes de entrenar el muscle-up?', 'Una base habitual son 10 dominadas y 15 fondos limpios. A partir de ahí es sobre todo técnica.'],
-      ],
-    },
-    en: {
-      seo: {
-        title: 'Free Muscle Up Counter | Reppy',
-        description: 'Free online muscle-up counter: count every rep, save it and follow your progress toward mastering the bar, with its own ranking and RPG progression.',
-        keywords: 'muscle up counter, muscle up tracker, muscle up progress tracker, free muscle up counter, street workout tracker',
-      },
-      eyebrow: 'Free counter',
-      title: 'Online muscle-up counter',
-      intro: 'They’re few reps and they cost a lot: don’t lose any. Count them here and save them to see how you progress.',
-      faqs: [
-        ['Is this muscle-up counter free?', 'Yes. You can count without an account, and saving your sets is free too: no ads and no subscription.'],
-        ['Does Reppy have muscle-ups as their own exercise?', 'Yes, with their own history, records and ranking. Unweighted, they’re the exercise that deals the most damage per rep.'],
-        ['How many pull-ups do I need before training the muscle-up?', 'A common base is 10 clean pull-ups and 15 clean dips. From there it’s mostly technique.'],
-      ],
-    },
-  },
-  {
-    slugs: { es: 'contador-dominadas-supinas', en: 'chin-up-counter' }, names: { es: 'Contador de dominadas supinas', en: 'Chin-up counter' }, count: 'pullups', guide: 'chinups',
-    es: {
-      seo: {
-        title: 'Contador de Dominadas Supinas | Reppy',
-        description: 'Contador de dominadas supinas (chin-ups) online y gratis: cuenta tus repeticiones, guárdalas y gana fuerza de bíceps y espalda sin perder la racha.',
-        keywords: 'contador dominadas supinas, dominadas supinas, chin up counter, contador chin-ups, tracker dominadas supinas',
-      },
-      eyebrow: 'Contador gratis',
-      title: 'Contador de dominadas supinas',
-      intro: 'Palmas hacia ti y barbilla por encima de la barra. Suma tus repeticiones y guarda la serie junto a tus dominadas.',
-      faqs: [
-        ['¿El contador de dominadas supinas es gratis?', 'Sí. Puedes contar sin cuenta, y guardar tus series también es gratis: sin anuncios y sin suscripción.'],
-        ['¿Qué diferencia hay entre dominadas supinas y pronas?', 'En las supinas (chin-ups) las palmas miran hacia ti y trabaja más el bíceps; en las pronas miran hacia fuera y se carga más el dorsal.'],
-        ['¿Puedo registrar dominadas supinas con lastre?', 'Sí. Al registrar una serie puedes añadir los kilos, y cuentan en tu volumen total.'],
-      ],
-    },
-    en: {
-      seo: {
-        title: 'Free Chin-up Counter | Reppy',
-        description: 'Free online chin-up counter: count your reps, save them and build biceps and back strength without losing your streak.',
-        keywords: 'chin-up counter, chin up counter, chin-up tracker, online chin-up counter, free chin-up tracker, chinup counter',
-      },
-      eyebrow: 'Free counter',
-      title: 'Online chin-up counter',
-      intro: 'Palms facing you and chin over the bar. Add up your reps and save the set alongside your pull-ups.',
-      faqs: [
-        ['Is this chin-up counter free?', 'Yes. You can count without an account, and saving your sets is free too: no ads and no subscription.'],
-        ['What is the difference between chin-ups and pull-ups?', 'In chin-ups your palms face you and the biceps work more; in pull-ups they face away and the lats take more of the load.'],
-        ['Can I log weighted chin-ups?', 'Yes. You can add the kilos when you log a set, and they count toward your total volume.'],
-      ],
-    },
-  },
-  {
-    slugs: { es: 'app-dominadas', en: 'pull-up-app' }, names: { es: 'App de dominadas', en: 'Pull-up app' },
-    es: {
-      seo: {
-        title: 'App de Dominadas Android e iPhone | Reppy',
-        description: 'App de dominadas gratis para Android e iPhone, sin descarga: registra tus series con lastre o sin él, sigue tu racha y pega a un jefe con la comunidad.',
-        keywords: 'app dominadas android, app dominadas iphone, app dominadas gratis, seguimiento dominadas, app pull-up gratis',
-      },
-      eyebrow: 'App web gratis',
-      title: 'App de dominadas para Android e iPhone',
-      intro: 'Registra tus dominadas en dos toques, con lastre o sin él, y mira cómo crece tu personaje. Funciona en el navegador y puedes ponerla en la pantalla de inicio.',
-      tips: ['Qué hace por tus dominadas', [
-        ['Registro en dos toques', 'Eliges el ejercicio, pones las repeticiones y listo. Si llevas lastre, añades los kilos y cuentan en tu volumen.'],
-        ['Planes hasta diez seguidas', 'Un plan guiado de 21 días para la primera dominada, otro para llegar a cinco y uno de 28 días para llegar a diez, con las series y los descansos de cada día.'],
-        ['Las variantes que ya usas', 'Dominadas con lastre, asistidas con goma, negativas y colgarte de la barra por tiempo, cada una con su historial.'],
-        ['Un motivo para volver mañana', 'Tu racha, un ranking de dominadas por semana y mes, y un jefe al que pega toda la comunidad.'],
-      ]],
-      faqs: [
-        ['¿Está disponible para Android e iPhone?', 'Sí. Reppy es una app web: se abre en el navegador de cualquier móvil u ordenador y puedes añadirla a la pantalla de inicio. No está en las tiendas de apps.'],
-        ['¿La app de dominadas es gratis?', 'Sí, entera: sin anuncios, sin suscripción y sin funciones de pago.'],
-        ['¿Guarda mi progreso?', 'Sí. Verás un calendario con los días entrenados, tu racha, tus récords y las repeticiones de cada semana.'],
-      ],
-    },
-    en: {
-      seo: {
-        title: 'Pull-up App for Android & iPhone | Reppy',
-        description: 'Free pull-up app for Android and iPhone, no download: log your sets with or without added weight, keep your streak and hit a boss with the community.',
-        keywords: 'pull-up app android, pull-up app iphone, best pull-up app, pull-up tracker app, free calisthenics app',
-      },
-      eyebrow: 'Free web app',
-      title: 'Pull-up app for Android and iPhone',
-      intro: 'Log your pull-ups in two taps, with or without added weight, and watch your character grow. It runs in the browser and you can add it to your home screen.',
-      tips: ['What it does for your pull-ups', [
-        ['Log in two taps', 'Pick the exercise, enter your reps and you’re done. If you carry extra weight, add the kilos and they count toward your volume.'],
-        ['Plans up to ten in a row', 'A 21-day guided plan for your first pull-up, another to reach five and a 28-day one to reach ten, with each day’s sets and rests.'],
-        ['The variations you already do', 'Weighted, band-assisted and negative pull-ups, and timed dead hangs, each with its own history.'],
-        ['A reason to come back tomorrow', 'Your streak, a pull-up ranking by week and month, and a boss the whole community hits.'],
-      ]],
-      faqs: [
-        ['Is it available on Android and iPhone?', 'Yes. Reppy is a web app: it opens in the browser of any phone or computer and you can add it to your home screen. It isn’t in the app stores.'],
-        ['Is the pull-up app free?', 'Yes, all of it: no ads, no subscription and no paid features.'],
-        ['Does it save my progress?', 'Yes. You get a calendar of the days you trained, your streak, your records and the reps of each week.'],
-      ],
-    },
-  },
-  {
-    slugs: { es: 'app-flexiones', en: 'push-up-app' }, names: { es: 'App de flexiones', en: 'Push-up app' },
-    es: {
-      seo: {
-        title: 'App de Flexiones Gratis | Reppy',
-        description: 'App de flexiones gratis y sin descarga: registra tus series, sigue un plan para hacer 20 seguidas y compite en el ranking desde Android o iPhone.',
-        keywords: 'app flexiones, app contador flexiones, app push-up gratis, seguimiento flexiones android, contador flexiones online',
-      },
-      eyebrow: 'App web gratis',
-      title: 'App de flexiones gratis',
-      intro: 'Apunta tus flexiones en dos toques, de las inclinadas a las de una mano, o sigue un plan para llegar a veinte seguidas.',
-      tips: ['Qué hace por tus flexiones', [
-        ['Registro en dos toques', 'Pones las repeticiones al terminar la serie y ves lo que llevas hoy y cuánto te falta para tu meta diaria.'],
-        ['Un plan para hacer veinte seguidas', 'Catorce días, con las series, las repeticiones y los descansos de cada uno. No hace falta material.'],
-        ['De las inclinadas a las de una mano', 'Las inclinadas y las escapulares ya están. Las demás las creas tú, con su propio historial y su ranking.'],
-        ['Alguien con quien picarte', 'Ranking de flexiones por día, semana y mes, duelos y retos de 24 horas con tus amigos.'],
-      ]],
-      faqs: [
-        ['¿La app de flexiones es gratis?', 'Sí, en cualquier dispositivo y sin anuncios.'],
-        ['¿Guarda mi historial de flexiones?', 'Sí. Cada serie queda en tu calendario y en tus récords, y hace crecer la Fuerza y la Resistencia de tu personaje.'],
-        ['¿Puedo registrar variantes de flexiones?', 'Sí. Las inclinadas y las escapulares ya están; las demás (diamante, a una mano, con los pies elevados) las creas tú y tienen su propio historial.'],
-      ],
-    },
-    en: {
-      seo: {
-        title: 'Push-up Tracking App Free | Reppy',
-        description: 'Free push-up app with nothing to download: log your sets, follow a plan to do 20 in a row and compete in the ranking from Android or iPhone.',
-        keywords: 'push-up app, push-up tracking app, free push-up app, push-up counter app android, push-up counter iphone',
-      },
-      eyebrow: 'Free web app',
-      title: 'Free push-up app',
-      intro: 'Log your push-ups in two taps, from incline to one-arm, or follow a plan to reach twenty in a row.',
-      tips: ['What it does for your push-ups', [
-        ['Log in two taps', 'Enter your reps after the set and see what you’ve done today and how far you are from your daily goal.'],
-        ['A plan to do twenty in a row', 'Fourteen days, with each one’s sets, reps and rests. No equipment needed.'],
-        ['From incline to one-arm', 'Incline and scapular push-ups are built in. You create the rest, each with its own history and ranking.'],
-        ['Someone to compete with', 'A push-up ranking by day, week and month, duels, and 24-hour challenges with your friends.'],
-      ]],
-      faqs: [
-        ['Is the push-up app free?', 'Yes, on any device and with no ads.'],
-        ['Does it save my push-up history?', 'Yes. Every set goes into your calendar and your records, and raises your character’s Strength and Endurance.'],
-        ['Can I log push-up variations?', 'Yes. Incline and scapular push-ups are built in; you create the rest (diamond, one-arm, feet elevated) and each has its own history.'],
-      ],
-    },
-  },
-  {
-    slugs: { es: 'app-fondos', en: 'dips-app' }, names: { es: 'App de fondos', en: 'Dips app' },
-    es: {
-      seo: {
-        title: 'App de Fondos en Paralelas | Reppy',
-        description: 'App de fondos en paralelas gratis y sin descarga: registra tus series con lastre o sin él, mira tu volumen por semana y compite en el ranking.',
-        keywords: 'app fondos paralelas, contador fondos, app fondos gratis, seguimiento fondos calistenia, tracker fondos',
-      },
-      eyebrow: 'App web gratis',
-      title: 'App de fondos en paralelas',
-      intro: 'Registra tus fondos, con lastre o sin él, y comprueba si tu volumen sube de verdad. Gratis y en el navegador.',
-      tips: ['Qué hace por tus fondos', [
-        ['Registro en dos toques', 'Pones las repeticiones al terminar la serie y, si llevas cinturón o chaleco, los kilos.'],
-        ['Tu rutina, con sus descansos', 'Crea una rutina con fondos y lo que quieras alrededor: la app te lleva serie a serie y cuenta el descanso.'],
-        ['Récords y volumen', 'Tu mejor serie, lo que haces cada semana y un calendario con los días entrenados.'],
-        ['Cuentan más que una flexión', 'Un fondo hace más daño que una flexión y da el doble de monedas, para comprar equipo y pegar aún más fuerte.'],
-      ]],
-      faqs: [
-        ['¿La app de fondos es gratis?', 'Sí, entera: sin anuncios y sin suscripción.'],
-        ['¿Los fondos van aparte de los demás ejercicios?', 'Sí. Tienen su historial, sus récords y su ranking, y hacen crecer la Fuerza y la Resistencia de tu personaje.'],
-        ['¿Puedo registrar fondos con lastre o en anillas?', 'Sí. Añades los kilos al registrar la serie. Si quieres llevar los de anillas aparte, puedes crear ese ejercicio.'],
-      ],
-    },
-    en: {
-      seo: {
-        title: 'Dips Tracker App Free | Reppy',
-        description: 'Free dips app with nothing to download: log your sets with or without added weight, see your weekly volume and compete in the ranking.',
-        keywords: 'dips app, dips tracker, dips counter app, tricep dips app, calisthenics dips tracker',
-      },
-      eyebrow: 'Free web app',
-      title: 'Dips tracker app',
-      intro: 'Log your dips, with or without added weight, and check whether your volume is really going up. Free and in the browser.',
-      tips: ['What it does for your dips', [
-        ['Log in two taps', 'Enter your reps after the set and, if you wear a belt or a vest, the kilos.'],
-        ['Your routine, with its rests', 'Create a routine with dips and whatever you want around them: the app takes you set by set and times the rest.'],
-        ['Records and volume', 'Your best set, what you do each week and a calendar of the days you trained.'],
-        ['Worth more than a push-up', 'A dip deals more damage than a push-up and gives twice the coins, to buy gear and hit even harder.'],
-      ]],
-      faqs: [
-        ['Is the dips app free?', 'Yes, all of it: no ads and no subscription.'],
-        ['Are dips tracked separately from other exercises?', 'Yes. They have their own history, records and ranking, and they raise your character’s Strength and Endurance.'],
-        ['Can I log weighted dips or ring dips?', 'Yes. You add the kilos when you log the set. If you want to keep ring dips separate, you can create that exercise.'],
-      ],
-    },
-  },
-];
 
-const CHALLENGE_PAGE = {
-  slugs: { es: 'reto-calistenia-30-dias', en: '30-day-calisthenics-challenge' },
-  names: { es: 'Reto de 30 días', en: '30-day challenge' },
-  es: {
-    seo: {
-      title: 'Reto Calistenia 30 Días | Reppy',
-      description: 'Reto de calistenia de 30 días con dominadas, flexiones y fondos: qué hacer cada semana y cómo adaptarlo si empiezas. Gratis y con tu progreso apuntado.',
-      keywords: 'reto calistenia 30 dias, reto dominadas flexiones, reto calistenia principiantes, plan entrenamiento calistenia, challenge calistenia',
+  dips: {
+    posts: ['fondos-paralelas-guia', 'progresion-fondos-paralelas', 'ejercicios-hombros-calistenia', 'descanso-entre-series'],
+    related: ['pushups', 'muscleups', 'pullups', 'challenge', 'app'],
+    es: {
+      eyebrow: 'Contador',
+      title: 'Contador de fondos en paralelas',
+      intro: 'Los fondos progresan de dos formas: más repeticiones o más kilos colgando. Aquí apuntas las dos cosas y ves si tu volumen sube de una semana a otra.',
+      facts: facts('es', '1,2 puntos por repetición', '2 por repetición', 'Fuerza y Resistencia', '+1 punto por cada 20 kg'),
+      note: 'El golpe base se multiplica después por tu nivel, tus atributos y tu equipo.',
+      sections: [
+        { title: 'Por qué un fondo vale más que una dominada', body: [
+          'Dentro del juego, cada fondo pega un 20 % más que una dominada o una flexión y da el doble de monedas. Es la forma más rápida de juntar monedas si aún no haces muscle-ups ni dominadas con lastre.',
+        ] },
+        { title: 'Paralelas, anillas, banco o con lastre', body: [
+          'En paralelas y con lastre, usa el ejercicio Fondos y añade los kilos si llevas. En anillas la inestabilidad cambia mucho la dificultad: crea un ejercicio propio si quieres comparar unas semanas con otras.',
+          'Los fondos en banco son otro movimiento, con los hombros más forzados y menos carga. No los mezcles en el mismo contador que las paralelas.',
+        ] },
+        { title: 'Técnica en tres puntos', list: [
+          'Hombros abajo, lejos de las orejas, antes de empezar a bajar.',
+          'Baja con control hasta que el brazo quede más o menos paralelo al suelo, sin forzar si el hombro molesta.',
+          'Tronco algo inclinado para cargar más pecho; vertical para cargar más tríceps.',
+        ] },
+      ],
+      faqs: [
+        ['¿El contador de fondos es gratis?', 'Sí. No hay plan de pago ni anuncios.'],
+        ['¿Puedo registrar fondos con lastre?', 'Sí. Añade los kilos al registrar: suman a tu volumen y cada 20 kg añaden 1 punto de daño base por repetición.'],
+        ['¿Cuántas repeticiones debería hacer?', 'Depende de tu nivel. Una pauta sencilla: cuando completes 3 series de 10 a 12 limpias, añade peso o pasa a una variante más difícil.'],
+        ['¿Hay ranking de fondos?', 'Sí. El ranking global se filtra por ejercicio y por periodo: hoy, semana, mes, año o total.'],
+      ],
     },
-    eyebrow: 'Empieza cuando quieras',
-    title: 'Reto de calistenia de 30 días',
-    intro: 'Dominadas, flexiones y fondos durante cuatro semanas, con un poco más de trabajo en cada una. Apúntalo en Reppy y mira cómo se llena tu calendario.',
-    plan: ['Qué hacer cada semana', 'Series × repeticiones de cada ejercicio. Si algo no te sale todavía, cámbialo por una variante más fácil.'],
-    exercises: ['Dominadas', 'Flexiones', 'Fondos'],
-    weeks: [['Semana 1', 'Coger el ritmo'], ['Semana 2', 'Más series'], ['Semana 3', 'La más dura'], ['Semana 4', 'Prueba final']],
-    max: 'Máximo',
-    why: ['Por qué hacerlo con Reppy', [
-      ['Cada serie pega a un jefe', 'Tus repeticiones le quitan vida al jefe de la comunidad, así que tu reto también suma para los demás.'],
-      ['Un calendario que se va llenando', 'Cada día que entrenas se marca. Llegar al día 30 sin huecos acaba siendo parte del juego.'],
-      ['Un personaje que mejora contigo', 'Las repeticiones suben tu nivel y tus atributos, y con las monedas compras equipo para pegar más fuerte.'],
-    ]],
-    guide: ['Todo sobre el reto de calistenia de 30 días', [
-      ['¿Qué es un reto de calistenia de 30 días?', 'Un plan de un mes con ejercicios de peso corporal (dominadas, flexiones y fondos) que sube poco a poco. No se trata de hacer una barbaridad el primer día, sino de entrenar con constancia y acabar cada semana un poco mejor que la anterior.'],
-      ['¿Se nota en 30 días?', 'En cuatro semanas mejoran sobre todo la técnica y la coordinación: el cuerpo aprende a usar la fuerza que ya tiene. No esperes un gran cambio en el espejo, pero sí hacer más repeticiones que el primer día.'],
-      ['¿Y si no me sale una dominada?', 'Empieza por lo que puedas: remo invertido, dominadas asistidas con goma o negativas en lugar de dominadas, y flexiones inclinadas en lugar de las normales. Reppy tiene todas esas variantes, y también un plan guiado para tu primera dominada.'],
-    ]],
-    faqs: [
-      ['¿Puede hacerlo alguien que empieza?', 'Sí. Cambia cada ejercicio por la variante que te salga y mantén las mismas series.'],
-      ['¿Tengo que entrenar todos los días?', 'No hace falta. Con cuatro o cinco días por semana avanzas igual y te recuperas mejor; el resto puedes hacer algo suave, como colgarte de la barra o una plancha.'],
-      ['¿Cómo sigo el reto en Reppy?', 'Registra cada serie, o crea una rutina propia con los tres ejercicios y sus series. El calendario y la racha hacen el resto.'],
-      ['¿El reto cuesta algo?', 'No. Reppy es gratis: sin suscripción, sin anuncios y sin nada que descargar.'],
-    ],
+    en: {
+      eyebrow: 'Counter',
+      title: 'Dips counter',
+      intro: 'Dips progress in two ways: more reps or more weight hanging from you. Log both here and see whether your volume goes up from one week to the next.',
+      facts: facts('en', '1.2 points per rep', '2 per rep', 'Strength and Endurance', '+1 point for every 20 kg (44 lb)'),
+      note: 'The base hit is then multiplied by your level, your stats and your gear.',
+      sections: [
+        { title: 'Why a dip is worth more than a pull-up', body: [
+          'In the game, each dip hits 20% harder than a pull-up or a push-up and pays twice the coins. It’s the quickest way to earn coins if you don’t do muscle-ups or weighted pull-ups yet.',
+        ] },
+        { title: 'Parallel bars, rings, bench or weighted', body: [
+          'For parallel bars, with or without weight, use the Dips exercise and add the kilos if you’re loaded. On rings the instability changes the difficulty a lot: create your own exercise if you want to compare weeks.',
+          'Bench dips are a different movement, with more strain on the shoulders and less load. Don’t mix them into the same counter as bar dips.',
+        ] },
+        { title: 'Form in three points', list: [
+          'Shoulders down, away from your ears, before you start to lower.',
+          'Lower under control until your upper arm is roughly parallel to the floor, and don’t force it if your shoulder complains.',
+          'Lean forward a little to load the chest more; stay upright to load the triceps more.',
+        ] },
+      ],
+      faqs: [
+        ['Is the dips counter free?', 'Yes. There’s no paid plan and no ads.'],
+        ['Can I log weighted dips?', 'Yes. Add the kilos when you log: they count toward your volume, and every 20 kg adds 1 base damage point per rep.'],
+        ['How many reps should I do?', 'It depends on your level. A simple rule: once you complete 3 clean sets of 10 to 12, add weight or move to a harder variation.'],
+        ['Is there a dips leaderboard?', 'Yes. The global leaderboard can be filtered by exercise and by period: today, week, month, year or all time.'],
+      ],
+    },
   },
-  en: {
-    seo: {
-      title: '30-Day Calisthenics Challenge | Reppy',
-      description: '30-day calisthenics challenge with pull-ups, push-ups and dips: what to do each week and how to adapt it if you’re starting out. Free, with your progress saved.',
-      keywords: '30 day calisthenics challenge, calisthenics challenge, 30 day workout challenge, beginner calisthenics plan, bodyweight challenge',
+
+  muscleups: {
+    posts: ['muscle-up-progresion-tecnica', 'psicologia-del-muscle-up', 'orden-aprender-trucos', 'front-lever-guia-fuerza'],
+    related: ['pullups', 'dips', 'chinups', 'pushups', 'app'],
+    es: {
+      eyebrow: 'Contador',
+      title: 'Contador de muscle-ups',
+      intro: 'En el muscle-up el volumen es bajo y cada repetición cuenta. Apúntalas una a una y verás el paso de «me ha salido uno» a series de tres o cuatro limpias.',
+      facts: facts('es', '2 puntos por repetición', '5 por repetición', 'Destreza, Fuerza y Resistencia', '+1 punto por cada 20 kg'),
+      note: 'El golpe base se multiplica después por tu nivel, tus atributos y tu equipo.',
+      sections: [
+        { title: 'El ejercicio que mejor paga', body: [
+          'Cada muscle-up pega el doble que una dominada y da cinco veces más monedas. También es uno de los dos ejercicios que suben Destreza, que decide la probabilidad de golpe crítico. El otro son las dominadas con lastre.',
+        ] },
+        { title: 'Cuándo empezar a intentarlo', body: [
+          'Una referencia habitual son unas 10 dominadas y 15 fondos estrictos seguidos. Con esa base el problema suele ser de técnica: tirar rápido y alto, y pasar los codos por encima de la barra.',
+          'Mientras llega, apunta por separado lo que lo construye: dominadas explosivas al pecho, fondos en barra recta y negativas de transición. Puedes crear un ejercicio para cada uno.',
+        ] },
+        { title: 'Qué apuntar y qué no', list: [
+          'Cuenta la repetición si acabas arriba con los brazos estirados.',
+          'Con goma, usa un ejercicio aparte: es una herramienta de aprendizaje, no la misma repetición.',
+          'Si solo entra un codo primero, apúntalo, pero trabaja la transición: esa asimetría carga más un hombro.',
+        ] },
+      ],
+      faqs: [
+        ['¿El contador de muscle-ups es gratis?', 'Sí, como todo Reppy: sin plan de pago y sin anuncios.'],
+        ['¿Tienen su propio registro?', 'Sí. El muscle-up es un ejercicio aparte, con su historial y su progreso.'],
+        ['¿Cuántas dominadas necesito para mi primer muscle-up?', 'No hay un número exacto. Alrededor de 10 dominadas y 15 fondos estrictos es una base habitual; a partir de ahí pesa más la técnica.'],
+      ],
     },
-    eyebrow: 'Start any day',
-    title: '30-day calisthenics challenge',
-    intro: 'Pull-ups, push-ups and dips for four weeks, with a bit more work in each one. Log it in Reppy and watch your calendar fill up.',
-    plan: ['What to do each week', 'Sets × reps of each exercise. If something isn’t there yet, swap it for an easier variation.'],
-    exercises: ['Pull-ups', 'Push-ups', 'Dips'],
-    weeks: [['Week 1', 'Find your rhythm'], ['Week 2', 'More sets'], ['Week 3', 'The hardest one'], ['Week 4', 'Final test']],
-    max: 'Max',
-    why: ['Why do it with Reppy', [
-      ['Every set hits a boss', 'Your reps take health off the community boss, so your challenge counts for everyone else too.'],
-      ['A calendar that fills up', 'Every day you train gets marked. Reaching day 30 with no gaps becomes part of the game.'],
-      ['A character that grows with you', 'Reps raise your level and your attributes, and coins buy gear to hit harder.'],
-    ]],
-    guide: ['Everything about the 30-day calisthenics challenge', [
-      ['What is a 30-day calisthenics challenge?', 'A one-month plan with bodyweight exercises (pull-ups, push-ups and dips) that builds up gradually. It isn’t about doing something crazy on day one, but about training consistently and ending each week a little better than the last.'],
-      ['Will I notice it in 30 days?', 'In four weeks it’s mostly technique and coordination that improve: your body learns to use the strength it already has. Don’t expect a big change in the mirror, but do expect more reps than on day one.'],
-      ['What if I can’t do a pull-up?', 'Start with what you can: inverted rows, band-assisted pull-ups or negatives instead of pull-ups, and incline push-ups instead of regular ones. Reppy has all those variations, and also a guided plan for your first pull-up.'],
-    ]],
-    faqs: [
-      ['Can a beginner do it?', 'Yes. Swap each exercise for the variation you can do and keep the same sets.'],
-      ['Do I have to train every day?', 'You don’t need to. With four or five days a week you progress just as well and recover better; on the others you can do something light, like hanging from the bar or a plank.'],
-      ['How do I follow the challenge in Reppy?', 'Log each set, or create your own routine with the three exercises and their sets. The calendar and your streak do the rest.'],
-      ['Does the challenge cost anything?', 'No. Reppy is free: no subscription, no ads and nothing to download.'],
-    ],
+    en: {
+      eyebrow: 'Counter',
+      title: 'Muscle-up counter',
+      intro: 'Muscle-up volume is low and every rep matters. Log them one by one and watch “I got one” turn into clean sets of three or four.',
+      facts: facts('en', '2 points per rep', '5 per rep', 'Dexterity, Strength and Endurance', '+1 point for every 20 kg (44 lb)'),
+      note: 'The base hit is then multiplied by your level, your stats and your gear.',
+      sections: [
+        { title: 'The exercise that pays best', body: [
+          'Each muscle-up hits twice as hard as a pull-up and pays five times the coins. It’s also one of the two exercises that raise Dexterity, which sets your chance of a critical hit. The other one is weighted pull-ups.',
+        ] },
+        { title: 'When to start trying', body: [
+          'A common reference is around 10 strict pull-ups and 15 strict dips in a row. From there the problem is usually technique: pulling fast and high, and getting your elbows over the bar.',
+          'Until it comes, log what builds it separately: explosive chest-to-bar pull-ups, straight bar dips and slow transition negatives. You can create an exercise for each.',
+        ] },
+        { title: 'What to log and what not to', list: [
+          'Count the rep if you finish on top with straight arms.',
+          'Using a band? Use a separate exercise: it’s a learning tool, not the same rep.',
+          'If one elbow goes over first, log it, but work on the transition: that asymmetry loads one shoulder more.',
+        ] },
+      ],
+      faqs: [
+        ['Is the muscle-up counter free?', 'Yes, like all of Reppy: no paid plan and no ads.'],
+        ['Do muscle-ups have their own log?', 'Yes. The muscle-up is a separate exercise with its own history and progress.'],
+        ['How many pull-ups do I need for my first muscle-up?', 'There’s no exact number. Around 10 strict pull-ups and 15 strict dips is a common base; after that technique matters more.'],
+      ],
+    },
+  },
+
+  chinups: {
+    posts: ['guia-definitiva-dominadas', 'cinco-dominadas-entrenamiento-minimo', 'error-mas-dominadas', 'beneficios-de-colgarse'],
+    related: ['pullups', 'muscleups', 'dips', 'pushups', 'app'],
+    es: {
+      eyebrow: 'Contador',
+      title: 'Contador de dominadas supinas (chin-ups)',
+      intro: 'La dominada supina, con las palmas mirando hacia ti, reparte más trabajo al bíceps y a mucha gente le sale antes que la prona. Llevarla en su propio contador te dice si un agarre va por delante del otro.',
+      facts: facts('es', '1 punto por repetición', '1 por repetición', 'Fuerza y Resistencia', '+1 punto por cada 20 kg'),
+      note: 'Son los valores de un ejercicio propio, que es como recomendamos seguirlas.',
+      sections: [
+        { title: 'Cómo llevar las supinas aparte', list: [
+          'En el selector de ejercicio, entra en Favoritos y pulsa «Crear ejercicio personalizado».',
+          'Llámalo «Dominadas supinas» y elige repeticiones como unidad.',
+          'Añádelo a tus favoritos: lo tendrás a un toque, junto a las dominadas normales.',
+        ] },
+        { title: '¿Y si no me importa separarlas?', body: [
+          'Entonces apúntalas como Dominadas y listo: suman igual. Si importas tus entrenos desde Hevy, sus chin-ups también entran como dominadas.',
+        ] },
+        { title: 'Supinas o pronas', body: [
+          'Las supinas implican más el bíceps; las pronas, con las palmas hacia fuera, dejan más trabajo a la espalda y son las que se piden en la mayoría de pruebas y en el muscle-up. Si te cuesta la primera dominada, empieza por las supinas y ve metiendo pronas.',
+          'Si te molesta la muñeca o el codo con las supinas, prueba el agarre neutro, con las palmas enfrentadas.',
+        ] },
+      ],
+      faqs: [
+        ['¿Qué diferencia hay entre dominadas supinas y pronas?', 'El agarre. En las supinas (chin-ups) las palmas miran hacia ti y trabaja más el bíceps; en las pronas (pull-ups) miran hacia fuera y la espalda se lleva más parte.'],
+        ['¿Reppy trae las dominadas supinas en el catálogo?', 'No por separado. Puedes apuntarlas como dominadas o crear un ejercicio propio en menos de un minuto para tener su historial aparte.'],
+        ['¿Puedo registrar supinas con lastre?', 'Sí. Añade los kilos al registrar y cuentan en tu volumen.'],
+      ],
+    },
+    en: {
+      eyebrow: 'Counter',
+      title: 'Chin-up counter',
+      intro: 'The chin-up, with your palms facing you, gives more of the work to the biceps, and many people get it before the pull-up. Keeping it in its own counter tells you whether one grip is ahead of the other.',
+      facts: facts('en', '1 point per rep', '1 per rep', 'Strength and Endurance', '+1 point for every 20 kg (44 lb)'),
+      note: 'These are the values of a custom exercise, which is how we recommend tracking them.',
+      sections: [
+        { title: 'How to track chin-ups separately', list: [
+          'In the exercise picker, open Favorites and tap “Create custom exercise”.',
+          'Name it “Chin-ups” and choose reps as the unit.',
+          'Add it to your favorites: it’ll be one tap away, next to regular pull-ups.',
+        ] },
+        { title: 'What if I don’t care about splitting them?', body: [
+          'Then log them as Pull-ups and you’re done: they count the same. If you import your workouts from Hevy, its chin-ups come in as pull-ups too.',
+        ] },
+        { title: 'Chin-ups or pull-ups', body: [
+          'Chin-ups involve the biceps more; pull-ups, with your palms facing away, leave more of the work to your back and are what most tests and the muscle-up ask for. If the first pull-up won’t come, start with chin-ups and work pull-ups in.',
+          'If chin-ups bother your wrist or elbow, try a neutral grip with your palms facing each other.',
+        ] },
+      ],
+      faqs: [
+        ['What’s the difference between chin-ups and pull-ups?', 'The grip. In chin-ups your palms face you and the biceps work more; in pull-ups they face away and your back takes a bigger share.'],
+        ['Does Reppy have chin-ups in its catalog?', 'Not as a separate entry. You can log them as pull-ups or create your own exercise in under a minute to keep a separate history.'],
+        ['Can I log weighted chin-ups?', 'Yes. Add the kilos when you log and they count toward your volume.'],
+      ],
+    },
+  },
+
+  app: {
+    shots: ['log', 'history', 'timed', 'routines', 'gear'],
+    posts: ['registrar-boxeo-gimnasio-reppy', 'manual-inicio-calistenia', 'rutina-calistenia-semanal-principiantes', 'gamificacion-fitness-ciencia'],
+    related: ['pullups', 'pushups', 'dips', 'muscleups', 'chinups', 'challenge', 'vsApps', 'vsRpg'],
+    es: {
+      eyebrow: 'Qué puedes registrar',
+      title: 'App de calistenia para llevar tu diario de entreno',
+      intro: 'Reppy guarda lo que entrenas: calistenia, gimnasio y deportes por tiempo. Lo usas desde el navegador del móvil o del ordenador, en español o en inglés, sin pagar y sin instalar nada. Encima de ese diario hay un juego de rol con armas, armaduras y jefes.',
+      sections: [
+        { title: 'Tres formas de apuntar', list: [
+          'Por repeticiones: dominadas, flexiones, fondos, muscle-ups, pierna o cualquier ejercicio que crees, con los kilos que añadas.',
+          'Por tiempo: plancha, colgarse, boxeo, correr o bici, en horas, minutos y segundos.',
+          'Con una rutina: abres la sesión del día y vas marcando los ejercicios.',
+        ] },
+        { title: 'Rutinas', body: [
+          'Hay cuatro planes guiados: «Mi primera dominada», «Mis primeras 5 dominadas», «Mis primeras 10 dominadas» y «Primeras 20 flexiones». También puedes montar tu rutina con los días y ejercicios que quieras.',
+        ] },
+        { title: 'Historial', body: [
+          'Ves las repeticiones por semana, el calendario de días entrenados, el volumen en kilos, tus récords y tu racha. Cada ejercicio tiene su propia ficha con su progreso, y si te equivocas al anotar puedes editar o borrar el registro.',
+        ] },
+        { title: 'Si entrenas en el gimnasio', body: [
+          'Puedes crear press de banca, remo o lo que hagas y apuntarlo con su peso. Si prefieres anotar serie a serie, usa Hevy y conéctalo: Reppy importa cada entreno con sus repeticiones, su peso y su tiempo. Para eso Hevy pide su plan Pro, que es el que da la clave de API.',
+        ] },
+        { title: 'El juego: armas, armaduras y jefes', body: [
+          'Cada registro sube los atributos de tu personaje, da monedas y hace daño a un jefe que comparte toda la comunidad. Con las monedas compras casco, arma, armadura y botas. No son cosméticos: cada pieza suma atributos y cambia cuánto pegas. También hay una campaña de jefes para jugar por tu cuenta.',
+        ] },
+      ],
+      table: {
+        title: 'Qué suma cada ejercicio',
+        columns: ['Golpe base', 'Monedas', 'Atributos'],
+        rows: [
+          ['Dominadas', ['1 por repetición', '1', 'Fuerza, Resistencia']],
+          ['Flexiones', ['1 por repetición', '1', 'Fuerza, Resistencia']],
+          ['Pierna', ['1 por repetición', '1', 'Fuerza, Resistencia']],
+          ['Fondos', ['1,2 por repetición', '2', 'Fuerza, Resistencia']],
+          ['Dominadas con lastre', ['1,5 por repetición, +1 por cada 20 kg', '3', 'Destreza, Fuerza, Resistencia']],
+          ['Muscle-ups', ['2 por repetición', '5', 'Destreza, Fuerza, Resistencia']],
+          ['Ejercicios por tiempo', ['30 segundos equivalen a una repetición', '1 cada 30 s', 'Vigor, por racha y variedad']],
+        ],
+        note: 'Tu nivel, tus atributos y tu equipo multiplican el golpe base. La Inteligencia sube leyendo las guías del blog y la Fe con el daño que haces a los jefes.',
+      },
+      after: [
+        { title: 'Lo que no hace', list: [
+          'No está en App Store ni en Google Play. Es una web que puedes añadir a la pantalla de inicio.',
+          'Guarda el total del día por ejercicio, no cada serie por separado.',
+          'No cuenta repeticiones con la cámara ni trae un entrenador con IA.',
+          'La comunidad es pequeña.',
+        ] },
+      ],
+      faqs: [
+        ['¿Reppy es gratis?', 'Sí, entera. No tiene plan de pago ni anuncios, y el código es abierto.'],
+        ['¿Tengo que descargar una app?', 'No. Funciona en el navegador del móvil y del ordenador. Si quieres, puedes añadirla a la pantalla de inicio y se abre como una app.'],
+        ['¿Sirve para el gimnasio o solo para calistenia?', 'Sirve para las dos cosas. Puedes crear cualquier ejercicio y apuntarlo con peso, o importar tus entrenos desde Hevy.'],
+        ['¿Las armas y armaduras hacen algo?', 'Sí. Cada pieza suma atributos como Fuerza o Destreza, y esos atributos cambian el daño que haces a los jefes con tus repeticiones.'],
+        ['¿Está en español?', 'Sí. La app y el blog están completos en español y en inglés.'],
+      ],
+    },
+    en: {
+      eyebrow: 'What you can log',
+      title: 'A calisthenics app that keeps your workout log',
+      intro: 'Reppy stores what you train: calisthenics, gym work and timed sports. You use it in your phone or computer browser, in English or Spanish, without paying or installing anything. On top of that log sits a role-playing game with weapons, armor and bosses.',
+      sections: [
+        { title: 'Three ways to log', list: [
+          'By reps: pull-ups, push-ups, dips, muscle-ups, legs or any exercise you create, with whatever weight you add.',
+          'By time: planks, hangs, boxing, running or cycling, in hours, minutes and seconds.',
+          'With a routine: open today’s session and tick the exercises off.',
+        ] },
+        { title: 'Routines', body: [
+          'There are four guided plans: “My first pull-up”, “My first 5 pull-ups”, “My first 10 pull-ups” and “First 20 push-ups”. You can also build your own routine with the days and exercises you want.',
+        ] },
+        { title: 'History', body: [
+          'You see reps per week, a calendar of training days, volume in kilos, your records and your streak. Every exercise has its own page with its progress, and if you log something wrong you can edit or delete it.',
+        ] },
+        { title: 'If you train at the gym', body: [
+          'You can create a bench press, a row or whatever you do and log it with its weight. If you’d rather record set by set, use Hevy and connect it: Reppy imports each workout with its reps, weight and time. Hevy asks for its Pro plan for that, since it’s the one that gives you an API key.',
+        ] },
+        { title: 'The game: weapons, armor and bosses', body: [
+          'Every log raises your character’s stats, pays coins and damages a boss the whole community shares. Coins buy a helmet, weapon, armor and boots. They aren’t cosmetic: each piece adds stats and changes how hard you hit. There’s also a boss campaign to play on your own.',
+        ] },
+      ],
+      table: {
+        title: 'What each exercise is worth',
+        columns: ['Base hit', 'Coins', 'Stats'],
+        rows: [
+          ['Pull-ups', ['1 per rep', '1', 'Strength, Endurance']],
+          ['Push-ups', ['1 per rep', '1', 'Strength, Endurance']],
+          ['Legs', ['1 per rep', '1', 'Strength, Endurance']],
+          ['Dips', ['1.2 per rep', '2', 'Strength, Endurance']],
+          ['Weighted pull-ups', ['1.5 per rep, +1 for every 20 kg (44 lb)', '3', 'Dexterity, Strength, Endurance']],
+          ['Muscle-ups', ['2 per rep', '5', 'Dexterity, Strength, Endurance']],
+          ['Timed exercises', ['30 seconds equal one rep', '1 every 30 s', 'Vigor, from streak and variety']],
+        ],
+        note: 'Your level, stats and gear multiply the base hit. Intelligence grows by reading the blog guides, and Faith with the damage you deal to bosses.',
+      },
+      after: [
+        { title: 'What it doesn’t do', list: [
+          'It isn’t in the App Store or Google Play. It’s a website you can add to your home screen.',
+          'It saves the day’s total per exercise, not each set separately.',
+          'It doesn’t count reps with the camera and has no AI coach.',
+          'The community is small.',
+        ] },
+      ],
+      faqs: [
+        ['Is Reppy free?', 'Yes, all of it. There’s no paid plan and no ads, and the code is open source.'],
+        ['Do I need to download an app?', 'No. It runs in your phone or computer browser. If you want, you can add it to your home screen and it opens like an app.'],
+        ['Is it only for calisthenics, or for the gym too?', 'Both. You can create any exercise and log it with weight, or import your workouts from Hevy.'],
+        ['Do the weapons and armor do anything?', 'Yes. Each piece adds stats such as Strength or Dexterity, and those stats change the damage your reps deal to bosses.'],
+        ['Is it available in English?', 'Yes. The app and the blog are fully available in English and Spanish.'],
+      ],
+    },
+  },
+
+  challenge: {
+    posts: ['rutina-calistenia-semanal-principiantes', 'errores-comunes-principiantes', 'calistenia-en-casa-sin-equipo', 'descanso-entre-series'],
+    related: ['pullups', 'pushups', 'dips', 'app'],
+    es: {
+      eyebrow: 'Reto',
+      title: 'Reto de calistenia de 30 días',
+      intro: 'Tres ejercicios, cuatro semanas y un registro diario. Haces dominadas, flexiones y fondos, subes el volumen cada semana y acabas midiendo tus máximos. Es gratis y puedes empezar hoy.',
+      table: {
+        title: 'El plan, semana a semana',
+        columns: ['Dominadas', 'Flexiones', 'Fondos'],
+        rows: [
+          ['Semana 1: arrancar', ['3 × 5', '3 × 10', '3 × 8']],
+          ['Semana 2: construir', ['4 × 6', '4 × 12', '4 × 10']],
+          ['Semana 3: apretar', ['5 × 7', '5 × 15', '5 × 12']],
+          ['Semana 4: medir', ['Máximo', 'Máximo', 'Máximo']],
+        ],
+        note: 'Series × repeticiones. En la semana 4 haz el test una vez, descansado, y el resto de días vuelve a los números de la semana 1.',
+      },
+      sections: [],
+      after: [
+        { title: 'Si aún no llegas a esos números', list: [
+          'Dominadas: cámbialas por remo invertido, dominadas con goma o negativas lentas.',
+          'Flexiones: apoya las manos en un banco o en una mesa firme.',
+          'Fondos: hazlos con goma o haz más flexiones.',
+          'Mantén las series y baja las repeticiones. El plan funciona igual.',
+        ] },
+        { title: 'Los días suaves también cuentan', body: [
+          'Si te levantas con muchas agujetas o la técnica se rompe, haz un día suave: colgarte de la barra, plancha o movilidad. Apúntalo por tiempo y tu racha sigue viva. Si algo duele de verdad, para.',
+        ] },
+        { title: 'Qué esperar en un mes', body: [
+          'En cuatro semanas lo que más mejora es la técnica y la soltura con el movimiento, y por eso suelen subir las repeticiones. El cambio visible en el cuerpo pide más tiempo. Lo más útil que te llevas es la costumbre de entrenar.',
+        ] },
+        { title: 'Cómo seguirlo en Reppy', body: [
+          'Apunta cada serie desde el registro rápido o crea una rutina con los tres ejercicios. Verás el mes en el calendario, y cada repetición hará daño al jefe que esté activo en la comunidad.',
+        ] },
+      ],
+      faqs: [
+        ['¿Pueden hacerlo principiantes?', 'Sí, con las variantes más fáciles de la lista: remo invertido, flexiones inclinadas y fondos con goma.'],
+        ['¿Tengo que entrenar los 30 días?', 'La idea es registrar algo cada día, no ir al límite cada día. Los días de colgarte, plancha o movilidad mantienen la racha.'],
+        ['¿Qué material necesito?', 'Una barra de dominadas y unas paralelas, o un parque de calistenia. Sin paralelas, cambia los fondos por flexiones.'],
+        ['¿Cuánto cuesta?', 'Nada. El reto y la app son gratis.'],
+      ],
+    },
+    en: {
+      eyebrow: 'Challenge',
+      title: '30-day calisthenics challenge',
+      intro: 'Three exercises, four weeks and one log a day. You do pull-ups, push-ups and dips, add volume every week and finish by testing your max. It’s free and you can start today.',
+      table: {
+        title: 'The plan, week by week',
+        columns: ['Pull-ups', 'Push-ups', 'Dips'],
+        rows: [
+          ['Week 1: get going', ['3 × 5', '3 × 10', '3 × 8']],
+          ['Week 2: build', ['4 × 6', '4 × 12', '4 × 10']],
+          ['Week 3: push', ['5 × 7', '5 × 15', '5 × 12']],
+          ['Week 4: test', ['Max', 'Max', 'Max']],
+        ],
+        note: 'Sets × reps. In week 4, take the test once, rested, and go back to the week 1 numbers on the other days.',
+      },
+      sections: [],
+      after: [
+        { title: 'If you can’t hit those numbers yet', list: [
+          'Pull-ups: swap them for inverted rows, band-assisted pull-ups or slow negatives.',
+          'Push-ups: put your hands on a bench or a sturdy table.',
+          'Dips: use a band or do more push-ups.',
+          'Keep the sets and lower the reps. The plan works just the same.',
+        ] },
+        { title: 'Easy days count too', body: [
+          'If you wake up very sore or your form breaks down, take an easy day: hang from the bar, hold a plank or do some mobility. Log it by time and your streak stays alive. If something really hurts, stop.',
+        ] },
+        { title: 'What to expect in a month', body: [
+          'Over four weeks, what improves most is technique and ease with the movement, which is why reps usually go up. Visible changes in your body take longer. The most useful thing you’ll keep is the habit of training.',
+        ] },
+        { title: 'How to follow it in Reppy', body: [
+          'Log each set from quick log or create a routine with the three exercises. You’ll see the month on your calendar, and every rep will damage whichever boss the community is fighting.',
+        ] },
+      ],
+      faqs: [
+        ['Can beginners do this challenge?', 'Yes, using the easier options on the list: inverted rows, incline push-ups and band-assisted dips.'],
+        ['Do I have to train all 30 days?', 'The idea is to log something every day, not to go to the limit every day. Hangs, planks or mobility keep the streak alive.'],
+        ['What equipment do I need?', 'A pull-up bar and parallel bars, or a calisthenics park. Without parallel bars, swap dips for push-ups.'],
+        ['How much does it cost?', 'Nothing. The challenge and the app are free.'],
+      ],
+    },
   },
 };
-// Series y repeticiones de dominadas, flexiones y fondos en las semanas 1 a 3 (la 4 es un máximo).
-export const CHALLENGE_SETS = [[[3, 5], [3, 10], [3, 8]], [[4, 6], [4, 12], [4, 10]], [[5, 7], [5, 15], [5, 12]]];
-
-// Solo en inglés: responde a una búsqueda que solo se hace en inglés.
-const RPG_COUNTER_PAGE = {
-  slugs: { en: 'free-rpg-pull-up-counter' }, names: { en: 'RPG pull-up counter' }, count: 'pullups',
-  en: {
-    seo: {
-      title: 'Free RPG Pull-up Counter | Reppy',
-      description: 'Reppy is a free RPG pull-up counter and gamified calisthenics app. Count your pull-ups, earn XP, level up attributes, keep streaks and join boss fights.',
-      keywords: 'pullup counter free rpg, pull-up counter free rpg, free rpg fitness app, gamified pull-up counter, rpg pull-up tracker, free calisthenics rpg',
-    },
-    eyebrow: 'Free counter',
-    title: 'Free RPG pull-up counter',
-    intro: 'Count your pull-ups and turn them into damage. Every set you save gives your character experience, buys gear and takes health off a boss.',
-    tips: ['A pull-up counter that plays like an RPG', [
-      ['It counts', 'Tap the number for every rep, or add them five at a time. Then see your weekly volume and a calendar of the days you trained.'],
-      ['It levels up', 'Pull-ups raise Strength and Endurance; weighted pull-ups and muscle-ups raise Dexterity too. Your streak raises Vigor.'],
-      ['It fights back', 'Everyone hits the same community boss, and there is a solo campaign with enemies that have a weakness.'],
-    ]],
-    table: {
-      title: 'Compared with a plain counter',
-      columns: ['Reppy', 'Plain counter', 'Workout app'],
-      rows: [
-        ['Free pull-up tracking', [true, 'Sometimes', 'Often limited']],
-        ['XP and attributes', [true, false, 'Rarely']],
-        ['Made for calisthenics', [true, 'Partly', 'Mixed']],
-        ['Boss fights with the community', [true, false, false]],
-        ['Training calendar', [true, false, 'Sometimes']],
-      ],
-    },
-    guide: ['What makes it an RPG', [
-      ['Reps become stats', 'A normal pull-up counter only stores a number. In Reppy each set gives experience to the attribute it trains, so your character sheet is a summary of what you do on the bar.'],
-      ['Gear that matters', 'Reps also earn coins. With them you buy a helmet, a weapon, armor and boots that change how much damage your next set deals.'],
-      ['It runs in the browser', 'There is nothing to download and nothing to pay. It works with pull-ups, push-ups, dips, muscle-ups, weighted pull-ups and any exercise you create.'],
-    ]],
-    faqs: [
-      ['Is Reppy a free pull-up counter?', 'Yes. You can count here without an account, and saving your pull-ups is free. It also works with push-ups, dips, muscle-ups and weighted pull-ups.'],
-      ['Does Reppy have RPG progression?', 'Yes. Workouts earn experience and raise your character’s attributes, and coins buy gear that makes you hit harder.'],
-      ['Can I use Reppy as a gamified fitness app?', 'Yes. It combines rep tracking with streaks, rankings, achievements, missions, duels and boss fights.'],
-    ],
-  },
-};
-
-// Páginas con contenido propio: aquí solo están sus direcciones y lo que ve un buscador.
-const OTHER_PAGES = [
-  {
-    slugs: { es: '', en: '' },
-    es: { seo: {
-      title: 'Contador de Dominadas Gratis · App Calistenia RPG | Reppy',
-      description: 'Registra dominadas, flexiones y fondos, sube de nivel, equípate armas y armaduras y derrota bosses. App de calistenia RPG gratis en el navegador, sin anuncios.',
-      keywords: 'reppy, app calistenia, contador dominadas, contador flexiones, fitness rpg, entrenamiento cuerpo libre, tracker repeticiones',
-    } },
-    en: { seo: {
-      title: 'Free Pull-up Counter · RPG Calisthenics App | Reppy',
-      description: 'Track pull-ups, push-ups and dips, level up, equip weapons and armor and beat bosses. Free RPG calisthenics web app: no download, no ads.',
-      keywords: 'reppy, calisthenics app, pull-up tracker, push-up counter, fitness rpg, bodyweight training, workout tracker',
-    } },
-  },
-  {
-    slugs: { es: 'app-calistenia', en: 'calisthenics-app' }, names: { es: 'App de calistenia', en: 'Calisthenics app' },
-    es: { seo: {
-      title: 'App de Calistenia Gratis | Reppy',
-      description: 'App de calistenia gratis que se juega como un RPG. Registra dominadas, flexiones, fondos y muscle-ups, sube 7 atributos, equípate armas y armaduras y derrota bosses.',
-      keywords: 'app calistenia, app dominadas, app flexiones, aplicacion calistenia gratis, street workout app, entrenamiento cuerpo libre app',
-    } },
-    en: { seo: {
-      title: 'Best Calisthenics App Free | Reppy',
-      description: 'Free calisthenics app that plays like an RPG. Log pull-ups, push-ups, dips and muscle-ups, level up 7 stats, equip weapons and armor and beat bosses.',
-      keywords: 'calisthenics app, best calisthenics app, free workout tracker, bodyweight training app, street workout app',
-    } },
-  },
-  {
-    slugs: { es: 'social', en: 'social' },
-    es: { seo: {
-      title: 'Feed social fitness | Reppy',
-      description: 'Explora rutinas públicas, entrenamientos, perfiles de atletas y rankings de la comunidad de Reppy antes de crear una cuenta.',
-    } },
-    en: { seo: {
-      title: 'Social Fitness Feed | Reppy',
-      description: 'Explore public Reppy routines, workout posts, athlete profiles, and community rankings before creating an account.',
-    } },
-  },
-  {
-    slugs: { es: 'blog', en: 'blog' },
-    es: { seo: {
-      title: 'Guías y Noticias de Entrenamiento | Reppy',
-      description: 'Las últimas guías de calistenia, consejos mentales y novedades de la comunidad de Reppy. Aprende dominadas, flexiones y trucos con el peso corporal.',
-    } },
-    en: { seo: {
-      title: 'Calisthenics Guides & Training News | Reppy',
-      description: 'The latest calisthenics guides, mental routines, and Reppy community updates. Learn to master pull-ups, push-ups, and bodyweight skills.',
-    } },
-  },
-];
-
-const byId = (pages) => Object.fromEntries(pages.map((page) => [page.slugs.en, page]));
-const PAGES = [...OTHER_PAGES, ...EXERCISE_PAGES, CHALLENGE_PAGE, RPG_COUNTER_PAGE, ...Object.values(comparisons)];
-
-/** Las páginas que se escriben con estos textos, por su dirección en inglés. */
-export const LANDINGS = byId(PAGES.filter((page) => page.en.intro));
-
-/** Dirección de una página en un idioma; null si no existe en él. */
-export const pagePath = ({ slugs }, lang) => (slugs[lang] === undefined ? null : `/${lang}${slugs[lang] && `/${slugs[lang]}`}`);
-
-/** La página que hay en `/es/…` o `/en/…`, o undefined. */
-export const pageForPath = (path) => {
-  const [, lang, slug = '', extra] = path.split('/');
-  return extra ? undefined : PAGES.find(({ slugs }) => slugs[lang] === slug);
-};
-
-/** Todas las direcciones, para generarlas en estático. */
-export const PAGE_PATHS = PAGES.flatMap((page) => ['es', 'en'].map((lang) => pagePath(page, lang)).filter(Boolean));
-
-const nameOf = (page, lang) => page.names?.[lang] ?? page[lang].title;
-const linksTo = (pages, lang) => pages.filter((page) => page.slugs[lang]).map((page) => ({ to: pagePath(page, lang), name: nameOf(page, lang) }));
-
-/** Los enlaces entre estas páginas, para el pie de la web. */
-export const siteLinks = (lang) => ({
-  counters: linksTo([...EXERCISE_PAGES, RPG_COUNTER_PAGE].filter((page) => page.count), lang),
-  apps: linksTo([OTHER_PAGES[1], ...EXERCISE_PAGES.filter((page) => !page.count), CHALLENGE_PAGE], lang),
-  comparisons: linksTo(Object.values(comparisons), lang),
-});

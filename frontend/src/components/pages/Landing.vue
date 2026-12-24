@@ -398,7 +398,7 @@ const bosses = [
 
 const latestPosts = computed(() => publishedPosts(getLocalDateString()).slice(0, 3));
 
-const faqs = computed(() => [1, 2, 3, 4, 5, 6, 7, 8].map(n => [i18n.t(`faq_q${n}`), i18n.t(`faq_a${n}`)]));
+const faqs = computed(() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [i18n.t(`faq_q${n}`), i18n.t(`faq_a${n}`)]));
 
 onMounted(() => {
   axios.get('/api/boss/active').then(({ data }) => {

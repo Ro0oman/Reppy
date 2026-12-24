@@ -1,5 +1,5 @@
 <template>
-  <img :src="shot.src" :alt="i18n.t(shot.alt)" :width="shot.width" :height="shot.height" decoding="async" />
+  <img :src="shot.src" :alt="shot.alt" :width="shot.w" :height="shot.h" decoding="async" />
 </template>
 
 <script setup>
