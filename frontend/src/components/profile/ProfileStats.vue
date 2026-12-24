@@ -61,7 +61,7 @@
       <h2 class="text-base font-semibold text-foreground">{{ i18n.t('profile_calendar') }}</h2>
       <div class="mt-3 flex items-center justify-between">
         <button type="button" class="nav-btn" :aria-label="i18n.t('profile_prev_month')" @click="offset--; day = null"><ChevronLeft class="h-4 w-4" /></button>
-        <span class="text-sm text-foreground">{{ monthLabel }}</span>
+        <span class="inline-block text-sm text-foreground first-letter:uppercase">{{ monthLabel }}</span>
         <button type="button" class="nav-btn" :aria-label="i18n.t('profile_next_month')" :disabled="offset >= 0" @click="offset++; day = null"><ChevronRight class="h-4 w-4" /></button>
       </div>
       <div class="mt-3 grid grid-cols-7 gap-y-1 text-center text-sm" @mouseleave="day = null">

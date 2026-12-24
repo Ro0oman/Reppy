@@ -270,7 +270,8 @@ textarea.os-field { padding-block: 12px; resize: none; }
   transition: background-color var(--os-dur-fast) var(--os-ease), color var(--os-dur-fast) var(--os-ease);
 }
 .os-tabs__tab:hover { color: var(--os-text); }
-.os-tabs__tab[aria-selected='true'] { background: var(--os-panel-raised); color: var(--os-text); font-weight: 600; }
+/* `aria-pressed`: el mismo aspecto para elegir una opción, sin ser pestañas */
+.os-tabs__tab:is([aria-selected='true'], [aria-pressed='true']) { background: var(--os-panel-raised); color: var(--os-text); font-weight: 600; }
 
 /* Fichas de filtro: se deslizan de lado si no caben */
 .os-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }

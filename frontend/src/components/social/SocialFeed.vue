@@ -144,24 +144,8 @@
       <div ref="sentinel" class="h-10 w-full absolute bottom-0 opacity-0 pointer-events-none"></div>
     </div>
 
-    <!-- Comparison Modal (Teleported) -->
-    <Teleport to="body">
-       <UserCompareModal 
-         :show="!!comparingUser" 
-         :me="authStore.user" 
-         :target="comparingUser" 
-         @close="comparingUser = null" 
-       />
-    </Teleport>
-
-    <!-- PvP Config Modal (Teleported) -->
-    <Teleport to="body">
-       <PvpConfigModal 
-         :show="!!challengingUser" 
-         :target="challengingUser" 
-         @close="challengingUser = null" 
-       />
-    </Teleport>
+    <UserCompareModal v-if="comparingUser" :target="comparingUser" @close="comparingUser = null" />
+    <PvpConfigModal v-if="challengingUser" :target="challengingUser" @close="challengingUser = null" />
   </div>
 </template>
 

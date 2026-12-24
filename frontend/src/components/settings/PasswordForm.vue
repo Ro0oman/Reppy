@@ -1,19 +1,18 @@
 <template>
-  <button v-if="!open" type="button" class="flex w-full items-center justify-between rounded-2xl border border-border bg-surface/40 p-4 text-left transition-colors hover:bg-surface/60" @click="open = true">
-    <span class="flex items-center gap-4 text-sm font-semibold text-foreground"><KeyRound class="h-4 w-4 text-muted" /> {{ i18n.t('set_password') }}</span>
-    <ChevronRight class="h-4 w-4 text-muted" />
+  <button v-if="!open" type="button" class="flex min-h-[56px] w-full items-center gap-3 text-left font-medium text-foreground" @click="open = true">
+    <KeyRound class="h-5 w-5 text-muted" /><span class="flex-1">{{ i18n.t('set_password') }}</span><ChevronRight class="h-4 w-4 text-muted" />
   </button>
 
-  <form v-else class="space-y-4 rounded-2xl border border-border bg-surface/40 p-5" @submit.prevent="change">
-    <p class="text-sm font-semibold text-foreground">{{ i18n.t('set_password') }}</p>
-    <label v-for="field in FIELDS" :key="field.key" class="block space-y-2">
-      <span class="block px-1 text-sm font-semibold text-muted">{{ i18n.t(field.label) }}</span>
-      <input v-model="form[field.key]" type="password" required :minlength="field.min" maxlength="200" :autocomplete="field.autocomplete" class="input-tactical h-12 w-full" />
+  <form v-else class="space-y-3 py-4" @submit.prevent="change">
+    <p class="font-medium text-foreground">{{ i18n.t('set_password') }}</p>
+    <label v-for="field in FIELDS" :key="field.key" class="block">
+      <span class="mb-1.5 block text-sm text-muted">{{ i18n.t(field.label) }}</span>
+      <input v-model="form[field.key]" type="password" required :minlength="field.min" maxlength="200" :autocomplete="field.autocomplete" class="os-field" />
     </label>
-    <p class="px-1 text-xs text-muted">{{ i18n.t('set_password_hint') }}</p>
-    <div class="flex gap-3">
-      <button type="button" class="flex-1 rounded-xl border border-border px-4 py-3 text-xs font-bold text-muted transition-colors hover:text-foreground" @click="close">{{ i18n.t('btn_cancel') }}</button>
-      <button type="submit" :disabled="saving" class="btn-reppy flex-1 !py-3 !text-xs disabled:opacity-50">{{ i18n.t(saving ? 'profile_loading' : 'set_password_change') }}</button>
+    <p class="text-sm text-muted">{{ i18n.t('set_password_hint') }}</p>
+    <div class="flex gap-2">
+      <button type="button" class="os-command os-command--secondary flex-1" @click="close">{{ i18n.t('btn_cancel') }}</button>
+      <button type="submit" :disabled="saving" class="os-command flex-1">{{ i18n.t('set_password_change') }}</button>
     </div>
   </form>
 </template>

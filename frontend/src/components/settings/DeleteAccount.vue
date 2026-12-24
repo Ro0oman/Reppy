@@ -1,26 +1,25 @@
 <template>
-  <button v-if="!open" type="button" class="flex w-full items-center justify-between rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-left transition-colors hover:bg-red-500/10" @click="open = true">
-    <span class="flex items-center gap-4 text-sm font-semibold text-red-500"><Trash2 class="h-4 w-4" /> {{ i18n.t('btn_delete') }}</span>
-    <span class="text-xs text-red-500/70">{{ i18n.t('delete_subtitle') }}</span>
+  <button v-if="!open" type="button" class="flex min-h-[56px] w-full items-center gap-3 text-left font-medium text-[var(--os-danger)]" @click="open = true">
+    <Trash2 class="h-5 w-5" /><span class="flex-1">{{ i18n.t('btn_delete') }}</span><ChevronRight class="h-4 w-4 text-muted" />
   </button>
 
-  <form v-else class="space-y-4 rounded-2xl border border-red-500/30 bg-red-500/5 p-5" @submit.prevent="remove">
-    <p class="text-sm font-semibold text-red-500">{{ i18n.t('delete_confirm_title') }}</p>
-    <p class="text-sm text-foreground/80">{{ i18n.t('delete_confirm') }}</p>
-    <label class="block space-y-2">
-      <span class="block text-sm font-semibold text-muted">{{ i18n.t('delete_type', { word }) }}</span>
-      <input v-model="typed" type="text" autocomplete="off" autocapitalize="characters" class="input-tactical h-12 w-full" />
+  <form v-else class="space-y-3 py-4" @submit.prevent="remove">
+    <p class="font-medium text-[var(--os-danger)]">{{ i18n.t('delete_confirm_title') }}</p>
+    <p class="text-sm text-foreground">{{ i18n.t('delete_confirm') }}</p>
+    <label class="block">
+      <span class="mb-1.5 block text-sm text-muted">{{ i18n.t('delete_type', { word }) }}</span>
+      <input v-model="typed" type="text" autocomplete="off" autocapitalize="characters" class="os-field" />
     </label>
-    <div class="flex gap-3">
-      <button type="button" class="flex-1 rounded-xl border border-border px-4 py-3 text-xs font-bold text-muted transition-colors hover:text-foreground" @click="close">{{ i18n.t('btn_cancel') }}</button>
-      <button type="submit" :disabled="!confirmed || deleting" class="flex-1 rounded-xl bg-red-600 px-4 py-3 text-xs font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-40">{{ i18n.t(deleting ? 'profile_loading' : 'btn_delete') }}</button>
+    <div class="flex gap-2">
+      <button type="button" class="os-command os-command--secondary flex-1" @click="close">{{ i18n.t('btn_cancel') }}</button>
+      <button type="submit" :disabled="!confirmed || deleting" class="os-command os-command--destructive flex-1">{{ i18n.t('btn_delete') }}</button>
     </div>
   </form>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
-import { Trash2 } from 'lucide-vue-next';
+import { ChevronRight, Trash2 } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';

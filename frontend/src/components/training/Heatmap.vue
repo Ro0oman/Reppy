@@ -1,390 +1,91 @@
 <template>
-  <div class="relative flex flex-col gap-4 shadow transition-opacity duration-500"
-    :class="{ 'opacity-40 pointer-events-none': loading }">
-    <!-- Calendar Header -->
-    <div class="flex items-center justify-between px-1">
-      <div class="flex flex-col">
-        <h3 class="text-xl font-bold">{{ currentMonthName }} {{ displayYear }}</h3>
-        <p class="text-xs font-bold text-zinc-500">
-          <span class="text-primary">{{ monthReps }}</span> {{ i18n.t('stats_reps') }} {{ i18n.locale === 'es' ? 'este mes' : 'this month' }}
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2 bg-surface/50 p-1 rounded-xl border border-white/5">
-        <button @click="prevMonth" :title="i18n.locale === 'es' ? 'Mes Anterior' : 'Previous Month'"
-          :aria-label="i18n.locale === 'es' ? 'Mes Anterior' : 'Previous Month'"
-          class="p-2 transition-colors text-zinc-400 hover:text-white">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <button @click="goToToday" :title="i18n.locale === 'es' ? 'Ir a hoy' : 'Go to today'"
-          class="px-3 py-1 text-xs font-semibold tracking-tight bg-white/5 rounded-md transition-colors border border-white/10 hover:bg-white/10">
-          {{ i18n.locale === 'es' ? 'Hoy' : 'Today' }}
-        </button>
-        <button @click="nextMonth" :title="i18n.locale === 'es' ? 'Siguiente Mes' : 'Next Month'"
-          :aria-label="i18n.locale === 'es' ? 'Siguiente Mes' : 'Next Month'"
-          class="p-2 rounded-lg transition-colors text-zinc-400 hover:text-white">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-      </div>
+  <div>
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" class="os-iconbtn" :aria-label="i18n.t('profile_prev_month')" @click="move(-1)"><ChevronLeft class="h-5 w-5" /></button>
+      <p class="text-center" aria-live="polite">
+        <span class="block font-medium text-foreground first-letter:uppercase">{{ monthLabel }}</span>
+        <span class="block text-sm text-muted">{{ i18n.tn('reps_count', monthReps) }}</span>
+      </p>
+      <button type="button" class="os-iconbtn" :aria-label="i18n.t('profile_next_month')" :disabled="offset >= 0" @click="move(1)"><ChevronRight class="h-5 w-5" /></button>
     </div>
 
-    <!-- Calendar Grid -->
-    <div
-      class="relative bg-surface/30 border border-white/5 rounded-2xl p-2 sm:p-4 group/board backdrop-blur-md overflow-x-auto custom-scrollbar min-w-0">
-      <div class="w-full"> <!-- Fluid width for the grid -->
-        <!-- Day Detail Modal (Centered) -->
-        <Teleport to="body">
-          <transition name="modal">
-            <div v-if="selectedDay" class="fixed inset-0 z-[150] flex items-center justify-center p-6">
-              <!-- Backdrop -->
-              <div class="cursor-pointer absolute inset-0 bg-black/40 backdrop-blur-xl" @click="selectedDay = null"></div>
-
-              <!-- Modal Card -->
-              <div
-                class="relative w-full max-w-[320px] max-h-[88vh] flex flex-col bg-zinc-950/90 border border-white/10 rounded-2xl p-10 overflow-hidden animate-in zoom-in duration-300 backdrop-blur-md">
-                <!-- Premium Glow Effects -->
-                <div
-                  class="absolute -top-20 -right-20 w-48 h-48 bg-primary/10 blur-[80px] rounded-full pointer-events-none">
-                </div>
-                <div
-                  class="absolute -bottom-20 -left-20 w-40 h-40 bg-primary/5 blur-[80px] rounded-full pointer-events-none">
-                </div>
-
-                <!-- Close Button -->
-                <button @click="selectedDay = null"
-                  class="absolute top-6 right-6 p-2 text-zinc-500 hover:text-white transition-colors rounded-full hover:bg-white/5">
-                  <XIcon class="w-5 h-5" />
-                </button>
-
-                <div class="relative flex flex-col items-center gap-6 overflow-y-auto custom-scrollbar min-h-0 -mr-3 pr-3">
-                  <div class="flex flex-col items-center text-center">
-                    <span class="text-xs font-semibold text-zinc-500 mb-2">
-                      {{ formatDate(selectedDay.date, true) }}
-                    </span>
-                    <h4 class="text-3xl font-bold text-white">
-                      {{ formatDate(selectedDay.date, false) }}
-                    </h4>
-                  </div>
-
-                  <div
-                    class="w-full flex flex-col items-center gap-3 bg-white/[0.03] p-10 rounded-xl border border-white/5 shadow-inner">
-                    <span
-                      class="text-6xl font-bold text-primary leading-none tabular-nums / 0.3)]">
-                      {{ selectedDay.count }}
-                    </span>
-                    <span class="text-xs font-semibold text-zinc-500">
-                      {{ i18n.t('stats_reps').toUpperCase() }} TOTAL
-                    </span>
-                  </div>
-
-                  <!-- Exercise Breakdown List -->
-                  <div v-if="selectedDay.breakdown?.length > 0" class="w-full space-y-3">
-                    <div class="flex items-center gap-2 px-1">
-                      <div class="w-1 h-3 bg-primary/40 rounded-full"></div>
-                      <p class="text-xs font-semibold text-muted leading-none">Protocol
-                        Breakdown</p>
-                    </div>
-
-                    <div class="space-y-2">
-                      <div v-for="item in selectedDay.breakdown" :key="item.type"
-                        class="flex items-center justify-between p-4 bg-white/[0.02] border border-white/5 rounded-2xl group/item hover:border-white/10 transition">
-                        <div class="flex items-center gap-4">
-                          <div class="p-2 bg-surface/10 rounded-lg group-hover/item:text-primary transition-colors">
-                            <component :is="getIconForType(item.type)" class="w-4 h-4 text-primary/60" />
-                          </div>
-                          <span class="text-xs font-bold text-zinc-300">{{
-                            exerciseLabel(item) }}</span>
-                        </div>
-                        <span class="text-lg font-semibold text-white tabular-nums">{{ formatBreakdownCount(item) }}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button @click="selectedDay = null" :title="i18n.locale === 'es' ? 'Cerrar Detalle' : 'Close Detail'"
-                    class="w-full py-5 text-xs font-semibold bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 rounded-2xl transition border border-white/5 mt-2">
-                    {{ i18n.locale === 'es' ? 'Cerrar' : 'Close' }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </transition>
-        </Teleport>
-
-        <!-- Weekday Headers -->
-        <div class="grid grid-cols-7 mb-2">
-          <div v-for="day in weekdays" :key="day"
-            class="text-center text-xs sm:text-xs font-semibold text-zinc-500 pb-1">
-            {{ day }}
-          </div>
-        </div>
-
-        <!-- Days Grid -->
-        <div class="grid grid-cols-7 gap-1 sm:gap-2 lg:gap-3 rounded-2xl">
-          <button v-for="(day, index) in calendarDays" :key="day.date || index"
-            class="aspect-square relative flex items-center justify-center rounded-lg sm:rounded-xl transition duration-400 group/day active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/50"
-            :class="[
-              day.isCurrentMonth ? 'cursor-pointer' : 'opacity-20 pointer-events-none grayscale',
-            ]" @click="day.isCurrentMonth && (selectedDay = day)"
-            :title="day.isCurrentMonth ? `${day.dayNumber} ${currentMonthName}: ${day.count} reps` : ''">
-            <!-- Activity Indicator (Background Circle) -->
-            <div v-if="day.isCurrentMonth" class="absolute inset-0.5 sm:inset-1 rounded-md sm:rounded-lg transition-transform duration-500"
-              :class="getColorClass(day)"></div>
-
-            <!-- Day Number -->
-            <span class="relative z-10 text-xs sm:text-xs lg:text-sm font-semibold transition-colors" :class="[
-              day.count > 0 ? 'text-white' : 'text-zinc-500',
-              day.isToday ? 'text-primary' : ''
-            ]">
-              {{ day.dayNumber }}
-            </span>
-          </button>
-        </div>
-      </div>
+    <div class="mt-3 grid grid-cols-7 gap-1 text-center">
+      <span v-for="(name, i) in weekdays" :key="i" class="pb-1 text-xs text-muted">{{ name }}</span>
+      <span v-for="n in blanks" :key="`b${n}`"></span>
+      <button v-for="day in days" :key="day.date" type="button" class="day" :class="[`day--${day.level}`, { 'is-today': day.date === today, 'is-on': day.date === selected }]"
+        :disabled="!day.rows.length" :aria-pressed="day.date === selected" :aria-label="`${dayLabel(day.date)}: ${i18n.tn('reps_count', day.reps)}`" @click="selected = day.date === selected ? '' : day.date">
+        {{ day.number }}
+      </button>
     </div>
 
-    <!-- Mini Legend -->
-    <div class="flex items-center justify-end gap-3 px-1 opacity-60 hover:opacity-100 transition-opacity">
-      <span class="text-xs font-semibold text-zinc-500">Intensidad</span>
-      <div class="flex gap-1.5">
-        <div v-for="level in 4" :key="level" class="w-2.5 h-2.5 rounded-full" :class="getLevelClass(level)">
+    <div v-if="detail" class="mt-3 rounded-lg bg-[var(--os-panel-raised)] px-4 py-3">
+      <p class="font-medium text-foreground first-letter:uppercase">{{ dayLabel(detail.date) }}</p>
+      <dl class="mt-1 text-sm">
+        <div v-for="row in detail.rows" :key="row.exercise_type" class="flex justify-between gap-3 py-1">
+          <dt class="min-w-0 truncate text-muted">{{ exerciseName(i18n.t, row.title_key, row.exercise_type) }}</dt>
+          <dd class="os-num shrink-0 text-foreground">{{ row.unit === 'seconds' ? formatDuration(row.count) : i18n.tn('reps_count', Number(row.count)) }}</dd>
         </div>
-      </div>
+      </dl>
     </div>
   </div>
 </template>
 
 <script setup>
+import { computed, ref } from 'vue';
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { useI18nStore } from '@/stores/i18n';
+import { getLocalDateString } from '@/utils/dateUtils';
 import { formatDuration } from '@/utils/duration';
 import { exerciseName } from '@/utils/exerciseName';
-import { computed, ref } from 'vue';
-import { useI18nStore } from '@/stores/i18n';
-import { Dumbbell, Zap, Flame, Target, Trophy, Globe, X as XIcon } from 'lucide-vue-next';
-import { getLocalDateString } from '@/utils/dateUtils.js';
 
+// Calendario de un mes: cuanto más azul, más repeticiones ese día. Al tocar un día, qué se hizo.
 const props = defineProps({
-  data: {
-    type: Array,
-    default: () => []
-  },
-  loading: {
-    type: Boolean,
-    default: false
-  }
+  // Una fila por día y ejercicio: { date, exercise_type, title_key, count, unit }
+  data: { type: Array, default: () => [] },
 });
-
 const i18n = useI18nStore();
-const selectedDay = ref(null);
+const today = getLocalDateString();
+const offset = ref(0); // meses desde el actual
+const selected = ref('');
 
-// State for navigation
-const today = new Date();
-const currentMonth = ref(today.getMonth());
-const displayYear = ref(today.getFullYear());
+const locale = computed(() => (i18n.locale === 'en' ? 'en-GB' : 'es-ES'));
+const month = computed(() => new Date(new Date().getFullYear(), new Date().getMonth() + offset.value, 1));
+const monthLabel = computed(() => month.value.toLocaleDateString(locale.value, { month: 'long', year: 'numeric' }));
+const weekdays = computed(() => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale.value, { weekday: 'narrow' })));
+const blanks = computed(() => (month.value.getDay() + 6) % 7); // la semana empieza en lunes
+const dayLabel = (date) => new Date(`${date}T00:00`).toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long' });
 
-const weekdays = computed(() => [
-  i18n.t('day_mon'), i18n.t('day_tue'), i18n.t('day_wed'),
-  i18n.t('day_thu'), i18n.t('day_fri'), i18n.t('day_sat'), i18n.t('day_sun')
-]);
-
-const currentMonthName = computed(() => {
-  const months = i18n.locale === 'es'
-    ? ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-    : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return months[currentMonth.value];
+// Los segundos de un ejercicio por tiempo no son repeticiones: el día cuenta, pero no suman.
+const byDate = computed(() => {
+  const map = {};
+  for (const row of props.data) {
+    const day = (map[row.date] ||= { rows: [], reps: 0 });
+    day.rows.push(row);
+    if (row.unit !== 'seconds') day.reps += Number(row.count);
+  }
+  return map;
 });
-
-const prevMonth = () => {
-  if (currentMonth.value === 0) {
-    currentMonth.value = 11;
-    displayYear.value--;
-  } else {
-    currentMonth.value--;
-  }
-};
-
-const nextMonth = () => {
-  if (currentMonth.value === 11) {
-    currentMonth.value = 0;
-    displayYear.value++;
-  } else {
-    currentMonth.value++;
-  }
-};
-
-const goToToday = () => {
-  currentMonth.value = today.getMonth();
-  displayYear.value = today.getFullYear();
-};
-
-const dataMap = computed(() => {
-  return props.data.reduce((acc, curr) => {
-    // Always normalise to local-time date string so it matches calendarDays keys.
-    // Backend now returns TO_CHAR 'YYYY-MM-DD' strings, but guard against ISO
-    // timestamps that some environments return for DATE columns.
-    const raw = curr.date ?? '';
-    const dStr = raw.length === 10
-      ? raw                                           // already "YYYY-MM-DD"
-      : getLocalDateString(new Date(raw));            // ISO → local date string
-    if (!acc[dStr]) {
-      acc[dStr] = { total: 0, breakdown: [] };
-    }
-    // Timed exercises (dead hang, imported warm-ups, …) store seconds in `count`.
-    // They must not be summed into the day's REP total — that's what made Hevy
-    // imports show "raras" totals that didn't match the app (issue #293). They
-    // still appear in the breakdown, formatted with a time unit.
-    const isTimed = curr.unit === 'seconds';
-    if (!isTimed) acc[dStr].total += Number(curr.count);
-    acc[dStr].breakdown.push({ type: curr.exercise_type, title_key: curr.title_key, count: Number(curr.count), unit: curr.unit || 'reps' });
-    return acc;
-  }, {});
-});
-
-const monthReps = computed(() => {
-  return calendarDays.value
-    .filter(d => d.isCurrentMonth)
-    .reduce((acc, curr) => acc + curr.count, 0);
-});
-
-const calendarDays = computed(() => {
-  const days = [];
-  const startOfMonth = new Date(displayYear.value, currentMonth.value, 1);
-  const endOfMonth = new Date(displayYear.value, currentMonth.value + 1, 0);
-
-  // Get Mon-Sun padding (Mon is 1 in JS, but 1 is Monday, 0 is Sunday)
-  let firstDayIdx = startOfMonth.getDay() - 1;
-  if (firstDayIdx === -1) firstDayIdx = 6; // Sunday fix
-
-  // Padding days from prev month
-  const prevMonthEnd = new Date(displayYear.value, currentMonth.value, 0);
-  for (let i = firstDayIdx - 1; i >= 0; i--) {
-    const d = new Date(prevMonthEnd);
-    d.setDate(prevMonthEnd.getDate() - i);
-    days.push({
-      date: getLocalDateString(d),
-      dayNumber: d.getDate(),
-      isCurrentMonth: false,
-      count: 0
-    });
-  }
-
-  // Days of current month
-  for (let i = 1; i <= endOfMonth.getDate(); i++) {
-    const d = new Date(displayYear.value, currentMonth.value, i);
-    const dStr = getLocalDateString(d);
-    days.push({
-      date: dStr,
-      dayNumber: i,
-      isCurrentMonth: true,
-      count: dataMap.value[dStr]?.total || 0,
-      breakdown: dataMap.value[dStr]?.breakdown || [],
-      isToday: dStr === getLocalDateString()
-    });
-  }
-
-  // Fill end of grid
-  const remainingCells = 42 - days.length; // Standard 6 weeks grid
-  for (let i = 1; i <= remainingCells; i++) {
-    const d = new Date(displayYear.value, currentMonth.value + 1, i);
-    days.push({
-      date: getLocalDateString(d),
-      dayNumber: d.getDate(),
-      isCurrentMonth: false,
-      count: 0
-    });
-  }
-
-  return days;
-});
-
-const getLevelClass = (level) => {
-  const levels = {
-    1: 'bg-primary/10 border border-primary/20',
-    2: 'bg-primary/30 border border-primary/40',
-    3: 'bg-primary/60 border border-primary/80',
-    4: 'bg-primary border border-white/20'
-  };
-  return levels[level] || 'bg-white/5 border border-white/5';
-};
-
-const getColorClass = (day) => {
-  if (day.count === 0) return 'bg-white/[0.03] border border-white/[0.05]';
-  if (day.count < 10) return getLevelClass(1);
-  if (day.count < 30) return getLevelClass(2);
-  if (day.count < 50) return getLevelClass(3);
-  return getLevelClass(4);
-};
-
-const formatDate = (dateStr, isSecondary = false) => {
-  if (!dateStr) return '';
-  const normalizedDate = typeof dateStr === 'string' ? dateStr.replace(/-/g, '/') : dateStr;
-  const d = new Date(normalizedDate);
-  if (isSecondary) {
-    return d.toLocaleDateString(undefined, {
-      weekday: 'long',
-      year: 'numeric'
-    });
-  }
-  return d.toLocaleDateString(undefined, {
-    month: 'long',
-    day: 'numeric'
+// El color se mide con el mejor día de lo que se está viendo.
+const best = computed(() => Math.max(1, ...Object.values(byDate.value).map((day) => day.reps)));
+const days = computed(() => {
+  const count = new Date(month.value.getFullYear(), month.value.getMonth() + 1, 0).getDate();
+  return Array.from({ length: count }, (_, i) => {
+    const date = getLocalDateString(new Date(month.value.getFullYear(), month.value.getMonth(), i + 1));
+    const { rows = [], reps = 0 } = byDate.value[date] || {};
+    return { date, number: i + 1, rows, reps, level: rows.length ? Math.max(1, Math.ceil((reps / best.value) * 4)) : 0 };
   });
-};
-
-const getIconForType = (type) => {
-  const icons = {
-    pullups: Dumbbell,
-    pushups: Flame,
-    muscleups: Zap,
-    dips: Target,
-    weighted_pullups: Trophy,
-    all: Globe
-  };
-  return icons[type] || Dumbbell;
-};
-
-const exerciseLabel = (item) => exerciseName(i18n.t, item.title_key, item.type);
-
-// Timed exercises store seconds; show them as mm:ss (or s) instead of a raw
-// number that reads like reps (issue #293). Rep-based exercises stay as-is.
-const formatBreakdownCount = (item) => {
-  const n = Number(item.count) || 0;
-  if (item.unit !== 'seconds') return n.toLocaleString();
-  return formatDuration(n);
-};
+});
+const monthReps = computed(() => days.value.reduce((total, day) => total + day.reps, 0));
+const detail = computed(() => days.value.find((day) => day.date === selected.value && day.rows.length));
+const move = (by) => { offset.value += by; selected.value = ''; };
 </script>
 
 <style scoped>
-.tooltip-enter-active,
-.tooltip-leave-active {
-  transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-}
-
-.tooltip-enter-from,
-.tooltip-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 4px) scale(0.9);
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: hsl(var(--primary) / 0.3);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary) / 0.5);
-}
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: hsl(var(--primary) / 0.3) transparent;
-}
+.day { display: grid; aspect-ratio: 1; max-height: 3rem; place-items: center; border-radius: var(--os-radius); font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--os-muted); }
+.day--1 { background: color-mix(in srgb, var(--os-blue) 22%, transparent); color: var(--os-text); }
+.day--2 { background: color-mix(in srgb, var(--os-blue) 42%, transparent); color: var(--os-text); }
+.day--3 { background: color-mix(in srgb, var(--os-blue) 68%, transparent); color: #fff; }
+.day--4 { background: var(--os-blue); color: #fff; }
+.day.is-today { box-shadow: inset 0 0 0 1px var(--os-blue); }
+.day.is-on { box-shadow: 0 0 0 2px var(--os-panel), 0 0 0 4px var(--os-text); }
 </style>

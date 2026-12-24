@@ -1,186 +1,73 @@
 <template>
-  <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
-    <!-- Backdrop with dynamic blur -->
-    <div class="cursor-pointer absolute inset-0 bg-black/90 backdrop-blur-md" @click="$emit('close')"></div>
-    
-    <!-- Modal Content -->
-    <div class="bg-surface/40 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-4xl max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in zoom-in-95 duration-300">
-      
-      <!-- High-Tech Header -->
-      <div class="px-8 py-6 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
-        <div class="flex items-center gap-4">
-          <div class="p-3 bg-primary-500/10 rounded-2xl border border-primary-500/20">
-            <Scan class="w-6 h-6 text-primary-500" />
-          </div>
-          <div>
-            <h2 class="text-xl font-bold text-white">Tactical Sync Comparison</h2>
-            <p class="text-xs font-bold text-muted mt-1 opacity-60">Cross-referencing attribute data...</p>
-          </div>
-        </div>
-        <button @click="$emit('close')" class="p-3 bg-white/5 hover:bg-white/10 rounded-xl transition group">
-          <X class="w-5 h-5 text-muted group-hover:text-white transition-colors" />
-        </button>
-      </div>
-
-      <!-- Comparison Grid -->
-      <div class="flex-1 overflow-y-auto p-6 md:p-10 custom-scrollbar">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 relative">
-          
-          <!-- VS Middle Badge -->
-          <div class="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-surface border border-white/10 items-center justify-center z-20 shadow-xl">
-            <span class="text-xs font-semibold text-primary-500">VS</span>
-          </div>
-
-          <!-- My Stats Card -->
-          <div class="space-y-6">
-            <div class="flex flex-col items-center gap-4 text-center">
-              <span class="text-xs font-semibold text-muted opacity-40">{{ i18n.t('ucmp_you') }}</span>
-              <div class="relative">
-                <AvatarFrame :src="me.avatar_url" :border-css="me.border_css" :size="80" />
-                <div class="absolute -bottom-2 inset-x-0 flex justify-center">
-                   <div class="px-2 py-0.5 bg-black border border-white/10 rounded text-xs font-semibold text-white">YOU</div>
-                </div>
-              </div>
-              <div>
-                <h3 class="text-lg font-semibold text-white tracking-tight">{{ me.name }}</h3>
-                <p class="text-xs font-bold text-primary-500 mt-1">{{ me.title_name || 'RECRUIT' }}</p>
-              </div>
-            </div>
-
-            <!-- Stats List -->
-            <div class="space-y-2">
-              <div v-for="stat in comparedStats" :key="stat.key" 
-                   class="flex justify-between items-center p-3 rounded-xl border border-white/[0.03] bg-white/[0.02]">
-                <span class="text-xs font-bold text-muted">{{ stat.label }}</span>
-                <span class="text-base font-semibold text-white tabular-nums">{{ stat.me }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Target Stats Card -->
-          <div class="space-y-6">
-            <div class="flex flex-col items-center gap-4 text-center">
-              <span class="text-xs font-semibold text-primary-500">{{ i18n.t('ucmp_target') }}</span>
-              <div class="relative">
-                 <AvatarFrame :src="target.avatar_url" :border-css="target.border_css" :size="80" />
-              </div>
-              <div>
-                <h3 class="text-lg font-semibold text-white tracking-tight">{{ target.user_name || target.name }}</h3>
-                <p class="text-xs font-bold text-primary-500 mt-1">{{ target.title_name || 'RECRUIT' }}</p>
-              </div>
-            </div>
-
-            <!-- Stats List -->
-            <div class="space-y-2">
-              <div v-for="stat in comparedStats" :key="stat.key" 
-                   class="flex justify-between items-center p-3 rounded-xl border border-white/5 bg-primary-500/[0.03] group hover:bg-primary-500/10 transition-colors">
-                <span class="text-xs font-bold text-muted">{{ stat.label }}</span>
-                <div class="flex items-center gap-3">
-                  <span class="text-base font-semibold text-white tabular-nums">{{ stat.target }}</span>
-                  <!-- Diff Indicator -->
-                  <div v-if="stat.diff !== 0" 
-                       class="px-2 py-0.5 rounded text-xs font-semibold tabular-nums min-w-[32px] text-center"
-                       :class="stat.diff > 0 ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'">
-                    {{ stat.diff > 0 ? '+' : '' }}{{ stat.diff }}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
+  <OsSheet :title="i18n.t('ucmp_title', { name })" @close="emit('close')">
+    <EmptyState v-if="failed" :icon="CloudOff" :title="i18n.t('profile_load_failed')">
+      <button type="button" class="os-command os-command--secondary" @click="load">{{ i18n.t('x_retry') }}</button>
+    </EmptyState>
+    <div v-else-if="!rival" class="h-80 animate-pulse rounded-lg bg-[var(--os-panel-raised)]" :aria-label="i18n.t('x_loading')"></div>
+    <template v-else>
+      <div class="grid grid-cols-[1fr_7rem_1fr] items-start gap-2 pb-3 pt-2 text-center">
+        <div v-for="person in [me.user, rival.user]" :key="person.id" class="min-w-0 last:col-start-3">
+          <AvatarFrame :src="person.avatar_url" :border-css="person.border_css" :avatar-css="person.avatar_css" :size="72" class="mx-auto" />
+          <p class="mt-2 truncate font-medium text-foreground">{{ person === me.user ? i18n.t('ucmp_you') : person.name }}</p>
         </div>
       </div>
-
-      <!-- Summary Analysis Footer -->
-      <div class="px-6 md:px-8 py-4 md:py-6 bg-black/40 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4 shrink-0">
-        <div class="flex items-center gap-6">
-           <div class="flex flex-col">
-              <span class="text-xs font-semibold text-muted mb-1">{{ i18n.t('stats_total_reps') }}</span>
-              <div class="flex items-baseline gap-2">
-                 <span class="text-xl font-bold text-white">{{ me.total_reps }}</span>
-                 <span class="text-xs font-bold" :class="me.total_reps >= target.total_reps ? 'text-emerald-500' : 'text-red-500'">
-                    {{ me.total_reps >= target.total_reps ? '+' : '' }}{{ me.total_reps - target.total_reps }}
-                 </span>
-              </div>
-           </div>
-           <div class="w-px h-8 bg-white/5 mx-2"></div>
-           <div class="flex flex-col">
-              <span class="text-xs font-semibold text-muted mb-1">{{ i18n.t('ucmp_global_level') }}</span>
-              <div class="flex items-baseline gap-2">
-                 <span class="text-xl font-bold text-white">{{ me.current_level }}</span>
-                 <span class="text-xs font-bold" :class="me.current_level >= target.current_level ? 'text-emerald-500' : 'text-red-500'">
-                    {{ me.current_level >= target.current_level ? '+' : '' }}{{ me.current_level - target.current_level }}
-                 </span>
-              </div>
-           </div>
+      <dl class="os-rows border-t border-[var(--os-line)]">
+        <div v-for="row in rows" :key="row.label" class="grid grid-cols-[1fr_7rem_1fr] items-center gap-2 py-2.5 text-center">
+          <dt class="col-start-2 row-start-1 text-sm text-muted">{{ row.label }}</dt>
+          <dd class="os-num col-start-1 row-start-1" :class="row.me >= row.rival ? 'font-semibold text-foreground' : 'text-muted'">{{ i18n.n(row.me, 0) }}</dd>
+          <dd class="os-num col-start-3 row-start-1" :class="row.rival >= row.me ? 'font-semibold text-foreground' : 'text-muted'">{{ i18n.n(row.rival, 0) }}</dd>
         </div>
-        
-        <button @click="$emit('close')" class="w-full md:w-auto px-10 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition active:scale-95">
-          BACK_TO_INTEL
-        </button>
-      </div>
-
-    </div>
-  </div>
+      </dl>
+    </template>
+  </OsSheet>
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { useI18nStore } from '@/stores/i18n';
-import { X, Scan, Swords, Zap, Activity } from 'lucide-vue-next';
+import { computed, onMounted, ref } from 'vue';
+import axios from 'axios';
+import { CloudOff } from 'lucide-vue-next';
+import EmptyState from '@/components/os/EmptyState.vue';
+import OsSheet from '@/components/os/OsSheet.vue';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import { useAuthStore } from '@/stores/auth';
+import { useI18nStore } from '@/stores/i18n';
+import { attributesOf } from '@/utils/attributes';
+import { statLabel } from '@/utils/items';
 
-const i18n = useI18nStore();
-
+// Tu ficha junto a la de otra persona: nivel, repeticiones, racha y atributos.
 const props = defineProps({
-  show: Boolean,
-  me: Object,      // AuthStore user profile (full stats)
-  target: Object   // Activity/Profile user data
+  // Una publicación del feed (`user_id`, `user_name`) o un perfil (`id`, `name`).
+  target: { type: Object, required: true },
 });
+const emit = defineEmits(['close']);
+const auth = useAuthStore();
+const i18n = useI18nStore();
+const me = ref(null);
+const rival = ref(null);
+const failed = ref(false);
+const name = computed(() => props.target.user_name || props.target.name);
 
-defineEmits(['close']);
-
-const comparedStats = computed(() => {
-  const stats = [
-    { key: 'str_lvl', label: 'STRENGTH' },
-    { key: 'end_lvl', label: 'ENDURANCE' },
-    { key: 'agi_lvl', label: 'AGILITY' },
-    { key: 'vig_lvl', label: 'VIGOR' },
-    { key: 'dex_lvl', label: 'DEXTERITY' },
-    { key: 'int_lvl', label: 'INTELLIGENCE' },
-    { key: 'fth_lvl', label: 'FAITH' },
-    { key: 'cha_lvl', label: 'CHARISMA' }
+const rows = computed(() => {
+  const [mine, theirs] = [me.value, rival.value];
+  return [
+    { label: i18n.t('lb_level'), me: mine.user.current_level, rival: theirs.user.current_level },
+    { label: i18n.t('session_reps'), me: mine.stats.totalReps, rival: theirs.stats.totalReps },
+    { label: i18n.t('profile_streak'), me: mine.stats.streak, rival: theirs.stats.streak },
+    ...attributesOf(mine.user).map(({ key, level }, i) => ({ label: statLabel(key), me: level, rival: attributesOf(theirs.user)[i].level })),
   ];
-
-  return stats.map(s => {
-    // Note: The structure of me vs target might differ slightly based on where they come from
-    // Target from social feed has 'str_lvl', but 'me' from store has them too.
-    const myVal = props.me[s.key] || 1;
-    const targetVal = props.target[s.key] || 1;
-    
-    return {
-      key: s.key,
-      label: s.label,
-      me: myVal,
-      target: targetVal,
-      diff: targetVal - myVal
-    };
-  });
 });
-</script>
 
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-</style>
+const load = async () => {
+  failed.value = false;
+  try {
+    const ids = [auth.user.id, props.target.user_id || props.target.id];
+    const [mine, theirs] = await Promise.all(ids.map((id) => axios.get(`/api/profile/${id}`)));
+    me.value = mine.data;
+    rival.value = theirs.data;
+  } catch (error) {
+    console.error('[compare] load failed', error);
+    failed.value = true;
+  }
+};
+onMounted(load);
+</script>

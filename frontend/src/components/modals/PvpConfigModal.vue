@@ -1,270 +1,102 @@
 <template>
-  <div v-if="show" class="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
-    <!-- Backdrop -->
-    <div class="cursor-pointer absolute inset-0 bg-background/90 backdrop-blur-md" @click="$emit('close')"></div>
-    
-    <!-- Modal Content -->
-    <div class="bg-surface/40 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in zoom-in-95 duration-300">
-      
-      <!-- Header -->
-      <div class="px-8 py-6 border-b border-white/5 flex items-center justify-between">
-        <div class="flex items-center gap-4">
-          <div class="p-3 bg-primary-500/10 rounded-2xl border border-primary-500/20">
-            <Swords class="w-6 h-6 text-primary-500" />
-          </div>
-          <div>
-            <h2 class="text-xl font-bold text-white">{{ i18n.t('pvp_config_title') }}</h2>
-            <p class="text-xs font-bold text-muted mt-1">{{ i18n.t('pvp_vs') }} {{ target?.user_name || target?.name }}</p>
-          </div>
+  <OsSheet :title="i18n.t('pvp_config_title', { name: target.user_name || target.name })" :dismissible="!sending" @close="emit('close')">
+    <div class="space-y-5">
+      <div role="group" :aria-label="i18n.t('pvp_allowed_exercises')">
+        <p class="os-section">{{ i18n.t('pvp_allowed_exercises') }}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button v-for="exercise in EXERCISES" :key="exercise" type="button" class="os-filter" :aria-pressed="form.exercises.includes(exercise)" @click="toggle(exercise)">{{ i18n.t(exercise) }}</button>
         </div>
-        <button @click="$emit('close')" class="p-2 hover:bg-white/5 rounded-xl transition">
-          <X class="w-5 h-5 text-muted" />
-        </button>
+        <p v-if="!form.exercises.length" class="mt-2 text-sm text-[var(--os-danger)]">{{ i18n.t('pvp_min_exercise') }}</p>
       </div>
 
-      <!-- Config Form -->
-      <div class="flex-1 overflow-y-auto p-8 space-y-10 custom-scrollbar">
-        <!-- Battlefield Preview -->
-        <div class="relative w-full h-40 rounded-2xl overflow-hidden border border-white/10 group">
-           <img 
-             :src="currentBgUrl" 
-             class="w-full h-full object-cover transition duration-700" 
-             alt=""
-             @error="showDefaultArena"
-           />
-           <div class="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent"></div>
-           <div class="absolute bottom-4 left-6">
-              <span class="text-xs font-semibold text-primary-500 block mb-1">{{ i18n.t('pvp_field_preview') }}</span>
-              <span class="text-xs font-semibold text-white">{{ form.customBattlefield ? i18n.t('pvp_custom_bg') : form.battlefield }}</span>
-           </div>
-        </div>
-
-        <!-- Battlefield Selector -->
-        <div class="space-y-4">
-          <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_select_battlefield') }}</label>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-             <button 
-               v-for="bg in ARENAS"
-               :key="bg"
-               @click="form.battlefield = bg; form.customBattlefield = ''"
-               class="p-4 rounded-2xl border transition text-center group relative overflow-hidden"
-               :class="form.battlefield === bg && !form.customBattlefield ? 'bg-primary-500 border-primary-500' : 'bg-white/5 border-white/5 hover:border-white/20'"
-             >
-               <span class="text-xs font-semibold relative z-10" :class="form.battlefield === bg && !form.customBattlefield ? 'text-white' : 'text-muted group-hover:text-white'">{{ bg }}</span>
-               <div v-if="form.battlefield === bg && !form.customBattlefield" class="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent"></div>
-             </button>
-             <!-- Custom Battlefield -->
-             <button 
-               @click="form.customBattlefield = form.customBattlefield || 'https://'; form.battlefield = ''"
-               class="p-4 rounded-2xl border transition text-center group relative overflow-hidden"
-               :class="form.customBattlefield ? 'bg-primary-500 border-primary-500' : 'bg-white/5 border-white/5 hover:border-white/20'"
-             >
-               <span class="text-xs font-semibold relative z-10" :class="form.customBattlefield ? 'text-white' : 'text-muted group-hover:text-white'">{{ i18n.t('pvp_custom_bg') }}</span>
-             </button>
-          </div>
-          
-          <!-- Custom BG Input -->
-          <Transition name="slide-down">
-            <div v-if="form.customBattlefield !== undefined && (form.customBattlefield || form.battlefield === '')" class="mt-4 animate-in slide-in-from-top-2 duration-300">
-               <input 
-                 v-model="form.customBattlefield" 
-                 type="text" 
-                 placeholder="https://example.com/image.jpg"
-                 class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-xs text-white font-mono outline-none focus:border-primary-500/50 transition"
-               />
-               <p class="text-xs text-muted mt-2">{{ i18n.t('pvp_custom_bg_desc') }}</p>
-            </div>
-          </Transition>
-        </div>
-
-        <!-- Combat Stats -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
-           <!-- HP -->
-           <div class="space-y-4">
-              <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_target_hp') }}</label>
-              <div class="flex gap-2">
-                 <button v-for="hp in [3000, 5000, 8000]" :key="hp" @click="form.maxHp = hp"
-                         class="flex-1 py-3 rounded-xl border text-xs font-semibold transition"
-                         :class="form.maxHp === hp ? 'bg-white text-black border-white' : 'bg-white/5 text-muted border-white/5 hover:border-white/20'">
-                    {{ hp }}
-                 </button>
-              </div>
-           </div>
-           <!-- Time -->
-           <div class="space-y-4">
-              <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_time_limit') }}</label>
-              <div class="grid grid-cols-3 gap-2">
-                 <button v-for="t in durations" :key="t.val" @click="form.timeLimit = t.val; form.isCustomTime = false"
-                         class="py-3 rounded-xl border text-xs font-semibold transition"
-                         :class="form.timeLimit === t.val && !form.isCustomTime ? 'bg-white text-black border-white' : 'bg-white/5 text-muted border-white/5 hover:border-white/20'">
-                    {{ t.label }}
-                 </button>
-                 <button @click="form.isCustomTime = true"
-                         class="py-3 rounded-xl border text-xs font-semibold transition"
-                         :class="form.isCustomTime ? 'bg-white text-black border-white' : 'bg-white/5 text-muted border-white/5 hover:border-white/20'">
-                    {{ i18n.t('pvp_custom_time') }}
-                 </button>
-              </div>
-
-              <!-- Custom Time Input -->
-              <div v-if="form.isCustomTime" class="mt-4 animate-in slide-in-from-top-2 duration-200">
-                <div class="flex items-center gap-4 bg-black/40 border border-white/10 rounded-xl px-4 py-2">
-                  <input 
-                    v-model.number="form.customTimeMinutes"
-                    type="range" 
-                    min="1" 
-                    max="30" 
-                    class="flex-1 accent-primary-500"
-                  />
-                  <span class="text-xs font-semibold text-white w-12 text-center">{{ form.customTimeMinutes }}m</span>
-                </div>
-              </div>
-           </div>
-        </div>
-
-        <!-- Exercises -->
-        <div class="space-y-4">
-          <label class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_allowed_exercises') }}</label>
-          <div class="flex flex-wrap gap-3">
-             <button 
-               v-for="ex in ['pullups', 'pushups', 'dips', 'legs']" 
-               :key="ex"
-               @click="toggleExercise(ex)"
-               class="px-6 py-3 rounded-2xl border flex items-center gap-3 transition"
-               :class="form.allowedExercises.includes(ex) ? 'bg-primary-500/20 border-primary-500 text-primary-500' : 'bg-white/5 border-white/5 text-muted opacity-50'"
-             >
-               <component :is="getExIcon(ex)" class="w-4 h-4" />
-               <span class="text-xs font-semibold">{{ i18n.t(ex) }}</span>
-             </button>
-          </div>
-          <p v-if="form.allowedExercises.length === 0" class="text-xs text-red-500 font-bold">{{ i18n.t('pvp_min_exercise') }}</p>
-        </div>
-
-        <!-- AntiCheat -->
-        <div class="p-6 rounded-2xl bg-black/40 border border-white/5 flex items-center justify-between">
-           <div class="flex items-center gap-4">
-              <div class="p-2 bg-amber-500/10 rounded-lg">
-                 <ShieldCheck class="w-5 h-5 text-amber-500" />
-              </div>
-              <div>
-                 <p class="text-xs font-semibold text-white">{{ i18n.t('pvp_anticheat') }}</p>
-                 <p class="text-xs text-muted font-bold opacity-60">{{ i18n.t('pvp_anticheat_desc') }}</p>
-              </div>
-           </div>
-           <button 
-             @click="form.anticheatEnabled = !form.anticheatEnabled"
-             role="switch"
-             :aria-checked="form.anticheatEnabled"
-             :aria-label="i18n.t('pvp_anticheat')"
-             class="shrink-0 w-12 h-6 rounded-full relative transition"
-             :class="form.anticheatEnabled ? 'bg-primary-500' : 'bg-white/10'"
-           >
-             <div class="absolute top-1 w-4 h-4 rounded-full bg-white transition" :class="form.anticheatEnabled ? 'right-1' : 'left-1'"></div>
-           </button>
+      <div role="group" :aria-label="i18n.t('pvp_time_limit')">
+        <p class="os-section">{{ i18n.t('pvp_time_limit') }}</p>
+        <div class="os-tabs mt-2">
+          <button v-for="minutes in MINUTES" :key="minutes" type="button" class="os-tabs__tab" :aria-pressed="form.minutes === minutes" @click="form.minutes = minutes">{{ minutes }} min</button>
         </div>
       </div>
 
-      <!-- Footer -->
-      <div class="p-8 bg-black/40 border-t border-white/5">
-        <button 
-          @click="initChallenge" 
-          :disabled="loading || form.allowedExercises.length === 0"
-          class="w-full py-5 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50 disabled:grayscale"
-        >
-          <span v-if="!loading">{{ i18n.t('pvp_init_battle') }}</span>
-          <Loader2 v-else class="w-5 h-5 animate-spin mx-auto" />
-        </button>
+      <div role="group" :aria-label="i18n.t('pvp_target_hp')">
+        <p class="os-section">{{ i18n.t('pvp_target_hp') }}</p>
+        <p class="text-sm text-muted">{{ i18n.t('pvp_target_hp_hint') }}</p>
+        <div class="os-tabs mt-2">
+          <button v-for="hp in LIVES" :key="hp" type="button" class="os-tabs__tab" :aria-pressed="form.hp === hp" @click="form.hp = hp">{{ i18n.n(hp, 0) }}</button>
+        </div>
       </div>
 
+      <div role="group" :aria-label="i18n.t('pvp_select_battlefield')">
+        <p class="os-section">{{ i18n.t('pvp_select_battlefield') }}</p>
+        <div class="mt-2 grid grid-cols-3 gap-2">
+          <button v-for="arena in ARENAS" :key="arena" type="button" class="overflow-hidden rounded-lg text-left" :class="{ 'ring-2 ring-[var(--os-blue)]': !form.image && form.arena === arena }"
+            :aria-pressed="!form.image && form.arena === arena" @click="form.arena = arena; form.image = ''">
+            <img :src="arenaImage(arena)" alt="" width="200" height="112" class="aspect-video w-full object-cover" />
+            <span class="block truncate bg-[var(--os-panel-raised)] px-2 py-1.5 text-sm text-foreground">{{ i18n.t(arenaNameKey(arena)) }}</span>
+          </button>
+        </div>
+        <label class="mt-3 block">
+          <span class="mb-1.5 block text-sm text-muted">{{ i18n.t('pvp_custom_bg_desc') }}</span>
+          <input v-model.trim="form.image" type="url" inputmode="url" class="os-field" placeholder="https://" />
+        </label>
+      </div>
+
+      <SettingsSwitch v-model="form.anticheat" :label="i18n.t('pvp_anticheat')" :description="i18n.t('pvp_anticheat_desc')" />
     </div>
-  </div>
+    <template #footer>
+      <button type="button" class="os-command" :disabled="sending || !form.exercises.length" @click="send"><Swords class="h-4 w-4" />{{ i18n.t('pvp_send') }}</button>
+    </template>
+  </OsSheet>
 </template>
 
 <script setup>
-import { reactive, ref, computed } from 'vue';
-import { X, Swords, ShieldCheck, Loader2, ArrowBigUp, Shield, Footprints } from 'lucide-vue-next';
-import { useI18nStore } from '@/stores/i18n';
-import axios from 'axios';
+import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import axios from 'axios';
+import { Swords } from 'lucide-vue-next';
+import OsSheet from '@/components/os/OsSheet.vue';
+import SettingsSwitch from '@/components/settings/SettingsSwitch.vue';
+import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
-import { ARENAS, DEFAULT_ARENA, arenaImage, showDefaultArena } from '@/utils/pvpArenas';
+import { ARENAS, DEFAULT_ARENA, arenaImage, arenaNameKey } from '@/utils/pvpArenas';
 
+// Retar a duelo: con qué ejercicios, cuánto dura y dónde.
 const props = defineProps({
-  show: Boolean,
-  target: Object
+  // Una publicación del feed (`user_id`, `user_name`) o un perfil (`id`, `name`).
+  target: { type: Object, required: true },
 });
-
 const emit = defineEmits(['close']);
 const i18n = useI18nStore();
 const router = useRouter();
-const notificationStore = useNotificationStore();
+const notifications = useNotificationStore();
 
-const loading = ref(false);
-const durations = [
-  { val: 60, label: '1 min' },
-  { val: 300, label: '5 min' },
-  { val: 600, label: '10 min' },
-  { val: 1800, label: '30 min' },
-];
+const EXERCISES = ['pullups', 'pushups', 'dips', 'legs'];
+const MINUTES = [1, 5, 10, 30];
+const LIVES = [3000, 5000, 8000];
+const form = reactive({ exercises: ['pullups', 'pushups'], minutes: 1, hp: 5000, arena: DEFAULT_ARENA, image: '', anticheat: true });
+const sending = ref(false);
 
-const form = reactive({
-  maxHp: 5000,
-  timeLimit: 60,
-  customTimeMinutes: 1,
-  isCustomTime: false,
-  battlefield: DEFAULT_ARENA,
-  customBattlefield: '',
-  allowedExercises: ['pullups', 'pushups'],
-  anticheatEnabled: true
-});
-
-const currentBgUrl = computed(() => arenaImage(form.customBattlefield || form.battlefield));
-
-const toggleExercise = (ex) => {
-  const idx = form.allowedExercises.indexOf(ex);
-  if (idx > -1) form.allowedExercises.splice(idx, 1);
-  else form.allowedExercises.push(ex);
+const toggle = (exercise) => {
+  form.exercises = form.exercises.includes(exercise) ? form.exercises.filter((slug) => slug !== exercise) : [...form.exercises, exercise];
 };
 
-const getExIcon = (ex) => {
-  if (ex === 'pullups') return ArrowBigUp;
-  if (ex === 'pushups') return Shield;
-  if (ex === 'dips') return Footprints;
-  return Swords;
-};
-
-const initChallenge = async () => {
-  loading.value = true;
+const send = async () => {
+  sending.value = true;
   try {
-    const res = await axios.post('/api/pvp/challenge', {
+    const { data } = await axios.post('/api/pvp/challenge', {
       challengedId: props.target.user_id || props.target.id,
-      maxHp: form.maxHp,
-      timeLimit: form.isCustomTime ? form.customTimeMinutes * 60 : form.timeLimit,
-      battlefield: form.customBattlefield || form.battlefield || DEFAULT_ARENA,
-      allowedExercises: form.allowedExercises,
-      anticheatEnabled: form.anticheatEnabled
+      maxHp: form.hp,
+      timeLimit: form.minutes * 60,
+      battlefield: form.image || form.arena,
+      allowedExercises: form.exercises,
+      anticheatEnabled: form.anticheat,
     });
-    notificationStore.notify(i18n.t('pvp_challenge_sent'), 'success');
+    notifications.notify(i18n.t('pvp_challenge_sent'), 'success');
     emit('close');
-    router.push({ name: 'pvp', params: { id: res.data.id } });
-  } catch (e) {
+    router.push({ name: 'pvp', params: { lang: i18n.locale, id: data.id } });
+  } catch (error) {
     // El servidor dice por qué: ya hay un duelo entre los dos, demasiados retos sin contestar…
-    notificationStore.notify(e.response?.data?.message || i18n.t('pvp_challenge_failed'), 'error');
+    notifications.notify(error.response?.data?.message || i18n.t('pvp_challenge_failed'), 'error');
   } finally {
-    loading.value = false;
+    sending.value = false;
   }
 };
 </script>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-}
-</style>

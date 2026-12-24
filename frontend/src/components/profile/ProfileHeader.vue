@@ -16,17 +16,17 @@
 
     <div class="px-4 pb-5 sm:px-6">
       <div class="relative z-10 -mt-14 w-fit">
-        <button type="button" @click="$emit('zoom')">
+        <button type="button" :aria-label="i18n.t('profile_photo_zoom')" @click="$emit('zoom')">
           <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="112" :prestige="prestigeShown" />
         </button>
-        <button v-if="isOwn" type="button" class="banner-btn absolute -bottom-1 -right-1 !px-2" aria-label="Avatar" title="Avatar" @click="$emit('change-avatar')">
+        <button v-if="isOwn" type="button" class="banner-btn absolute -bottom-1 -right-1 !px-2" :aria-label="i18n.t('ui_select_class')" @click="$emit('change-avatar')">
           <UserIcon class="h-4 w-4" />
         </button>
       </div>
 
       <div class="mt-4 flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="break-words text-3xl font-bold leading-tight text-foreground">{{ user.name }}</h1>
+          <h1 class="break-words text-3xl leading-tight text-foreground">{{ user.name }}</h1>
           <p v-if="user.username" class="text-sm text-muted">@{{ user.username }}</p>
           <PrestigeBadge v-if="prestigeShown > 0" :level="prestigeShown" class="mt-1" />
           <button type="button" class="soft-btn mt-2" aria-haspopup="dialog" @click="$emit('level')">
@@ -35,7 +35,7 @@
             <ChevronRight class="h-4 w-4 text-muted" />
           </button>
         </div>
-        <div v-if="isOwn" class="flex flex-wrap gap-2">
+        <div v-if="isOwn" class="flex flex-wrap gap-1.5">
           <button type="button" class="soft-btn" @click="$emit('customize')"><Palette class="h-4 w-4" /> {{ i18n.t('custom_open') }}</button>
           <button type="button" class="soft-btn" @click="$emit('edit')"><Pencil class="h-4 w-4" /> {{ i18n.t('profile_edit') }}</button>
           <button type="button" class="soft-btn !px-3" :aria-label="i18n.t('sign_out')" :title="i18n.t('sign_out')" @click="$emit('logout')"><LogOut class="h-4 w-4" /></button>
@@ -45,7 +45,7 @@
       <dl class="mt-4 flex gap-8">
         <div v-for="item in counters" :key="item.label">
           <dt class="text-xs text-muted">{{ item.label }}</dt>
-          <dd class="text-lg font-semibold tabular-nums text-foreground">{{ item.value }}</dd>
+          <dd class="text-lg font-semibold tabular-nums text-foreground">{{ i18n.n(item.value, 0) }}</dd>
         </div>
       </dl>
 
@@ -56,7 +56,7 @@
         <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
           <div class="h-full bg-primary-500" :style="{ width: xpPct + '%' }"></div>
         </div>
-        <span class="shrink-0 text-xs tabular-nums text-muted">{{ user.xp_into_level || 0 }} / {{ user.xp_for_next_level || 1000 }} XP</span>
+        <span class="shrink-0 text-xs tabular-nums text-muted">{{ i18n.n(user.xp_into_level, 0) }} / {{ i18n.n(user.xp_for_next_level || 1000, 0) }} XP</span>
       </button>
     </div>
   </section>
@@ -73,6 +73,7 @@ import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { shrinkImage } from '@/utils/shrinkImage';
 
 const props = defineProps({
   user: { type: Object, required: true },
@@ -132,19 +133,12 @@ const save = async (banner) => {
   }
 };
 
-// Se reduce en el cliente para no subir fotos de varios MB; el servidor recorta.
 const pick = async (event) => {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file) return;
   try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / bitmap.width);
-    const canvas = document.createElement('canvas');
-    canvas.width = bitmap.width * scale;
-    canvas.height = bitmap.height * scale;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    await save(canvas.toDataURL('image/webp', 0.8));
+    await save(await shrinkImage(file, 1600));
   } catch (error) {
     notifications.notify(i18n.t('profile_banner_error'), 'error');
   }

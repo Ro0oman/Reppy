@@ -115,22 +115,9 @@ const props = defineProps({
   prestige: { type: Number, default: 0 }
 });
 
-const frameClass = computed(() => {
-  const css = props.borderCss || '';
-  if (css.includes('frame-furia')) return 'frame-furia';
-  if (css.includes('frame-cyber')) return 'frame-cyber';
-  if (css.includes('frame-blood')) return 'frame-blood';
-  if (css.includes('frame-brick')) return 'frame-brick';
-  if (css.includes('frame-neon-rosa')) return 'frame-neon-rosa';
-  if (css.includes('frame-fuego-ambar')) return 'frame-fuego-ambar';
-  if (css.includes('frame-mana')) return 'frame-mana';
-  if (css.includes('frame-lava')) return 'frame-lava';
-  if (css.includes('frame-prismatic')) return 'frame-prismatic';
-  if (css.includes('frame-void')) return 'frame-void';
-  if (css.includes('frame-ronin')) return 'frame-ronin';
-  if (css.includes('frame-blood-god')) return 'frame-blood-god';
-  return 'frame-default';
-});
+// `blood-god` antes que `blood`: el nombre de uno contiene el del otro.
+const FRAMES = ['cosmico', 'furia', 'cyber', 'blood-god', 'blood', 'brick', 'neon-rosa', 'fuego-ambar', 'mana', 'lava', 'prismatic', 'void', 'ronin'];
+const frameClass = computed(() => `frame-${FRAMES.find((name) => props.borderCss?.includes(`frame-${name}`)) || 'default'}`);
 
 const frameVars = computed(() => ({
   '--frame-size': `${props.size}px`,
@@ -199,8 +186,10 @@ const frameVars = computed(() => ({
 /* ========================================
    DEFAULT
    ======================================== */
+.frame-default .avatar-frame__inner { inset: 0; }
 .frame-default .avatar-frame__border {
-  background: linear-gradient(135deg, rgba(139,92,246,0.3), rgba(59,130,246,0.3));
+  inset: -2px;
+  background: var(--os-line-strong);
 }
 
 /* ========================================

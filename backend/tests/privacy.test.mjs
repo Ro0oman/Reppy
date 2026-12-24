@@ -84,3 +84,13 @@ test('un perfil privado participa en el boss como anónimo, pero él se ve con s
   const own = (await api.call('GET', `/boss/history/${bossId}`, { as: hidden })).json;
   assert.equal(own.boss.last_hit_user_name, PRIVATE_NAME);
 });
+
+test('el perfil de otra persona dice si ya sois amigos, la haya añadido quien la haya añadido', { skip: !HAS_DB }, async () => {
+  const [ana, bea, leo] = await Promise.all(['amistad_ana', 'amistad_bea', 'amistad_leo'].map((name) => api.user(name)));
+  await api.query('INSERT INTO friendships (user_id_1, user_id_2) VALUES ($1, $2)', [ana, bea]);
+  const isFriend = async (as, other) => (await api.call('GET', `/profile/${other}`, { as })).json.social.is_friend;
+  assert.equal(await isFriend(ana, bea), true);
+  assert.equal(await isFriend(bea, ana), true);
+  assert.equal(await isFriend(leo, ana), false);
+  assert.equal(await isFriend(undefined, ana), false);
+});

@@ -1,185 +1,53 @@
 <template>
-  <div class="flex flex-col gap-3 animate-in fade-in slide-in-from-right-4 duration-500">
-    <div
-      v-if="!modalOnly"
-      class="flex items-center justify-between mb-1 cursor-pointer group/title"
-      @click="showModal = true"
-    >
-      <div class="flex items-center gap-2">
-        <div class="relative">
-          <div class="w-2 h-2 bg-emerald-500 rounded-full"></div>
-          <div class="absolute inset-0 w-2 h-2 bg-emerald-500 rounded-full opacity-40"></div>
-        </div>
-        <h3 class="text-xs font-semibold text-emerald-500">
-          {{ i18n.t('live_operatives') }}
-        </h3>
-      </div>
-      <span class="text-xs font-bold text-white/40 group-hover/title:text-emerald-400 transition-colors flex items-center gap-1">
-        {{ people.length }} <Users class="w-3 h-3" />
-      </span>
-    </div>
-    
-    <div v-if="!modalOnly" class="flex -space-x-2 overflow-hidden p-1">
-      <div
-        v-for="user in people.slice(0, 8)"
-        :key="user.id"
-        class="cursor-pointer relative group"
-        @click="showModal = true"
-      >
-        <div :class="user.prestige_level > 0 ? '!border-orange-500' : ''" class="w-9 h-9 rounded-full border-2 border-background bg-surface/50 backdrop-blur-sm overflow-hidden transition duration-300 hover:-translate-y-1 hover:z-10 cursor-pointer">
-          <UserAvatar :src="user.avatar_url" :name="user.name" class="w-full h-full text-xs" />
-        </div>
-      </div>
-      
-      <!-- More indicator -->
-      <div 
-        v-if="people.length > 8"
-        class="w-9 h-9 rounded-full border-2 border-background bg-surface/80 backdrop-blur-md flex items-center justify-center text-xs font-bold text-white/60 cursor-pointer hover:bg-emerald-500/20 hover:text-emerald-400 transition-colors"
-        @click="showModal = true"
-      >
-        +{{ people.length - 8 }}
-      </div>
-    </div>
+  <button v-if="!modalOnly && people.length > 1" type="button" class="flex min-h-[44px] items-center gap-2.5 text-sm text-muted transition-colors hover:text-foreground" @click="open = true">
+    <span class="flex -space-x-2">
+      <UserAvatar v-for="person in people.slice(0, 5)" :key="person.id" :src="person.avatar_url" :name="person.name" class="h-8 w-8 rounded-full border-2 border-[var(--os-ink)] !bg-[var(--os-panel-raised)] text-xs" />
+    </span>
+    <span class="h-2 w-2 rounded-full bg-[var(--os-success)]"></span>
+    {{ i18n.tn('live_connected', people.length) }}
+  </button>
 
-    <!-- Active Operatives Modal -->
-    <Transition name="fade">
-      <Teleport to="body">
-        <div v-if="showModal" class="fixed inset-0 z-[99999] flex items-center justify-center p-4">
-          <!-- Backdrop -->
-          <div class="cursor-pointer absolute inset-0 bg-black/90 backdrop-blur-md" @click="showModal = false"></div>
-          
-          <!-- Modal Content -->
-          <div class="relative w-full max-w-md bg-[#0a0a0a] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-scale-in">
-            <!-- Modal Header -->
-            <div class="p-6 border-b border-white/5 bg-gradient-to-r from-emerald-500/10 to-transparent flex items-center justify-between">
-              <div>
-                <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                  <Users class="w-5 h-5 text-emerald-500" />
-                  {{ i18n.t('live_operatives') }}
-                </h2>
-                <p class="text-xs font-bold text-emerald-500/60 mt-1">
-                  {{ i18n.t('live_connected', { n: people.length }) }}
-                </p>
-              </div>
-              <button @click="showModal = false" :aria-label="i18n.t('x_close')" class="p-2 hover:bg-white/5 rounded-full transition-colors">
-                <X class="w-5 h-5 text-white/40" />
-              </button>
-            </div>
-
-            <!-- User List -->
-            <div class="max-h-[60vh] overflow-y-auto p-4 custom-scrollbar">
-              <div class="grid gap-3">
-                <div 
-                  v-for="user in people"
-                  :key="user.id"
-                  class="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5 hover:border-emerald-500/30 transition group"
-                >
-                  <div class="flex items-center gap-4">
-                    <div class="relative">
-                      <div class="w-12 h-12 rounded-full border-2 border-emerald-500/20 overflow-hidden bg-black/40">
-                        <UserAvatar :src="user.avatar_url" :name="user.name" class="w-full h-full" />
-                      </div>
-                      <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center border-2 border-[#0a0a0a] shadow-lg">
-                        <span class="text-xs font-semibold text-white">{{ user.level || 1 }}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <h4 class="font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">
-                        {{ user.name }}
-                        <PrestigeBadge v-if="user.prestige_level > 0" :level="user.prestige_level" />
-                        <span v-if="isDeveloper(user.id)" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30">DEV</span>
-                      </h4>
-                      <div class="flex items-center gap-2 mt-1">
-                        <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
-                        <span class="text-xs font-semibold text-white/40">{{ i18n.t('live_now') }}</span>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <button
-                    v-if="!user.anonymous"
-                    @click="goToProfile(user.id)"
-                    class="px-3 py-1.5 bg-white/5 hover:bg-emerald-500/20 rounded-lg border border-white/10 hover:border-emerald-500/40 text-xs font-semibold text-white/60 hover:text-emerald-400 transition"
-                  >
-                    {{ i18n.t('live_profile') }}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </Teleport>
-    </Transition>
-  </div>
+  <OsSheet :open="open" :title="i18n.t('live_operatives')" :subtitle="i18n.tn('live_connected', people.length)" size="sm" @close="open = false">
+    <ul class="os-rows">
+      <li v-for="person in people" :key="person.id">
+        <component :is="person.anonymous ? 'div' : 'router-link'" v-bind="person.anonymous ? {} : { to: { name: 'profile', params: { lang: i18n.locale, userId: person.id } } }"
+          class="flex min-h-[60px] items-center gap-3 py-2" @click="person.anonymous || (open = false)">
+          <UserAvatar :src="person.avatar_url" :name="person.name" class="h-11 w-11 shrink-0 rounded-full" />
+          <span class="min-w-0 flex-1">
+            <span class="flex items-center gap-1.5 font-medium text-foreground"><span class="truncate">{{ person.name }}</span><PrestigeBadge v-if="person.prestige_level > 0" :level="person.prestige_level" /><span v-if="isDeveloper(person.id)" class="os-chip os-chip--accent">DEV</span></span>
+            <span class="block text-sm text-muted">{{ i18n.t('lb_level_n', { n: person.level || 1 }) }}</span>
+          </span>
+          <ChevronRight v-if="!person.anonymous" class="h-4 w-4 shrink-0 text-muted" />
+        </component>
+      </li>
+    </ul>
+  </OsSheet>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { isAnonymous, useSocketStore } from '@/stores/socket';
-import { useI18nStore } from '@/stores/i18n';
-import { useRouter } from 'vue-router';
-import { Users, X } from 'lucide-vue-next';
-import { isDeveloper } from '@/utils/developers';
+import { computed, ref } from 'vue';
+import { ChevronRight } from 'lucide-vue-next';
+import OsSheet from '@/components/os/OsSheet.vue';
 import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { useI18nStore } from '@/stores/i18n';
+import { isAnonymous, useSocketStore } from '@/stores/socket';
+import { isDeveloper } from '@/utils/developers';
 
-defineProps({
-  // When true, render only the modal (no avatar strip/title); open via the
-  // exposed open() method. Used by the battle view's participant counter.
-  modalOnly: { type: Boolean, default: false },
-});
-
-const socketStore = useSocketStore();
-const router = useRouter();
+// Quién está en Reppy ahora mismo. Con `modal-only` no pinta nada hasta que se llama a `open()`.
+defineProps({ modalOnly: { type: Boolean, default: false } });
+const socket = useSocketStore();
 const i18n = useI18nStore();
-const showModal = ref(false);
-
-defineExpose({ open: () => { showModal.value = true; } });
+const open = ref(false);
+defineExpose({ open: () => { open.value = true; } });
 
 // A los anónimos, si hay varios, se les numera: Atleta anónimo, Atleta anónimo 2…
 const people = computed(() => {
   let count = 0;
-  return socketStore.online.map((person) => {
+  return socket.online.map((person) => {
     if (!isAnonymous(person.id)) return person;
     count += 1;
     return { ...person, anonymous: true, name: count > 1 ? `${i18n.t('x_anon_athlete')} ${count}` : i18n.t('x_anon_athlete') };
   });
 });
-
-const goToProfile = (userId) => {
-  showModal.value = false;
-  router.push({ name: 'profile', params: { userId } });
-};
 </script>
-
-<style scoped>
-.fade-enter-active, .fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-.fade-enter-from, .fade-leave-to {
-  opacity: 0;
-}
-
-@keyframes scale-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
-}
-.animate-scale-in {
-  animation: scale-in 0.2s ease-out;
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.02);
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(16, 185, 129, 0.2);
-  border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(16, 185, 129, 0.4);
-}
-</style>

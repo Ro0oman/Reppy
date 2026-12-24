@@ -153,8 +153,10 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
         `SELECT
            (SELECT COUNT(DISTINCT date) FROM reps WHERE user_id = $1)::int AS workouts,
            (SELECT COUNT(*) FROM friendships WHERE user_id_2 = $1 AND status = 'accepted')::int AS followers,
-           (SELECT COUNT(*) FROM friendships WHERE user_id_1 = $1 AND status = 'accepted')::int AS following`,
-        [userId]
+           (SELECT COUNT(*) FROM friendships WHERE user_id_1 = $1 AND status = 'accepted')::int AS following,
+           EXISTS (SELECT 1 FROM friendships
+                   WHERE (user_id_1 = $1 AND user_id_2 = $2) OR (user_id_1 = $2 AND user_id_2 = $1)) AS is_friend`,
+        [userId, req.user?.id ?? null]
       )
     ]);
 

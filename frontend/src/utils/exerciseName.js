@@ -1,3 +1,6 @@
+// Ejercicios de serie que se guardaron con el nombre escrito en español: se traducen por su slug.
+const SPANISH_ONLY = ['assisted_pullups', 'dead_hang', 'incline_pushups', 'inverted_rows', 'negative_pullups', 'plank', 'scapular_pulls', 'scapular_pushups'];
+
 // Importado de Hevy sin nombre: su slug (`hevy_1A2B…`) no le dice nada a nadie.
 const NAMELESS = /^hevy_/i;
 
@@ -6,6 +9,7 @@ const NAMELESS = /^hevy_/i;
  * escrito a mano; si falta, o repite el slug, se traduce el slug.
  */
 export function exerciseName(t, titleKey, slug = '') {
+  if (SPANISH_ONLY.includes(slug)) return t(`ex_${slug}`);
   const key = titleKey || slug;
   if (NAMELESS.test(key)) return t('ex_imported_generic');
   if (key !== slug && !key.startsWith('ex_')) return key;

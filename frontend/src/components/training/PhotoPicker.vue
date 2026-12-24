@@ -41,6 +41,7 @@ import axios from 'axios';
 import { Camera, ImagePlus, X } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { shrinkImage } from '@/utils/shrinkImage';
 
 const props = defineProps({ date: { type: String, required: true } });
 const emit = defineEmits(['change']);
@@ -62,13 +63,8 @@ const publish = () => {
 };
 
 const upload = async (source) => {
-  // Se reduce antes de subir: menos datos móviles y el servidor trabaja menos.
-  const scale = Math.min(1, 1080 / Math.max(source.width, source.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(source.width * scale);
-  canvas.height = Math.round(source.height * scale);
-  canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-  const res = await axios.post('/api/photos', { date: props.date, image: canvas.toDataURL('image/jpeg', 0.82) });
+  const image = await shrinkImage(source, 1080, { type: 'image/jpeg', quality: 0.82 });
+  const res = await axios.post('/api/photos', { date: props.date, image });
   photos.value.push(res.data);
   publish();
 };
@@ -89,7 +85,7 @@ const pick = (event) => {
   event.target.value = '';
   if (!files.length) return;
   withBusy(async () => {
-    for (const file of files) await upload(await createImageBitmap(file, { imageOrientation: 'from-image' }));
+    for (const file of files) await upload(file);
   });
 };
 
