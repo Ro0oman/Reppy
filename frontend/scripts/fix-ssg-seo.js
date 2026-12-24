@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PAGE_PATHS, pageForPath, pagePath } from '../src/data/landings.js';
+import { MAIN_SCREENSHOTS, screenshot } from '../src/data/screenshots.js';
 import es from '../src/locales/es.js';
 import en from '../src/locales/en.js';
 
@@ -51,13 +52,6 @@ const replaceAttribute = (html, selector, value) => {
   return html.replace(pattern, `$1"${value}"`);
 };
 
-// Capturas reales de la app (móvil). Se repiten en generate-sitemap.js (sitemap de imágenes).
-const APP_SCREENSHOTS = [
-  { url: 'https://reppy.romandev.app/img/screenshots/reppy-inventario-armas-armaduras.webp', es: 'Reppy: inventario con armas, armaduras, cascos y botas con stats RPG', en: 'Reppy: inventory with weapons, armor, helmets and boots with RPG stats' },
-  { url: 'https://reppy.romandev.app/img/screenshots/reppy-registro-repeticiones.webp', es: 'Reppy: registro rápido de repeticiones de dominadas, flexiones y más', en: 'Reppy: quick rep logging for pull-ups, push-ups and more' },
-  { url: 'https://reppy.romandev.app/img/screenshots/reppy-rutinas-calistenia.webp', es: 'Reppy: rutinas de calistenia para principiantes e intermedios', en: 'Reppy: calisthenics routines for beginners and intermediates' }
-];
-
 const softwareAppSchema = (lang, url, description) => ({
   '@type': 'SoftwareApplication',
   name: 'Reppy',
@@ -67,10 +61,10 @@ const softwareAppSchema = (lang, url, description) => ({
   description,
   inLanguage: lang === 'en' ? 'en' : 'es',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-  screenshot: APP_SCREENSHOTS.map(sc => ({ '@type': 'ImageObject', url: sc.url, caption: lang === 'en' ? sc.en : sc.es })),
+  screenshot: MAIN_SCREENSHOTS.map((name) => screenshot(name, lang)).map(({ src, alt }) => ({ '@type': 'ImageObject', url: `${BASE_URL}${src}`, caption: LOCALES[lang][alt] })),
   featureList: lang === 'en'
-    ? ['Free pull-up counter', 'Push-up tracker', 'Dips counter', 'RPG progression', 'Global leaderboard', 'Streak heatmap', 'Community boss fights']
-    : ['Contador de dominadas gratis', 'Tracker de flexiones', 'Contador de fondos', 'Progresión RPG', 'Ranking global', 'Heatmap de racha', 'Boss fights comunitarios']
+    ? ['Free pull-up counter', 'Push-up tracker', 'Dips counter', 'RPG progression', 'Global leaderboard', 'Training calendar and streak', 'Bosses the whole community fights']
+    : ['Contador de dominadas gratis', 'Contador de flexiones', 'Contador de fondos', 'Progresión RPG', 'Ranking global', 'Calendario de entrenos y racha', 'Jefes que derrota toda la comunidad']
 });
 
 const faqSchema = (faqs) => ({

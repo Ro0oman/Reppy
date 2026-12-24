@@ -3,7 +3,7 @@
     <template #aside>
       <RepCounter v-if="page.count" :key="page.count" :exercise="page.count" class="mx-auto w-full max-w-md" />
       <div v-else class="lp-phone mx-auto w-[260px]">
-        <img src="/img/screenshots/reppy-registro-repeticiones.webp" :alt="i18n.t('lp_alt_log')" width="390" height="844" class="lp-phone__img" fetchpriority="high" />
+        <AppShot name="log" class="lp-phone__img" fetchpriority="high" />
       </div>
     </template>
 
@@ -19,6 +19,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import AppShot from '@/components/public/AppShot.vue';
 import AppShots from '@/components/public/AppShots.vue';
 import CompareTable from '@/components/public/CompareTable.vue';
 import PublicPage from '@/components/public/PublicPage.vue';

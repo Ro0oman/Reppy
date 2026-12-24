@@ -1,5 +1,5 @@
 <template>
-  <router-link :to="to" class="lp-btn inline-flex h-12 items-center justify-center rounded-xl bg-primary-500 px-6 text-base font-semibold text-white">
+  <router-link :to="to" class="lp-btn inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-primary-500 px-6 text-base font-semibold text-white">
     {{ i18n.t(auth.isAuthenticated ? 'lp_cta_continue' : 'lp_cta_start') }}
   </router-link>
 </template>

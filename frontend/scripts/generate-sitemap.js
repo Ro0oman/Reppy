@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { MAIN_SCREENSHOTS, screenshot } from '../src/data/screenshots.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,19 +46,14 @@ const staticRoutes = [
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-// Capturas reales de la app: van como <image:image> en la home y en las landings de app
-// (mismas URLs que APP_SCREENSHOTS en fix-ssg-seo.js).
-const SCREENSHOTS = [
-  '/img/screenshots/reppy-inventario-armas-armaduras.webp',
-  '/img/screenshots/reppy-registro-repeticiones.webp',
-  '/img/screenshots/reppy-rutinas-calistenia.webp'
-];
+// Capturas de la app: van como <image:image> en la portada y en las páginas de la app, cada idioma
+// con las suyas.
 const IMAGE_ROUTES = new Set(['', '/app-calistenia', '/calisthenics-app', '/app-dominadas', '/pull-up-app']);
-const imageTags = (path) => IMAGE_ROUTES.has(path)
-  ? SCREENSHOTS.map(p => `    <image:image><image:loc>${BASE_URL}${p}</image:loc></image:image>\n`).join('')
+const imageTags = (path, lang) => IMAGE_ROUTES.has(path)
+  ? MAIN_SCREENSHOTS.map((name) => `    <image:image><image:loc>${BASE_URL}${screenshot(name, lang).src}</image:loc></image:image>\n`).join('')
   : '';
 
-const urlEntry = ({ loc, lastmod, changefreq, priority, esHref, enHref, path = null }) => `  <url>
+const urlEntry = ({ loc, lastmod, changefreq, priority, esHref, enHref, path = null, lang = 'es' }) => `  <url>
     <loc>${loc}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${changefreq}</changefreq>
@@ -65,7 +61,7 @@ const urlEntry = ({ loc, lastmod, changefreq, priority, esHref, enHref, path = n
     <xhtml:link rel="alternate" hreflang="es" href="${esHref}" />
     <xhtml:link rel="alternate" hreflang="en" href="${enHref}" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${esHref}" />
-${path === null ? '' : imageTags(path)}  </url>\n`;
+${path === null ? '' : imageTags(path, lang)}  </url>\n`;
 
 const urlsetOpen = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -90,7 +86,7 @@ const buildPagesSitemap = () => {
       // ES entry
       xml += urlEntry({ loc: esHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref, path: esPath });
       // EN entry
-      xml += urlEntry({ loc: enHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref, path: enPath });
+      xml += urlEntry({ loc: enHref, lastmod, changefreq: route.changefreq, priority: route.priority, esHref, enHref, path: enPath, lang: 'en' });
 
     } else if (langs.includes('en')) {
       // English-only (e.g. /free-rpg-pull-up-counter)

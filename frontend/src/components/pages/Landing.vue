@@ -55,8 +55,7 @@
           </figcaption>
         </figure>
         <div class="lp-phone absolute -left-2 top-10 hidden w-[176px] lg:block">
-          <img src="/img/screenshots/reppy-registro-repeticiones.webp" :alt="i18n.t('lp_alt_log')"
-            width="390" height="844" class="lp-phone__img" loading="eager" />
+          <AppShot name="log" class="lp-phone__img" loading="eager" />
         </div>
       </div>
     </section>
@@ -131,8 +130,8 @@
       <h3 class="mt-16 text-xl font-semibold">{{ i18n.t('lp_bosses_gallery') }}</h3>
       <ul class="lp-strip -mx-5 mt-6 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 md:-mx-8 md:scroll-px-8 md:px-8 lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
         <li v-for="b in bosses" :key="b.img" class="w-[170px] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-surface lg:w-auto">
-          <div class="relative flex aspect-[4/5] items-center justify-center bg-background p-3">
-            <img :src="`/images/bosses/${b.img}`" :alt="b.name" width="200" height="250" loading="lazy" decoding="async" class="max-h-full w-full object-contain" />
+          <div class="relative flex aspect-[4/5] items-center justify-center bg-background" :class="{ 'p-3': !b.scene }">
+            <img :src="`/images/bosses/${b.img}`" :alt="b.name" width="200" height="250" loading="lazy" decoding="async" class="w-full" :class="b.scene ? 'h-full object-cover' : 'max-h-full object-contain'" :style="b.scene && { objectPosition: b.scene }" />
             <span v-if="b.defeated" class="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-xs font-medium text-white/80">{{ i18n.t('lp_boss_defeated') }}</span>
           </div>
           <p class="border-t border-border p-3 text-sm font-semibold leading-snug">{{ b.name }}</p>
@@ -142,7 +141,7 @@
             <p class="text-sm font-semibold leading-snug">{{ i18n.t('lp_boss_next_title') }}</p>
             <p class="text-xs leading-[1.6] text-muted">{{ i18n.t('lp_boss_next_desc') }}</p>
           </div>
-          <StartButton />
+          <StartButton class="!px-3" />
         </li>
       </ul>
     </section>
@@ -152,8 +151,7 @@
       <div class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[auto_1fr] lg:gap-20">
         <div class="order-2 flex justify-center lg:order-1">
           <div class="lp-phone w-[240px] md:w-[270px]">
-            <img src="/img/screenshots/reppy-inventario-armas-armaduras.webp" :alt="i18n.t('lp_alt_gear')"
-              width="390" height="844" class="lp-phone__img" loading="lazy" />
+            <AppShot name="gear" class="lp-phone__img" loading="lazy" />
           </div>
         </div>
         <div class="order-1 space-y-8 lg:order-2">
@@ -200,11 +198,8 @@
       </header>
       <div class="mt-14 grid grid-cols-1 items-start gap-12 md:grid-cols-3 md:gap-6">
         <figure v-for="(row, i) in insideRows" :key="row.title" :class="['space-y-5', i === 1 ? 'md:mt-16' : '']">
-          <div v-if="row.phone" class="lp-phone mx-auto w-[240px] md:w-full md:max-w-[260px]">
-            <img :src="row.src" :alt="row.alt" width="390" height="844" class="lp-phone__img" loading="lazy" />
-          </div>
-          <div v-else class="lp-shot">
-            <img :src="row.src" :alt="row.alt" :width="row.w" :height="row.h" class="w-full rounded-[10px]" loading="lazy" />
+          <div :class="row.shot === 'routines' ? 'lp-phone mx-auto w-[240px] md:w-full md:max-w-[260px]' : 'lp-shot'">
+            <AppShot :name="row.shot" :class="row.shot === 'routines' ? 'lp-phone__img' : 'w-full rounded-[10px]'" loading="lazy" />
           </div>
           <figcaption class="space-y-2">
             <h3 class="text-lg font-semibold">{{ row.title }}</h3>
@@ -232,8 +227,8 @@
             </li>
           </ul>
         </div>
-        <div ref="leaderboardTrigger" class="min-h-[400px] overflow-hidden rounded-2xl border border-border bg-background">
-          <Leaderboard v-if="shouldLoadLeaderboard" />
+        <div ref="leaderboardTrigger" class="min-h-[400px] min-w-0">
+          <Leaderboard v-if="shouldLoadLeaderboard" @view-profile="emit('viewProfile', $event)" />
           <div v-else class="flex items-center justify-center py-24 text-sm text-muted">{{ i18n.t('landing_lb_preparing') }}</div>
         </div>
       </div>
@@ -322,6 +317,7 @@ import axios from 'axios';
 import { Activity, ArrowRight, Check, Github, Trophy, Users } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
 import { publishedPosts } from '@/blogIndex';
+import AppShot from '@/components/public/AppShot.vue';
 import FaqList from '@/components/public/FaqList.vue';
 import PostCard from '@/components/public/PostCard.vue';
 import PublicFooter from '@/components/public/PublicFooter.vue';
@@ -333,6 +329,7 @@ import { getLocalDateString } from '@/utils/dateUtils';
 
 const Leaderboard = defineAsyncComponent(() => import('@/components/social/Leaderboard.vue'));
 
+const emit = defineEmits(['viewProfile']);
 const i18n = useI18nStore();
 const leaderboardTrigger = ref(null);
 const shouldLoadLeaderboard = ref(false);
@@ -342,9 +339,9 @@ const lang = computed(() => (i18n.locale === 'en' ? 'en' : 'es'));
 const facts = computed(() => [i18n.t('lp_fact_free'), i18n.t('lp_fact_web'), i18n.t('lp_fact_open')]);
 
 const insideRows = computed(() => [
-  { title: i18n.t('lp_log_title'), desc: i18n.t('lp_log_desc'), src: '/img/screenshots/reppy-entreno-por-tiempo.webp', alt: i18n.t('lp_alt_time'), w: 780, h: 800 },
-  { title: i18n.t('lp_hist_title'), desc: i18n.t('lp_hist_desc'), src: '/img/screenshots/reppy-historial-entrenos.webp', alt: i18n.t('lp_alt_hist'), w: 780, h: 1247 },
-  { title: i18n.t('lp_routines_title'), desc: i18n.t('lp_routines_desc'), src: '/img/screenshots/reppy-rutinas-calistenia.webp', alt: i18n.t('lp_alt_routines'), phone: true },
+  { title: i18n.t('lp_log_title'), desc: i18n.t('lp_log_desc'), shot: 'timed' },
+  { title: i18n.t('lp_hist_title'), desc: i18n.t('lp_hist_desc'), shot: 'history' },
+  { title: i18n.t('lp_routines_title'), desc: i18n.t('lp_routines_desc'), shot: 'routines' },
 ]);
 
 const guide = ['intro', 'pullups', 'psych', 'nutri', 'concl'];
@@ -392,11 +389,11 @@ const bosses = [
   { name: 'Rathalos', img: 'rathalos.webp', defeated: true },
   { name: 'Baldur', img: 'baldur.webp', defeated: true },
   { name: 'Arthas, El Rey Exánime', img: 'arthas__el_rey_ex_nime.webp', defeated: true },
-  { name: 'Malenia, Espada de Miquella', img: 'malenia__espada_de_miquella.webp', defeated: true },
-  { name: 'Coloso volcánico', img: 'coloso_volcanico.webp', defeated: true },
+  { name: 'Malenia, Espada de Miquella', img: 'malenia__espada_de_miquella.webp', scene: '50% 20%', defeated: true },
+  { name: 'Coloso volcánico', img: 'coloso_volcanico.webp', scene: '50% 50%', defeated: true },
   { name: 'Calamity Ganon', img: 'calamity_ganon.webp' },
-  { name: 'Diablo', img: 'diablo.webp' },
-  { name: 'The Nameless King', img: 'the_nameless_king.webp' },
+  { name: 'Diablo', img: 'diablo.webp', scene: '50% 20%' },
+  { name: 'The Nameless King', img: 'the_nameless_king.webp', scene: '50% 50%' },
 ];
 
 const latestPosts = computed(() => publishedPosts(getLocalDateString()).slice(0, 3));

@@ -90,14 +90,14 @@
             "Contador de fondos (dips)",
             "Contador de muscle ups",
             "Dominadas con lastre (weighted pull-ups)",
-            "Heatmap de actividad estilo GitHub",
-            "Rankings y leaderboard global",
+            "Calendario de días entrenados",
+            "Ranking global y de amigos",
             "Sistema RPG con 7 atributos (STR, DEX, END, VIG, INT, FTH, CHA)",
             "Armas, armaduras, cascos y botas con stats y rarezas",
-            "Campaña de bosses",
+            "Campaña de jefes en solitario",
             "Rutinas personalizadas",
             "Monedas, cofres y tienda de equipo",
-            "Boss fights comunitarios",
+            "Jefes que derrota toda la comunidad",
             "Perfiles sociales públicos",
             "Racha de entrenamiento (streak)",
             "Progreso diario con metas",
@@ -150,6 +150,8 @@
     ═══════════════════════════════════════════════════════════════ -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-3SL67W0LS6"></script>
     <script>
+      // Desarrollar en local no cuenta como visita.
+      window['ga-disable-G-3SL67W0LS6'] = ['localhost', '127.0.0.1'].includes(location.hostname);
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
