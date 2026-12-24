@@ -46,7 +46,7 @@ html[data-ui-style='grafito'] {
 }
 
 html.dark[data-ui-style='grafito'],
-html[data-ui-style='grafito']:not(.dark) :is(.battle-view, .os-arena, .os-mission, .social-card.has-custom-bg) {
+html[data-ui-style='grafito']:not(.dark) :is(.os-arena, .social-card.has-custom-bg) {
   color-scheme: dark;
   --background: 0 0% 0%;
   --surface: 240 4% 10%;

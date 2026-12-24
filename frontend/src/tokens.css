@@ -137,10 +137,9 @@
 }
 
 /* ── Islas oscuras en modo claro ───────────────────────────────
-   La batalla, la arena del jefe, el marco de misión del panel y las
-   publicaciones con fondo cosmético están pensadas en oscuro: en modo
-   claro conservan los tokens oscuros. Son el «momento» de la pantalla. */
-html:not(.dark) :is(.battle-view, .os-arena, .os-mission, .social-card.has-custom-bg) {
+   La arena del jefe y las publicaciones con fondo cosmético están
+   pensadas en oscuro: en modo claro conservan los tokens oscuros. */
+html:not(.dark) :is(.os-arena, .social-card.has-custom-bg) {
   color-scheme: dark;
   --background: 40 12% 5%;
   --surface: 40 15% 7%;
@@ -164,33 +163,9 @@ html:not(.dark) :is(.battle-view, .os-arena, .os-mission, .social-card.has-custo
   color: var(--os-text);
 }
 
-/* ── Modo claro: componentes escritos para fondo oscuro ────────
-   Heredado del pulido de Vibe. Muchas utilidades se eligieron para
-   fondo negro y sobre claro no se leen. Fuera de las islas oscuras
-   se corrigen aquí, hasta que cada vista se limpie en su PR. */
-:where(html:not(.dark)) :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-yellow-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #8a5a00; }
-:where(html:not(.dark)) :is(.text-emerald-200, .text-emerald-300, .text-emerald-400, .text-green-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #1e6b45; }
-:where(html:not(.dark)) :is(.text-blue-200, .text-blue-300, .text-blue-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #2b4cb3; }
-:where(html:not(.dark)) :is(.text-cyan-200, .text-cyan-300, .text-cyan-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #0e6a7a; }
-:where(html:not(.dark)) :is(.text-red-200, .text-red-300, .text-red-400, .text-rose-300, .text-rose-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #b3261e; }
-:where(html:not(.dark)) :is(.text-purple-300, .text-purple-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #5b3fb0; }
-:where(html:not(.dark)) :is(.text-orange-300, .text-orange-400):not(.battle-view *, .os-arena *, .os-mission *) { color: #a8471f; }
-
-/* Velos negros translúcidos: sobre claro dejan losetas grises y sucias. */
-:where(html:not(.dark)) :is(.bg-black\/20, .bg-black\/25, .bg-black\/30):not(.battle-view *, .os-arena *, .os-mission *, .fixed, .fixed *) {
-  background-color: var(--os-panel);
-  border-color: var(--os-line);
-}
-:where(html:not(.dark)) :is(.bg-black\/40, .bg-black\/50, .bg-black\/60):not(.battle-view *, .os-arena *, .os-mission *, .fixed, .fixed *, .social-card.has-custom-bg *) {
-  background-color: var(--os-panel-raised);
-  border-color: var(--os-line);
-}
-
 /* Iconos de cofres y objetos: imágenes blancas para fondo oscuro. */
-:where(html:not(.dark)) :is(img[alt^="chest-"], img[src^="/game-icons/"], img[src^="/assets/chests/"]):not(.battle-view *, .os-arena *, .os-mission *) {
+:where(html:not(.dark)) :is(img[alt^="chest-"], img[src^="/game-icons/"], img[src^="/assets/chests/"]):not(.os-arena *) {
   filter: brightness(0);
   opacity: 0.8;
 }
 
-/* «border-border/NN»: Tailwind no aplica la opacidad sobre el token. */
-[class*="border-border/"] { border-color: var(--os-line); }

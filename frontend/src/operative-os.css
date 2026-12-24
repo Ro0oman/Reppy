@@ -56,12 +56,6 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
   color: var(--os-text);
 }
 
-.os-label {
-  color: var(--os-muted);
-  font: 400 var(--os-type-meta) / 1.35 var(--os-font-body);
-}
-.os-label--orange { color: var(--os-orange); }
-
 .os-num {
   font-family: var(--os-font-mono);
   font-variant-numeric: tabular-nums;
@@ -362,8 +356,6 @@ textarea.os-field { padding-block: 12px; resize: none; }
 .os-shell .border-border {
   border-color: var(--os-line);
 }
-
-.os-shell .tap-card:hover { border-color: var(--os-line-strong) !important; }
 
 /* ── Animaciones ─────────────────────────────────────────── */
 
