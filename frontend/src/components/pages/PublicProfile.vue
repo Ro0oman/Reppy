@@ -229,8 +229,7 @@ async function fetchProfile() {
     // Global rank
     try {
       const rankRes = await axios.get(`/api/leaderboard/global?type=all`);
-      const idx = rankRes.data.findIndex(u => u.id === userId);
-      globalRank.value = idx >= 0 ? idx + 1 : null;
+      globalRank.value = rankRes.data.find((person) => person.id === userId)?.position ?? null;
     } catch {}
 
     updateMeta();

@@ -12,8 +12,13 @@
       <div role="group" :aria-label="i18n.t('pvp_time_limit')">
         <p class="os-section">{{ i18n.t('pvp_time_limit') }}</p>
         <div class="os-tabs mt-2">
-          <button v-for="minutes in MINUTES" :key="minutes" type="button" class="os-tabs__tab" :aria-pressed="form.minutes === minutes" @click="form.minutes = minutes">{{ minutes }} min</button>
+          <button v-for="minutes in MINUTES" :key="minutes" type="button" class="os-tabs__tab" :aria-pressed="!custom && form.minutes === minutes" @click="form.minutes = minutes; custom = false">{{ minutes }} min</button>
+          <button type="button" class="os-tabs__tab" :aria-pressed="custom" @click="custom = true">{{ i18n.t('pvp_custom_time') }}</button>
         </div>
+        <label v-if="custom" class="mt-3 flex items-center gap-3 text-sm text-muted">
+          <input v-model.number="form.minutes" type="number" inputmode="numeric" min="1" max="30" class="os-field os-num !w-24 text-center" :aria-label="i18n.t('pvp_time_limit')" />
+          {{ i18n.t('pvp_custom_time_hint') }}
+        </label>
       </div>
 
       <div role="group" :aria-label="i18n.t('pvp_target_hp')">
@@ -42,13 +47,13 @@
       <SettingsSwitch v-model="form.anticheat" :label="i18n.t('pvp_anticheat')" :description="i18n.t('pvp_anticheat_desc')" />
     </div>
     <template #footer>
-      <button type="button" class="os-command" :disabled="sending || !form.exercises.length" @click="send"><Swords class="h-4 w-4" />{{ i18n.t('pvp_send') }}</button>
+      <button type="button" class="os-command" :disabled="sending || !form.exercises.length || !validTime" @click="send"><Swords class="h-4 w-4" />{{ i18n.t('pvp_send') }}</button>
     </template>
   </OsSheet>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { Swords } from 'lucide-vue-next';
@@ -69,9 +74,11 @@ const router = useRouter();
 const notifications = useNotificationStore();
 
 const EXERCISES = ['pullups', 'pushups', 'dips', 'legs'];
-const MINUTES = [1, 5, 10, 30];
+const MINUTES = [1, 5, 10];
 const LIVES = [3000, 5000, 8000];
 const form = reactive({ exercises: ['pullups', 'pushups'], minutes: 1, hp: 5000, arena: DEFAULT_ARENA, image: '', anticheat: true });
+const custom = ref(false); // la duración se escribe
+const validTime = computed(() => Number.isInteger(form.minutes) && form.minutes >= 1 && form.minutes <= 30);
 const sending = ref(false);
 
 const toggle = (exercise) => {

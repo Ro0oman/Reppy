@@ -1,6 +1,6 @@
 <template>
   <div class="muscle-map">
-    <svg viewBox="0 0 300 320" class="mx-auto h-auto w-full max-w-[320px] select-none" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="25 0 250 242" class="mx-auto h-auto w-full max-w-[280px] select-none" xmlns="http://www.w3.org/2000/svg">
       <!-- Reusable subtle body base (authored around center x=75) -->
       <defs>
         <g id="reppy-figure">
@@ -21,7 +21,7 @@
 
       <!-- ============ FRONT ============ -->
       <g>
-        <text x="75" y="14" text-anchor="middle" class="fig-label">{{ i18n.locale === 'es' ? 'FRENTE' : 'FRONT' }}</text>
+        <text x="75" y="11" text-anchor="middle" class="fig-label">{{ i18n.t('muscles_front') }}</text>
         <use href="#reppy-figure" />
         <!-- shoulders -->
         <ellipse cx="49" cy="62" rx="9" ry="8" :fill="c('shoulders')" class="muscle" />
@@ -44,7 +44,7 @@
 
       <!-- ============ BACK ============ -->
       <g>
-        <text x="225" y="14" text-anchor="middle" class="fig-label">{{ i18n.locale === 'es' ? 'ESPALDA' : 'BACK' }}</text>
+        <text x="225" y="11" text-anchor="middle" class="fig-label">{{ i18n.t('muscles_back') }}</text>
         <use href="#reppy-figure" transform="translate(150,0)" />
         <!-- traps -->
         <path d="M211 56 Q225 52 239 56 Q233 70 225 70 Q217 70 211 56 Z" :fill="c('traps')" class="muscle" />
@@ -72,20 +72,11 @@
       </g>
     </svg>
 
-    <!-- worked-muscle legend -->
-    <div v-if="topMuscles.length" class="mt-2 flex flex-wrap justify-center gap-1.5">
-      <span
-        v-for="m in topMuscles"
-        :key="m.key"
-        class="inline-flex items-center gap-1 rounded-full border border-primary-500/25 bg-primary-500/10 px-2 py-0.5 text-xs font-bold text-primary-500"
-      >
-        <span class="h-1.5 w-1.5 rounded-full bg-primary-500" :style="{ opacity: 0.3 + 0.7 * m.value }"></span>
-        {{ label(m.key) }}
-      </span>
-    </div>
-    <p v-else class="mt-2 text-center text-xs font-semibold text-muted/60">
-      {{ i18n.locale === 'es' ? 'Sin datos musculares' : 'No muscle data' }}
-    </p>
+    <!-- Los más trabajados, de más a menos -->
+    <ul v-if="topMuscles.length" class="mt-3 flex flex-wrap justify-center gap-1.5">
+      <li v-for="m in topMuscles" :key="m.key" class="os-chip"><i class="h-2 w-2 rounded-full bg-primary-500" :style="{ opacity: 0.3 + 0.7 * m.value }"></i>{{ label(m.key) }}</li>
+    </ul>
+    <p v-else class="mt-2 text-center text-sm text-muted">{{ i18n.t('muscles_none') }}</p>
   </div>
 </template>
 
@@ -123,10 +114,5 @@ const topMuscles = computed(() =>
 <style scoped>
 .muscle { transition: fill 0.4s ease; stroke: hsla(var(--foreground) / 0.14); stroke-width: 0.5; }
 .body-base { fill: hsla(var(--foreground) / 0.07); stroke: hsla(var(--foreground) / 0.13); stroke-width: 0.8; }
-.fig-label {
-  fill: hsla(var(--foreground) / 0.45);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-}
+.fig-label { fill: var(--os-muted); font-size: 11px; }
 </style>

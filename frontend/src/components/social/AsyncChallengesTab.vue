@@ -1,384 +1,131 @@
 <template>
-  <div class="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-
-    <!-- Header + New Challenge button -->
-    <div class="flex items-center justify-between gap-3">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight text-foreground">{{ i18n.t('ch24_title') }}</h2>
-        <p class="text-xs text-muted mt-0.5">{{ i18n.t('ch24_subtitle') }}</p>
-      </div>
-      <button
-        @click="showNewModal = true"
-        class="shrink-0 flex items-center gap-2 px-4 py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-semibold transition active:scale-95"
-      >
-        <Plus class="w-3.5 h-3.5" />
-        {{ i18n.t('ch24_new') }}
-      </button>
+  <div class="space-y-6">
+    <div class="flex items-center justify-between gap-4">
+      <p class="min-w-0 text-sm text-muted">{{ i18n.t('ch24_rules') }}</p>
+      <button type="button" class="os-command os-command--sm shrink-0" @click="creating = true"><Plus class="h-4 w-4" />{{ i18n.t('ch24_new') }}</button>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="py-16 flex flex-col items-center gap-4">
-      <div class="w-10 h-10 border-4 border-primary-500/20 border-t-primary-500 animate-spin rounded-full"></div>
-      <p class="text-xs font-semibold text-muted">{{ i18n.t('ch24_loading') }}</p>
-    </div>
-
-    <div v-else-if="loadFailed" class="py-16 flex flex-col items-center gap-4 text-center">
-      <p class="text-xs font-semibold text-muted">{{ i18n.t('pvp_load_failed') }}</p>
-      <button @click="fetchChallenges" class="px-5 py-2.5 bg-primary-500 text-white rounded-xl text-xs font-semibold transition hover:bg-primary-600 active:scale-95">
-        {{ i18n.t('pvp_retry') }}
-      </button>
-    </div>
+    <div v-if="loading" class="h-48 animate-pulse rounded-xl bg-[var(--os-panel)]" :aria-label="i18n.t('x_loading')"></div>
+    <EmptyState v-else-if="failed" :icon="CloudOff" :title="i18n.t('pvp_load_failed')">
+      <button type="button" class="os-command os-command--secondary" @click="load">{{ i18n.t('x_retry') }}</button>
+    </EmptyState>
+    <EmptyState v-else-if="!shown.length" :icon="Target" :title="i18n.t('ch24_empty')" :text="i18n.t('ch24_empty_desc')" />
 
     <template v-else>
-      <!-- Pending (waiting for me to accept) -->
-      <section v-if="received.length" class="space-y-3">
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-amber-500"></div>
-          <h3 class="text-xs font-semibold text-amber-500">{{ i18n.t('pvp_incoming_challenges') }}</h3>
-          <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-xs font-semibold text-amber-500 border border-amber-500/30">{{ received.length }}</span>
-        </div>
-        <div v-for="c in received" :key="c.id" class="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-          <div class="flex items-center gap-3 min-w-0">
-            <UserAvatar :src="c.challenger_avatar" :name="c.challenger_name" class="shrink-0 w-10 h-10 rounded-xl border border-amber-500/30" />
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-foreground tracking-tight truncate">{{ c.challenger_name }}</p>
-              <p class="text-xs text-muted mt-0.5">{{ goalText(c) }} · {{ prizeText(c) }}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button @click="closeChallenge(c.id)" :disabled="acting === c.id" class="px-3 py-2 rounded-xl text-xs font-semibold border border-border text-muted hover:border-red-500/30 hover:text-red-400 transition active:scale-95 disabled:opacity-40">
-              {{ i18n.t('pvp_decline') }}
-            </button>
-            <button @click="acceptChallenge(c.id)" :disabled="acting === c.id" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-black transition active:scale-95 disabled:opacity-40">
-              {{ i18n.t('pvp_accept') }}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Active -->
-      <section v-if="active.length" class="space-y-3">
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-primary-500"></div>
-          <h3 class="text-xs font-semibold text-primary-500">{{ i18n.t('ch24_active') }}</h3>
-        </div>
-        <div v-for="c in active" :key="c.id" class="bg-primary-500/5 border border-primary-500/20 rounded-2xl p-5 space-y-4">
-          <!-- VS header -->
-          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div class="text-center min-w-0">
-              <p class="text-xs font-semibold text-muted truncate">{{ c.mine.name }}</p>
-              <p class="text-3xl font-bold text-foreground tabular-nums">{{ number(c.mine.score) }}</p>
-            </div>
-            <div class="flex flex-col items-center gap-1 text-center">
-              <Swords class="w-5 h-5 text-primary-500" />
-              <span class="text-xs font-semibold text-muted">{{ goalText(c) }}</span>
-              <span class="text-xs font-semibold text-primary-500 font-mono tabular-nums">{{ countdown(c) }}</span>
-            </div>
-            <div class="text-center min-w-0">
-              <p class="text-xs font-semibold text-muted truncate">{{ c.rival.name }}</p>
-              <p class="text-3xl font-bold text-foreground tabular-nums">{{ number(c.rival.score) }}</p>
-            </div>
-          </div>
-          <!-- Lo que lleva cada uno hacia la meta -->
-          <div class="flex items-center gap-2">
-            <div class="h-2 flex-1 bg-foreground/10 rounded-full overflow-hidden">
-              <div class="h-full bg-primary-500 rounded-full transition-[width] duration-700" :style="{ width: goalPercent(c, c.mine) + '%' }"></div>
-            </div>
-            <div class="h-2 flex-1 bg-foreground/10 rounded-full overflow-hidden rotate-180">
-              <div class="h-full bg-amber-500 rounded-full transition-[width] duration-700" :style="{ width: goalPercent(c, c.rival) + '%' }"></div>
-            </div>
-          </div>
-          <p class="text-xs text-center text-muted">{{ i18n.t('ch24_prize', { prize: prizeText(c) }) }}</p>
-        </div>
-      </section>
-
-      <!-- Enviados, sin contestar -->
-      <section v-if="sent.length" class="space-y-3">
-        <h3 class="text-xs font-semibold text-muted">{{ i18n.t('pvp_sent_challenges') }}</h3>
-        <div v-for="c in sent" :key="c.id" class="bg-foreground/[0.02] border border-border rounded-2xl p-4 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-3 min-w-0">
-            <UserAvatar :src="c.challenged_avatar" :name="c.challenged_name" class="shrink-0 w-8 h-8 rounded-xl border border-border text-xs" />
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-foreground truncate">{{ c.challenged_name }}</p>
-              <p class="text-xs text-muted">{{ goalText(c) }} · {{ i18n.t('pvp_pending') }}</p>
-            </div>
-          </div>
-          <button @click="closeChallenge(c.id)" :disabled="acting === c.id" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold border border-border text-muted hover:border-red-500/30 hover:text-red-400 transition active:scale-95 disabled:opacity-40">
-            {{ i18n.t('btn_cancel') }}
-          </button>
-        </div>
-      </section>
-
-      <!-- Finished -->
-      <section v-if="finished.length" class="space-y-3">
-        <h3 class="text-xs font-semibold text-muted">{{ i18n.t('pvp_history') }}</h3>
-        <div v-for="c in finished" :key="c.id" class="bg-foreground/[0.02] border border-border rounded-2xl p-4 flex items-center justify-between gap-4 opacity-70">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-              :class="c.won ? 'bg-emerald-500/20 border border-emerald-500/30' : 'bg-foreground/10 border border-border'">
-              <Trophy v-if="c.won" class="w-4 h-4 text-emerald-500" />
-              <Swords v-else class="w-4 h-4 text-muted" />
-            </div>
-            <div class="min-w-0">
-              <p class="text-xs font-semibold text-foreground truncate">{{ c.rival.name }}</p>
-              <p class="text-xs text-muted">{{ number(c.mine.score) }} – {{ number(c.rival.score) }} · {{ goalText(c) }}</p>
-            </div>
-          </div>
-          <span class="shrink-0 text-xs font-semibold"
-            :class="c.won ? 'text-emerald-500' : c.winner_id ? 'text-muted' : 'text-amber-400'">
-            {{ i18n.t(c.won ? 'ch24_won' : c.winner_id ? 'ch24_lost' : 'pvp_draw') }}
-          </span>
-        </div>
-      </section>
-
-      <!-- Empty state -->
-      <div v-if="!received.length && !active.length && !sent.length && !finished.length" class="py-16 flex flex-col items-center gap-4 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-foreground/5 border border-border flex items-center justify-center">
-          <Swords class="w-7 h-7 text-muted/40" />
-        </div>
-        <div>
-          <p class="text-sm font-semibold text-foreground">{{ i18n.t('ch24_empty') }}</p>
-          <p class="text-xs text-muted mt-1">{{ i18n.t('ch24_empty_desc') }}</p>
-        </div>
-        <button @click="showNewModal = true" class="px-5 py-2.5 bg-primary-500 text-white rounded-xl text-xs font-semibold transition hover:bg-primary-600 active:scale-95">
-          {{ i18n.t('ch24_first') }}
-        </button>
-      </div>
+      <MatchList v-slot="{ item }" :title="i18n.t('pvp_incoming_challenges')" :items="received">
+        <MatchRow :person="item.rival" :text="termsOf(item)">
+          <button type="button" class="os-command os-command--sm" :disabled="acting === item.id" @click="answer(item, 'accept')">{{ i18n.t('ch24_accept') }}</button>
+          <button type="button" class="os-command os-command--sm os-command--secondary" :disabled="acting === item.id" @click="answer(item, 'decline')">{{ i18n.t('pvp_decline') }}</button>
+        </MatchRow>
+      </MatchList>
+      <MatchList v-slot="{ item }" :title="i18n.t('ch24_active')" :items="active" cards>
+        <li class="os-card p-4">
+          <Versus :sides="challengeSides(item, i18n, auth.user?.id)" />
+          <p class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--os-line)] pt-3 text-sm text-muted">
+            <span>{{ i18n.t('ch24_left', { time: formatHoursLeft(msLeft(item)) }) }}</span>
+            <span class="flex items-center gap-2">{{ i18n.t('ch24_prize') }} <PriceTag :item="prizeOf(item)" class="font-semibold text-foreground" /></span>
+          </p>
+        </li>
+      </MatchList>
+      <MatchList v-slot="{ item }" :title="i18n.t('pvp_sent_challenges')" :items="sent">
+        <MatchRow :person="item.rival" :text="termsOf(item)">
+          <template #aside><button type="button" class="os-command os-command--sm os-command--quiet shrink-0" :disabled="acting === item.id" @click="answer(item, 'decline')">{{ i18n.t('pvp_cancel_short') }}</button></template>
+        </MatchRow>
+      </MatchList>
+      <MatchList v-slot="{ item }" :title="i18n.t('pvp_history')" :items="finished">
+        <MatchRow :person="item.rival" :text="[goalOf(item), timeAgo(item.resolved_at || item.expires_at, i18n.locale)].join(' · ')">
+          <template #aside>
+            <p class="shrink-0 text-right">
+              <span class="block font-medium" :class="item.outcome === 'won' ? 'text-[var(--os-success)]' : 'text-foreground'">{{ i18n.t(`match_${item.outcome}`) }}</span>
+              <span class="os-num block text-sm text-muted">{{ i18n.n(item.mine, 0) }} – {{ i18n.n(item.theirs, 0) }}</span>
+            </p>
+          </template>
+        </MatchRow>
+      </MatchList>
     </template>
 
-    <!-- New Challenge Modal -->
-    <Teleport to="body">
-      <div v-if="showNewModal" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="showNewModal = false">
-        <div role="dialog" aria-modal="true" :aria-label="i18n.t('ch24_new_title')" class="w-full max-w-md bg-surface border border-border rounded-2xl p-6 space-y-6 shadow-2xl animate-in slide-in-from-bottom-4 duration-300">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-foreground tracking-tight">{{ i18n.t('ch24_new_title') }}</h3>
-            <button @click="showNewModal = false" :aria-label="i18n.t('btn_cancel')" class="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted hover:text-foreground transition-colors">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <!-- Opponent search -->
-          <div class="space-y-2">
-            <label for="ch24-rival" class="text-xs font-semibold text-muted">{{ i18n.t('ch24_rival') }}</label>
-            <input
-              id="ch24-rival"
-              v-model="search"
-              @input="searchUsers"
-              type="text"
-              autocomplete="off"
-              :placeholder="i18n.t('ch24_search')"
-              class="w-full bg-foreground/[0.04] border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary-500/50 transition-colors"
-            />
-            <div v-if="searchResults.length" class="border border-border rounded-xl overflow-hidden divide-y divide-border">
-              <button
-                v-for="u in searchResults"
-                :key="u.id"
-                @click="selectOpponent(u)"
-                class="w-full flex items-center gap-3 px-4 py-3 hover:bg-foreground/[0.04] transition-colors text-left"
-              >
-                <UserAvatar :src="u.avatar_url" :name="u.name" class="w-8 h-8 rounded-full text-xs" />
-                <span class="text-sm font-semibold text-foreground truncate">{{ u.name }}</span>
-              </button>
-            </div>
-            <p v-if="form.opponentName" class="text-xs text-primary-400 font-semibold">
-              ✓ {{ form.opponentName }}
-            </p>
-          </div>
-
-          <!-- Goal type -->
-          <div class="space-y-2">
-            <p class="text-xs font-semibold text-muted">{{ i18n.t('ch24_goal') }}</p>
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                v-for="(goal, type) in GOALS"
-                :key="type"
-                @click="selectGoal(type)"
-                :aria-pressed="form.goalType === type"
-                class="px-3 py-2.5 rounded-xl border text-xs font-semibold transition"
-                :class="form.goalType === type ? 'bg-primary-500/20 border-primary-500/50 text-primary-400' : 'border-border text-muted hover:border-border/80 hover:text-foreground'"
-              >
-                {{ i18n.t(goal.label) }}
-              </button>
-            </div>
-          </div>
-
-          <!-- Goal value -->
-          <div class="space-y-2">
-            <label for="ch24-target" class="text-xs font-semibold text-muted flex items-center justify-between">
-              <span>{{ i18n.t('ch24_target') }} <span class="text-primary-500 ml-1">{{ goalText({ goal_type: form.goalType, goal_value: form.goalValue }) }}</span></span>
-              <span class="text-amber-400">{{ prizeText(reward) }}</span>
-            </label>
-            <input
-              id="ch24-target"
-              v-model.number="form.goalValue"
-              type="range"
-              :min="goalRange.min"
-              :max="goalRange.max"
-              :step="goalRange.step"
-              class="w-full accent-primary-500"
-            />
-            <div class="flex justify-between text-xs text-muted">
-              <span>{{ number(goalRange.min) }}</span>
-              <span>{{ number(goalRange.max) }}</span>
-            </div>
-          </div>
-
-          <button
-            @click="createChallenge"
-            :disabled="!form.challengedId || creating"
-            class="w-full py-3.5 bg-primary-500 hover:bg-primary-600 disabled:opacity-40 text-white rounded-xl text-xs font-semibold transition active:scale-95"
-          >
-            {{ i18n.t(creating ? 'ch24_sending' : 'ch24_send') }}
-          </button>
-        </div>
-      </div>
-    </Teleport>
+    <NewChallengeSheet v-if="creating" @close="creating = false" @created="load" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useNow } from '@vueuse/core';
-import { Swords, Plus, Trophy, X } from 'lucide-vue-next';
 import axios from 'axios';
-import UserAvatar from '@/components/ui/UserAvatar.vue';
-import { useI18nStore } from '@/stores/i18n';
+import { CloudOff, Plus, Target } from 'lucide-vue-next';
+import PriceTag from '@/components/items/PriceTag.vue';
+import EmptyState from '@/components/os/EmptyState.vue';
+import MatchList from '@/components/social/MatchList.vue';
+import MatchRow from '@/components/social/MatchRow.vue';
+import NewChallengeSheet from '@/components/social/NewChallengeSheet.vue';
+import Versus from '@/components/social/Versus.vue';
 import { useAuthStore } from '@/stores/auth';
+import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
-import { formatClock } from '@/utils/duration';
+import { formatHoursLeft } from '@/utils/duration';
+import { timeAgo } from '@/utils/timeAgo';
+import { challengeSides } from '@/utils/versus';
 
+const auth = useAuthStore();
 const i18n = useI18nStore();
-const authStore = useAuthStore();
-const notifStore = useNotificationStore();
+const notifications = useNotificationStore();
 
 const challenges = ref([]);
 const loading = ref(true);
-const loadFailed = ref(false);
+const failed = ref(false);
 const acting = ref(null);
-const showNewModal = ref(false);
 const creating = ref(false);
-const search = ref('');
-const searchResults = ref([]);
-let searchTimer = null;
 
-// El premio lo decide el servidor (calcReward en backend/async_challenges.js); aquí se adelanta.
-const GOALS = {
-  reps: { label: 'ch24_goal_reps', unit: 'pvp_reps', min: 50, max: 1000, step: 50, start: 100, coinRate: 2, gemEvery: 100 },
-  damage: { label: 'x_boss_damage', unit: 'pvp_damage', min: 500, max: 50000, step: 500, start: 5000, coinRate: 0.04, gemEvery: 5000 },
-};
-const emptyForm = () => ({ challengedId: null, opponentName: '', goalType: 'reps', goalValue: GOALS.reps.start });
-const form = ref(emptyForm());
-const goalRange = computed(() => GOALS[form.value.goalType]);
-const reward = computed(() => {
-  const { coinRate, gemEvery } = goalRange.value;
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  return {
-    reward_coins: clamp(Math.round(form.value.goalValue * coinRate), 50, 2000),
-    reward_gems: clamp(Math.floor(form.value.goalValue / gemEvery), 1, 10),
-  };
-});
-const selectGoal = (type) => { Object.assign(form.value, { goalType: type, goalValue: GOALS[type].start }); };
+/** Cada reto visto desde quien mira: su rival, lo que lleva cada uno y cómo ha acabado. */
+const mine = computed(() => challenges.value.map((challenge) => {
+  const isChallenger = challenge.challenger_id === auth.user?.id;
+  const [first, second] = [
+    { id: challenge.challenger_id, name: challenge.challenger_name, avatar: challenge.challenger_avatar, score: challenge.challenger_score },
+    { id: challenge.challenged_id, name: challenge.challenged_name, avatar: challenge.challenged_avatar, score: challenge.challenged_score },
+  ];
+  const [me, other] = isChallenger ? [first, second] : [second, first];
+  return { ...challenge, isChallenger, rival: other, mine: me.score, theirs: other.score, outcome: !challenge.winner_id ? 'draw' : challenge.winner_id === me.id ? 'won' : 'lost' };
+}));
+const received = computed(() => mine.value.filter((challenge) => challenge.status === 'pending' && !challenge.isChallenger));
+const sent = computed(() => mine.value.filter((challenge) => challenge.status === 'pending' && challenge.isChallenger));
+const active = computed(() => mine.value.filter((challenge) => challenge.status === 'active'));
+const finished = computed(() => mine.value.filter((challenge) => challenge.status === 'finished'));
+const shown = computed(() => [...received.value, ...sent.value, ...active.value, ...finished.value]);
 
-const number = (value) => Number(value || 0).toLocaleString(i18n.locale === 'es' ? 'es-ES' : 'en-GB');
-const goalText = (c) => `${number(c.goal_value)} ${i18n.t(GOALS[c.goal_type]?.unit || c.goal_type)}`;
-const prizeText = (c) => `🏆 ${number(c.reward_coins)} RC + ${c.reward_gems} 💎`;
-const goalPercent = (c, side) => Math.min(100, Math.round((side.score / c.goal_value) * 100));
-
-/** Cada reto visto desde quien mira: lo suyo y lo de su rival. */
-const mine = computed(() => {
-  const me = authStore.user?.id;
-  return challenges.value.map((c) => {
-    const sides = [
-      { id: c.challenger_id, name: c.challenger_name, score: c.challenger_score },
-      { id: c.challenged_id, name: c.challenged_name, score: c.challenged_score },
-    ];
-    if (c.challenged_id === me) sides.reverse();
-    return { ...c, mine: sides[0], rival: sides[1], isMine: c.challenger_id === me, won: Boolean(c.winner_id) && c.winner_id === me };
-  });
-});
-const received = computed(() => mine.value.filter(c => c.status === 'pending' && !c.isMine));
-const sent = computed(() => mine.value.filter(c => c.status === 'pending' && c.isMine));
-const active = computed(() => mine.value.filter(c => c.status === 'active'));
-const finished = computed(() => mine.value.filter(c => c.status === 'finished'));
+const goalOf = (challenge) => i18n.t(challenge.goal_type === 'damage' ? 'ch24_goal_damage_n' : 'people_reps', { n: i18n.n(challenge.goal_value, 0) });
+const prizeOf = (challenge) => ({ price: challenge.reward_coins, price_gems: challenge.reward_gems });
+const termsOf = (challenge) => [goalOf(challenge), i18n.tn('reward_coins', challenge.reward_coins), i18n.tn('reward_gems', challenge.reward_gems)].join(' · ');
 
 const now = useNow({ interval: 1000 });
-const secondsLeft = (c) => Math.max(0, (new Date(c.expires_at) - now.value) / 1000);
-const countdown = (c) => formatClock(secondsLeft(c));
+const msLeft = (challenge) => Math.max(0, new Date(challenge.expires_at) - now.value);
 
-const fetchChallenges = async () => {
+const load = async () => {
   try {
-    const { data } = await axios.get('/api/challenges');
-    challenges.value = data;
-    loadFailed.value = false;
-  } catch (e) {
-    console.error(e);
-    loadFailed.value = challenges.value.length === 0;
+    challenges.value = (await axios.get('/api/challenges')).data;
+    failed.value = false;
+  } catch (error) {
+    console.error('[challenges] load failed', error);
+    failed.value = challenges.value.length === 0;
   } finally {
     loading.value = false;
   }
 };
-
 // Al acabarse el tiempo de uno, el servidor decide quién gana: se vuelve a pedir la lista.
-watch(() => active.value.filter(c => secondsLeft(c) === 0).length, (over, before) => { if (over > before) fetchChallenges(); });
+watch(() => active.value.filter((challenge) => msLeft(challenge) === 0).length, (over, before) => { if (over > before) load(); });
 
-const answer = async (id, action, message = '') => {
-  acting.value = id;
+/** Acepta un reto recibido ('accept'), o lo rechaza o cancela uno enviado ('decline'). */
+const answer = async (challenge, action) => {
+  acting.value = challenge.id;
   try {
-    await axios.post(`/api/challenges/${id}/${action}`);
-    if (message) notifStore.notify(message, 'success');
-  } catch (e) {
-    notifStore.notify(e.response?.data?.message || i18n.t('pvp_action_failed'), 'error');
+    await axios.post(`/api/challenges/${challenge.id}/${action}`);
+    if (action === 'accept') notifications.notify(i18n.t('ch24_accepted'), 'success');
+  } catch (error) {
+    notifications.notify(error.response?.data?.message || i18n.t('pvp_action_failed'), 'error');
   } finally {
-    await fetchChallenges();
+    await load();
     acting.value = null;
   }
 };
-const acceptChallenge = (id) => answer(id, 'accept', i18n.t('ch24_accepted'));
-/** Rechaza un reto recibido o cancela uno enviado. */
-const closeChallenge = (id) => answer(id, 'decline');
 
-const searchUsers = () => {
-  clearTimeout(searchTimer);
-  // Al cambiar el texto, quien estaba elegido deja de estarlo.
-  form.value.challengedId = null;
-  form.value.opponentName = '';
-  if (search.value.trim().length < 2) { searchResults.value = []; return; }
-  searchTimer = setTimeout(async () => {
-    const wanted = search.value;
-    try {
-      const { data } = await axios.get(`/api/social/search?q=${encodeURIComponent(wanted)}`);
-      if (wanted === search.value) searchResults.value = data.filter(u => u.id !== authStore.user?.id).slice(0, 5);
-    } catch (e) {
-      console.error(e);
-    }
-  }, 300);
-};
-
-const selectOpponent = (u) => {
-  clearTimeout(searchTimer);
-  form.value.challengedId = u.id;
-  form.value.opponentName = u.name;
-  search.value = u.name;
-  searchResults.value = [];
-};
-
-const createChallenge = async () => {
-  if (!form.value.challengedId) return;
-  creating.value = true;
-  try {
-    const { challengedId, goalType, goalValue } = form.value;
-    await axios.post('/api/challenges', { challengedId, goalType, goalValue });
-    notifStore.notify(i18n.t('ch24_sent'), 'success');
-    showNewModal.value = false;
-    form.value = emptyForm();
-    search.value = '';
-    await fetchChallenges();
-  } catch (e) {
-    notifStore.notify(e.response?.data?.message || i18n.t('pvp_challenge_failed'), 'error');
-  } finally {
-    creating.value = false;
-  }
-};
-
-onMounted(fetchChallenges);
+onMounted(load);
 </script>

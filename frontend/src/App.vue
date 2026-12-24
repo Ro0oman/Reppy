@@ -222,13 +222,15 @@ const openProfile = (id) => router.push({ name: 'profile', params: { lang: i18n.
 const onStartAction = () => router.push({ name: authStore.isAuthenticated ? 'social' : 'login', params: { lang: i18n.locale } });
 
 // ── Arranque ─────────────────────────────────────────────────
-/** Desbloquea los logros pendientes y los anuncia (una vez por carga de la app). */
+/** Desbloquea los logros pendientes y los anuncia, todos en un aviso (una vez por carga de la app). */
 const checkAchievements = async () => {
   try {
     const { data } = await axios.get('/api/achievements');
-    for (const key of data.newly_unlocked || []) {
-      toastStore.notify(i18n.t('ach_unlocked_toast', { name: i18n.t('ach_name_' + key) }), 'success');
-    }
+    const names = (data.newly_unlocked || []).map((key) => i18n.t('ach_name_' + key));
+    if (!names.length) return;
+    toastStore.notify(names.length > 2
+      ? i18n.t('ach_unlocked_many', { n: names.length, names: i18n.list(names.slice(0, 2)) })
+      : i18n.tn('ach_unlocked', names.length, { names: i18n.list(names) }), 'success');
   } catch { /* los logros no deben molestar si falla */ }
 };
 

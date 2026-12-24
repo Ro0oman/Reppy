@@ -1,15 +1,15 @@
 <template>
   <Transition name="toast">
     <div v-if="store.visible" class="toast" :role="store.type === 'error' ? 'alert' : 'status'">
-      <component :is="ICONS[store.type] || Info" class="mt-0.5 h-5 w-5 shrink-0" :class="COLORS[store.type]" />
-      <div class="min-w-0 flex-1">
-        <p class="text-[0.9375rem] font-medium leading-snug">{{ store.message }}</p>
+      <component :is="ICONS[store.type] || Info" class="mt-2.5 h-5 w-5 shrink-0" :class="COLORS[store.type]" />
+      <div class="min-w-0 flex-1 py-2.5">
+        <p class="text-[0.9375rem] font-medium leading-5">{{ store.message }}</p>
         <div v-if="store.showCopyLogs" class="-ml-2 mt-1 flex flex-wrap">
           <button type="button" class="toast__action" @click="handleCopyLogs">{{ copyLabel }}</button>
           <button type="button" class="toast__action" @click="sendLogsViaEmail">{{ i18n.t('notif_email_logs') }}</button>
         </div>
       </div>
-      <button type="button" class="os-iconbtn -mr-2 -mt-2" :aria-label="i18n.t('notif_close')" @click="store.hide"><X class="h-4 w-4" /></button>
+      <button type="button" class="os-iconbtn" :aria-label="i18n.t('notif_close')" @click="store.hide"><X class="h-4 w-4" /></button>
     </div>
   </Transition>
 </template>
@@ -46,7 +46,7 @@ const handleCopyLogs = async () => {
   display: flex;
   gap: 12px;
   width: min(26rem, calc(100vw - 24px));
-  padding: 14px 14px 14px 16px;
+  padding: 8px 8px 8px 16px;
   transform: translateX(-50%);
   border: 1px solid var(--os-line-strong);
   border-radius: var(--os-radius-card);

@@ -1,252 +1,82 @@
 <template>
-  <div class="min-h-screen bg-background p-3 md:p-8 flex flex-col gap-4 md:gap-6 overflow-y-auto relative custom-scrollbar">
+  <div class="mx-auto flex min-h-[100dvh] w-full max-w-2xl flex-col gap-5 px-4 pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))]">
+    <header class="flex items-center gap-1">
+      <button type="button" class="os-iconbtn -ml-2.5" :aria-label="i18n.t('page_back')" @click="leave"><ChevronLeft class="h-6 w-6" /></button>
+      <h1 class="min-w-0 flex-1 truncate text-xl text-foreground">{{ i18n.t('pvp_page_title') }}</h1>
+      <button v-if="isActive && isParticipant" type="button" class="os-iconbtn" :disabled="confettiCooldown" :aria-label="i18n.t('pvp_confetti')" :title="i18n.t('pvp_confetti')" @click="sendConfetti"><PartyPopper class="h-5 w-5" /></button>
+    </header>
+
     <!-- Cargando, o no se puede enseñar -->
-    <div v-if="!fight" class="relative z-10 m-auto w-full max-w-md text-center">
-      <Loader2 v-if="!loadError" class="w-10 h-10 text-primary-500 animate-spin mx-auto" />
-      <section v-else class="bg-surface border border-border rounded-2xl p-8 space-y-4">
-        <Swords class="w-10 h-10 text-muted/40 mx-auto" />
-        <h1 class="text-lg font-semibold text-foreground">
-          {{ i18n.t(loadError === 'not_found' ? 'pvp_not_found' : 'pvp_load_failed') }}
-        </h1>
-        <div class="flex justify-center gap-3">
-          <button v-if="loadError !== 'not_found'" @click="refresh" class="px-6 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-semibold transition">
-            {{ i18n.t('pvp_retry') }}
-          </button>
-          <button @click="leave" class="px-6 py-3 bg-foreground/[0.06] hover:bg-foreground/10 text-foreground border border-border rounded-xl text-xs font-semibold transition">
-            {{ i18n.t('pvp_return') }}
-          </button>
-        </div>
-      </section>
-    </div>
+    <EmptyState v-if="loadError" :icon="Swords" :title="i18n.t(loadError === 'not_found' ? 'pvp_not_found' : 'pvp_load_failed')">
+      <button v-if="loadError !== 'not_found'" type="button" class="os-command" @click="refresh">{{ i18n.t('x_retry') }}</button>
+      <button type="button" class="os-command os-command--secondary" @click="leave">{{ i18n.t('pvp_return') }}</button>
+    </EmptyState>
+    <div v-else-if="!fight" class="h-80 animate-pulse rounded-xl bg-[var(--os-panel)]" :aria-label="i18n.t('x_loading')"></div>
 
     <template v-else>
-      <!-- Battlefield Background Effects -->
-      <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-        <img :src="arenaImage(fight.battlefield)" alt="" class="w-full h-full object-cover opacity-30" @error="showDefaultArena" />
-        <div class="absolute inset-0 bg-background/60 backdrop-blur-[1px]"></div>
-        <div v-if="fight.battlefield === 'Neon Gym'" class="absolute inset-0 opacity-20 bg-gradient-to-tr from-cyan-500/20 via-purple-500/20 to-cyan-500/20"></div>
-        <div v-if="fight.battlefield === 'Dark Arena'" class="absolute inset-0 opacity-40 shadow-[inset_0_0_200px_rgba(255,0,0,0.2)]"></div>
-      </div>
-
-      <!-- Header: Health Bars & Timer -->
-      <div class="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-12">
-        <!-- Player 1 HP -->
-        <div class="space-y-2 min-w-0">
-          <div class="flex flex-wrap justify-between items-end gap-x-2">
-            <span class="text-xs font-semibold text-foreground truncate max-w-full">{{ fight.challenger_name }}</span>
-            <span class="text-xs font-semibold text-foreground tabular-nums">{{ fight.hp1 }} / {{ fight.max_hp }}</span>
-          </div>
-          <div class="h-6 bg-foreground/10 rounded-full border border-border overflow-hidden p-1">
-            <div
-              class="h-full rounded-full transition-[width] duration-500 ease-out"
-              :class="hpColor(fight.hp1)"
-              :style="{ width: hpPercent(fight.hp1) + '%' }"
-            ></div>
+      <!-- La arena: quién lucha, la vida de cada uno y el reloj -->
+      <section class="os-arena arena">
+        <img :src="arenaImage(fight.battlefield)" alt="" class="arena__image" @error="showDefaultArena" />
+        <p v-if="fight.status === 'pending' || isActive" class="arena__clock os-num" :class="{ 'arena__clock--last': isActive && secondsLeft <= 10 }" role="timer" :aria-label="i18n.t('pvp_time')">{{ formatClock(isActive ? secondsLeft : fight.time_limit) }}</p>
+        <div class="arena__fighters">
+          <div v-for="(fighter, i) in fighters" :key="fighter.id" ref="corners" class="arena__fighter" :class="{ 'arena__fighter--right': i, 'arena__fighter--down': fighter.down }">
+            <UserAvatar :src="fighter.avatar" :name="fighter.name" class="h-20 w-20 rounded-full border-2 border-white/80 !bg-[#2a2a2d] text-3xl !text-white sm:h-24 sm:w-24" />
+            <p class="mt-2 flex max-w-full items-center gap-1.5 font-semibold text-white"><span class="truncate">{{ fighter.name }}</span><Trophy v-if="fighter.won" class="h-4 w-4 shrink-0 text-amber-400" :aria-label="i18n.t('pvp_card_winner')" /></p>
+            <span class="arena__life" :class="`arena__life--${fighter.tone}`" role="progressbar" :aria-label="fighter.name" :aria-valuenow="Math.round(fighter.percent)" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${fighter.percent}%` }"></i></span>
+            <p class="text-sm tabular-nums text-white/80"><b class="os-num font-semibold text-white">{{ fighter.value }}</b> {{ fighter.unit }}</p>
           </div>
         </div>
+      </section>
 
-        <!-- Center: Timer -->
-        <div class="flex flex-col items-center gap-1 min-w-[80px]">
-          <div class="min-w-16 h-16 px-2 rounded-2xl bg-surface border-2 border-primary-500 flex items-center justify-center">
-            <span class="text-2xl font-bold text-foreground tabular-nums" :class="{ 'text-red-500': isActive && secondsLeft < 10 }">
-              {{ formatClock(isActive ? secondsLeft : fight.time_limit) }}
-            </span>
+      <!-- Terminado -->
+      <section v-if="result" class="os-card p-5">
+        <h2 class="text-2xl font-semibold text-foreground">{{ result.title }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ result.text }}</p>
+        <dl class="os-rows mt-4 border-t border-[var(--os-line)]">
+          <div v-for="fighter in fighters" :key="fighter.id" class="flex items-baseline justify-between gap-3 py-3">
+            <dt class="min-w-0 truncate text-foreground">{{ fighter.name }}</dt>
+            <dd class="shrink-0 text-sm text-muted"><b class="os-num text-base font-semibold text-foreground">{{ i18n.n(fighter.damage, 0) }}</b> {{ i18n.t('pvp_damage') }}</dd>
           </div>
-          <span class="text-xs font-semibold text-primary-500">{{ i18n.t('pvp_time') }}</span>
+        </dl>
+        <button type="button" class="os-command mt-3 w-full" @click="leave">{{ i18n.t('pvp_return') }}</button>
+      </section>
+
+      <!-- Se acabó el tiempo: el servidor está haciendo las cuentas -->
+      <p v-else-if="isActive && secondsLeft === 0" role="status" class="flex items-center justify-center gap-2 py-6 text-muted"><Loader2 class="h-4 w-4 animate-spin" />{{ i18n.t('pvp_closing') }}</p>
+
+      <!-- En marcha: apuntar series -->
+      <form v-else-if="isActive && isParticipant" class="space-y-4" @submit.prevent="logSet(reps)">
+        <div class="os-tabs" role="group" :aria-label="i18n.t('pvp_exercise')">
+          <button v-for="slug in fight.allowed_exercises" :key="slug" type="button" class="os-tabs__tab" :aria-pressed="slug === exercise" @click="exercise = slug">{{ i18n.t(slug) }}</button>
         </div>
-
-        <!-- Player 2 HP -->
-        <div class="space-y-2 min-w-0 text-right">
-          <div class="flex flex-wrap-reverse justify-between items-end gap-x-2">
-            <span class="text-xs font-semibold text-foreground tabular-nums">{{ fight.hp2 }} / {{ fight.max_hp }}</span>
-            <span class="text-xs font-semibold text-foreground truncate max-w-full">{{ fight.challenged_name }}</span>
-          </div>
-          <div class="h-6 bg-foreground/10 rounded-full border border-border overflow-hidden p-1">
-            <div
-              class="h-full rounded-full transition-[width] duration-500 ease-out ml-auto"
-              :class="hpColor(fight.hp2)"
-              :style="{ width: hpPercent(fight.hp2) + '%' }"
-            ></div>
-          </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button v-for="amount in QUICK_REPS[exercise] || [5, 10]" :key="amount" type="button" class="quick os-num" :disabled="blocked" :aria-label="i18n.t('pvp_log_n', { n: amount, exercise: i18n.t(exercise) })" @click="logSet(amount)">+{{ amount }}</button>
+          <input v-model.number="reps" type="number" inputmode="numeric" min="1" max="500" class="os-field os-num !min-h-[64px] text-center !text-2xl font-semibold" :aria-label="i18n.t('pvp_reps')" :placeholder="i18n.t('pvp_other')" />
         </div>
-      </div>
+        <button type="submit" class="os-command w-full" :disabled="blocked || !reps">{{ i18n.t(resting ? 'pvp_rest' : 'pvp_log_reps') }}</button>
+        <p class="text-center text-sm text-muted">{{ i18n.t('pvp_rest_text') }}</p>
+      </form>
+      <p v-else-if="isActive" class="py-6 text-center text-muted">{{ i18n.t('pvp_watching') }}</p>
 
-      <!-- Main Arena -->
-      <div class="relative z-10 flex-1 w-full max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-center gap-6 md:gap-24 py-6 md:py-12">
-        <div class="relative group" :class="{ 'opacity-50 grayscale scale-95': fight.hp1 <= 0 }">
-          <div class="absolute -inset-4 bg-primary-500/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <UserAvatar :src="fight.challenger_avatar" :name="fight.challenger_name" class="relative w-32 h-32 md:w-56 md:h-56 rounded-full border-4 border-border text-5xl animate-float" />
-          <div class="absolute -bottom-6 inset-x-0 text-center">
-            <div class="px-4 py-1 bg-foreground/85 border border-border rounded-full text-xs font-semibold text-background inline-block whitespace-nowrap">
-              {{ fight.damage1 }} {{ i18n.t('pvp_total_dmg') }}
-            </div>
-          </div>
+      <!-- Sin aceptar -->
+      <section v-else-if="fight.status === 'pending'" class="os-card p-5">
+        <h2 class="text-xl font-semibold text-foreground">{{ i18n.t(isChallenged ? 'pvp_received_from' : 'pvp_waiting_for', { name: rival.name }) }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ i18n.t(isChallenged ? 'pvp_request_desc' : 'pvp_waiting_desc') }}</p>
+        <dl class="os-rows mt-4 border-t border-[var(--os-line)] text-sm">
+          <div v-for="term in terms" :key="term.label" class="flex items-baseline justify-between gap-4 py-2.5"><dt class="text-muted">{{ term.label }}</dt><dd class="text-right text-foreground">{{ term.value }}</dd></div>
+        </dl>
+        <div class="mt-4 flex gap-2 [&>*]:flex-1">
+          <template v-if="isChallenged">
+            <button type="button" class="os-command !flex-[2]" :disabled="answering" @click="answer('accept')">{{ i18n.t('pvp_accept_challenge') }}</button>
+            <button type="button" class="os-command os-command--secondary" :disabled="answering" @click="answer('decline')">{{ i18n.t('pvp_decline') }}</button>
+          </template>
+          <button v-else type="button" class="os-command os-command--secondary" :disabled="answering" @click="answer('decline')">{{ i18n.t('pvp_cancel') }}</button>
         </div>
+      </section>
 
-        <!-- VS Emblem -->
-        <div class="shrink-0 flex flex-col items-center gap-2 md:gap-4">
-          <div class="w-14 h-14 md:w-20 md:h-20 rounded-full bg-surface border-2 md:border-4 border-border flex items-center justify-center shadow-2xl relative overflow-hidden">
-            <div class="absolute inset-0 bg-gradient-to-tr from-primary-500/20 to-transparent"></div>
-            <span class="text-3xl font-bold text-primary-500 z-10">{{ i18n.t('pvp_vs') }}</span>
-          </div>
-          <div class="flex flex-col items-center text-center">
-            <span class="text-xs font-semibold text-muted">{{ arenaName }}</span>
-            <div class="flex flex-wrap justify-center items-center gap-2 mt-2">
-              <span v-for="ex in fight.allowed_exercises" :key="ex" class="px-2 py-0.5 bg-foreground/[0.06] border border-border rounded text-xs font-bold text-muted">
-                {{ i18n.t(ex) }}
-              </span>
-              <span v-if="fight.anticheat_enabled === false" class="px-2 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded text-xs font-bold text-amber-500">
-                {{ i18n.t('pvp_no_anticheat') }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Challenged Avatar Area -->
-        <div class="relative group" :class="{ 'opacity-50 grayscale scale-95': fight.hp2 <= 0 }">
-          <div class="absolute -inset-4 bg-primary-500/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          <UserAvatar :src="fight.challenged_avatar" :name="fight.challenged_name" class="relative w-32 h-32 md:w-56 md:h-56 rounded-full border-4 border-border text-5xl animate-float" style="animation-delay: -2s" />
-          <div class="absolute -bottom-6 inset-x-0 text-center">
-            <div class="px-4 py-1 bg-foreground/85 border border-border rounded-full text-xs font-semibold text-background inline-block whitespace-nowrap">
-              {{ fight.damage2 }} {{ i18n.t('pvp_total_dmg') }}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Controls Footer -->
-      <div class="relative z-10 w-full max-w-4xl mx-auto mt-auto mb-4 md:mb-8">
-        <!-- Se acabó el tiempo: el servidor está haciendo las cuentas -->
-        <p v-if="isActive && secondsLeft === 0" role="status" class="flex items-center justify-center gap-3 text-xs font-semibold text-muted">
-          <Loader2 class="w-4 h-4 animate-spin" /> {{ i18n.t('pvp_closing') }}
-        </p>
-
-        <div v-else-if="isActive && isParticipant" class="space-y-6">
-          <div class="flex overflow-x-auto no-scrollbar gap-3 pb-2">
-            <button
-              v-for="btn in quickButtons"
-              :key="`${btn.exercise}-${btn.reps}`"
-              @click="logSet(btn.exercise, btn.reps)"
-              :disabled="logging || resting"
-              class="shrink-0 px-6 py-4 bg-surface border border-border rounded-2xl flex flex-col items-center gap-1 transition hover:border-primary-500/50 hover:bg-primary-500/5 active:scale-95 disabled:opacity-30"
-            >
-              <span class="text-lg font-semibold text-foreground">+{{ btn.reps }}</span>
-              <span class="text-xs font-bold text-muted">{{ i18n.t(btn.exercise) }}</span>
-            </button>
-          </div>
-
-          <form class="flex flex-wrap items-center gap-3 md:gap-4" @submit.prevent="logSet(manualEx, manualReps)">
-            <div class="flex-1 min-w-[220px] flex gap-2">
-              <select v-model="manualEx" :aria-label="i18n.t('pvp_exercise')" class="bg-surface border border-border rounded-xl px-4 py-3 text-xs font-semibold text-foreground outline-none focus:border-primary-500/50">
-                <option v-for="ex in fight.allowed_exercises" :key="ex" :value="ex">{{ i18n.t(ex) }}</option>
-              </select>
-              <input
-                v-model.number="manualReps"
-                type="number"
-                inputmode="numeric"
-                min="1"
-                max="500"
-                :aria-label="i18n.t('pvp_reps')"
-                :placeholder="i18n.t('pvp_reps')"
-                class="flex-1 min-w-0 bg-surface border border-border rounded-xl px-4 py-3 text-sm font-semibold text-foreground outline-none focus:border-primary-500/50"
-              />
-            </div>
-            <button
-              type="submit"
-              :disabled="logging || resting || !manualReps"
-              class="flex-1 md:flex-none px-6 md:px-10 py-3 bg-primary-500 hover:bg-primary-600 text-white rounded-xl text-xs font-semibold transition disabled:opacity-50"
-            >
-              {{ i18n.t(logging ? 'pvp_syncing' : resting ? 'pvp_rest' : 'pvp_log_reps') }}
-            </button>
-
-            <button
-              type="button"
-              @click="sendConfetti"
-              :disabled="confettiCooldown"
-              :aria-label="i18n.t('pvp_confetti')"
-              :title="i18n.t('pvp_confetti')"
-              class="p-3 bg-foreground/[0.06] border border-border rounded-xl hover:bg-foreground/10 transition text-foreground disabled:opacity-30"
-            >
-              <Zap class="w-5 h-5" :class="{ 'motion-safe:animate-bounce': !confettiCooldown }" />
-            </button>
-          </form>
-        </div>
-
-        <p v-else-if="isActive" class="text-center text-xs font-semibold text-muted">{{ i18n.t('pvp_watching') }}</p>
-
-        <div v-else-if="fight.status === 'pending' && isChallenged" class="bg-primary-500/10 border border-primary-500/30 rounded-2xl p-6 md:p-8 text-center space-y-6">
-          <h2 class="text-2xl font-bold text-foreground">{{ i18n.t('pvp_request_received') }}</h2>
-          <p class="text-sm text-muted">{{ i18n.t('pvp_request_desc') }}</p>
-          <div class="flex flex-wrap justify-center gap-3">
-            <button @click="answer('accept')" :disabled="answering" class="px-8 md:px-12 py-4 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50">
-              {{ i18n.t('pvp_accept_challenge') }}
-            </button>
-            <button @click="answer('decline')" :disabled="answering" class="px-8 py-4 bg-foreground/[0.06] hover:bg-foreground/10 text-muted border border-border rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50">
-              {{ i18n.t('pvp_decline') }}
-            </button>
-          </div>
-        </div>
-
-        <div v-else-if="fight.status === 'pending'" class="bg-foreground/[0.03] border border-border rounded-2xl p-6 md:p-8 text-center space-y-4">
-          <Loader2 class="w-8 h-8 md:w-10 md:h-10 text-primary-500 animate-spin mx-auto" />
-          <h2 class="text-lg md:text-xl font-bold text-foreground">{{ i18n.t('pvp_waiting') }}</h2>
-          <p class="text-xs text-muted font-bold">{{ i18n.t('pvp_waiting_desc') }}</p>
-          <div class="flex flex-wrap justify-center gap-3 pt-2">
-            <button @click="leave" class="px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground rounded-xl text-xs font-semibold transition">
-              {{ i18n.t('x_pvp_leave') }}
-            </button>
-            <button @click="answer('decline')" :disabled="answering" class="px-6 py-2 text-muted hover:text-red-500 rounded-xl text-xs font-semibold transition disabled:opacity-50">
-              {{ i18n.t('pvp_cancel') }}
-            </button>
-          </div>
-        </div>
-
-        <div v-else-if="fight.status === 'declined' || fight.status === 'cancelled'" class="bg-surface border border-border rounded-2xl p-6 md:p-8 text-center space-y-4">
-          <h2 class="text-lg md:text-xl font-bold text-foreground">{{ i18n.t(`pvp_${fight.status}`) }}</h2>
-          <button @click="leave" class="px-6 py-2 bg-foreground/[0.05] hover:bg-foreground/[0.1] text-foreground rounded-xl text-xs font-semibold transition">
-            {{ i18n.t('pvp_return') }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Winner Overlay -->
-      <Transition name="fade">
-        <div v-if="result" role="dialog" aria-modal="true" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-background/90 backdrop-blur-xl">
-          <div class="pvp-result-card p-8 md:p-12 text-center space-y-8 max-w-md w-full">
-            <div class="relative inline-block">
-              <component :is="result.winner ? Trophy : Swords" class="w-20 h-20 text-amber-500 mx-auto" />
-              <div class="absolute inset-0 bg-amber-500/20 blur-3xl rounded-full"></div>
-            </div>
-
-            <div class="space-y-2">
-              <h2 class="text-xs font-semibold" :class="result.lost ? 'text-muted' : 'text-primary-500'">{{ i18n.t(result.title) }}</h2>
-              <h1 v-if="result.winner" class="text-4xl font-bold text-foreground break-words">{{ result.winner }}</h1>
-              <p v-if="result.lost" class="text-xs text-muted">{{ i18n.t('pvp_winner_is_rival') }}</p>
-            </div>
-
-            <table class="w-full border-y border-border text-xs">
-              <thead class="text-muted">
-                <tr>
-                  <td class="py-3"></td>
-                  <th scope="col" class="py-3 font-bold">{{ i18n.t('pvp_total_dmg') }}</th>
-                  <th scope="col" class="py-3 font-bold">{{ i18n.t('pvp_hp_remaining') }}</th>
-                </tr>
-              </thead>
-              <tbody class="text-foreground font-semibold tabular-nums">
-                <tr v-for="row in result.rows" :key="row.id">
-                  <th scope="row" class="pb-3 pr-2 text-left break-words">{{ row.name }}</th>
-                  <td class="pb-3 text-lg">{{ row.damage }}</td>
-                  <td class="pb-3 text-lg">{{ row.hp }}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            <button @click="leave" class="w-full py-4 bg-foreground/[0.06] hover:bg-foreground/10 text-foreground border border-border rounded-2xl text-xs font-semibold transition">
-              {{ i18n.t('pvp_return') }}
-            </button>
-          </div>
-        </div>
-      </Transition>
+      <EmptyState v-else :icon="Swords" :title="i18n.t(`pvp_${fight.status}`)">
+        <button type="button" class="os-command os-command--secondary" @click="leave">{{ i18n.t('pvp_return') }}</button>
+      </EmptyState>
     </template>
   </div>
 </template>
@@ -255,8 +85,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import confetti from 'canvas-confetti';
-import { Loader2, Swords, Trophy, Zap } from 'lucide-vue-next';
+import { ChevronLeft, Loader2, PartyPopper, Swords, Trophy } from 'lucide-vue-next';
+import EmptyState from '@/components/os/EmptyState.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useCountdown } from '@/composables/useCountdown';
 import { useAuthStore } from '@/stores/auth';
@@ -264,18 +94,20 @@ import { useDamageStore } from '@/stores/damage';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 import { useSocketStore } from '@/stores/socket';
-import { formatClock } from '@/utils/duration';
-import { arenaImage, isCustomArena, showDefaultArena } from '@/utils/pvpArenas';
+import { celebrate } from '@/utils/celebrate';
+import { formatClock, formatDuration } from '@/utils/duration';
+import { arenaImage, arenaNameKey, showDefaultArena } from '@/utils/pvpArenas';
+import { duelSides } from '@/utils/versus';
 
 const route = useRoute();
 const router = useRouter();
-const authStore = useAuthStore();
+const auth = useAuthStore();
 const i18n = useI18nStore();
-const notificationStore = useNotificationStore();
+const notifications = useNotificationStore();
 const damageStore = useDamageStore();
 const socketStore = useSocketStore();
 
-// Repeticiones de los botones rápidos de cada ejercicio.
+// Repeticiones de los botones rápidos de cada ejercicio: un toque y a seguir.
 const QUICK_REPS = { pullups: [5, 10], pushups: [10, 20], dips: [8, 15], legs: [10, 20], muscleups: [3, 5], weighted_pullups: [3, 6] };
 // Los que impone el servidor entre dos series (SET_COOLDOWN_SECONDS en backend/utils/pvp_logic.js)
 // y entre dos lanzamientos de confeti.
@@ -291,40 +123,42 @@ const answering = ref(false);
 const logging = ref(false);
 const resting = ref(false);
 const confettiCooldown = ref(false);
-const manualEx = ref('');
-const manualReps = ref(null);
+const exercise = ref('');
+const reps = ref(null);
+const corners = ref([]);
 
 let mounted = true;
-const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const myId = computed(() => authStore.user?.id);
-const isChallenger = computed(() => Boolean(fight.value) && fight.value.challenger_id === myId.value);
-const isChallenged = computed(() => Boolean(fight.value) && fight.value.challenged_id === myId.value);
-const isParticipant = computed(() => isChallenger.value || isChallenged.value);
+const myId = computed(() => auth.user?.id);
+const isChallenged = computed(() => fight.value?.challenged_id === myId.value);
+const isParticipant = computed(() => isChallenged.value || fight.value?.challenger_id === myId.value);
 const isActive = computed(() => fight.value?.status === 'active');
+const blocked = computed(() => logging.value || resting.value);
 
-const arenaName = computed(() => isCustomArena(fight.value.battlefield) ? i18n.t('pvp_custom_bg') : fight.value.battlefield);
-const quickButtons = computed(() => fight.value.allowed_exercises
-  .flatMap(exercise => (QUICK_REPS[exercise] || [5, 10]).map(reps => ({ exercise, reps }))));
+const fighters = computed(() => duelSides(fight.value, i18n, myId.value).map((side) => ({
+  ...side, down: side.percent === 0 || (Boolean(fight.value.winner_id) && !side.won),
+})));
+const rival = computed(() => fighters.value.find((fighter) => fighter.id !== myId.value) || fighters.value[1]);
 
-const hpPercent = (hp) => Math.min(100, Math.max(0, (hp / fight.value.max_hp) * 100));
-const hpColor = (hp) => hpPercent(hp) > 50 ? 'bg-emerald-500' : hpPercent(hp) > 20 ? 'bg-amber-500' : 'bg-red-500';
+const terms = computed(() => [
+  { label: i18n.t('pvp_allowed_exercises'), value: i18n.list(fight.value.allowed_exercises.map((slug) => i18n.t(slug))) },
+  { label: i18n.t('pvp_time_limit'), value: formatDuration(fight.value.time_limit) },
+  { label: i18n.t('pvp_target_hp'), value: i18n.n(fight.value.max_hp, 0) },
+  { label: i18n.t('pvp_select_battlefield'), value: i18n.t(arenaNameKey(fight.value.battlefield)) },
+  { label: i18n.t('pvp_cap'), value: i18n.t(fight.value.anticheat_enabled === false ? 'pvp_cap_off' : 'pvp_cap_on') },
+]);
 
 const result = computed(() => {
-  const f = fight.value;
-  if (f?.status !== 'completed') return null;
-  const rows = [
-    { id: f.challenger_id, name: f.challenger_name, damage: f.damage1, hp: f.hp1 },
-    { id: f.challenged_id, name: f.challenged_name, damage: f.damage2, hp: f.hp2 },
-  ];
-  const winner = rows.find(row => row.id === f.winner_id)?.name;
-  const lost = Boolean(winner) && isParticipant.value && f.winner_id !== myId.value;
-  return { rows, winner, lost, title: !winner ? 'pvp_draw' : lost ? 'pvp_defeat' : 'pvp_victory' };
+  if (fight.value?.status !== 'completed') return null;
+  const winner = fighters.value.find((fighter) => fighter.won);
+  if (!winner) return { title: i18n.t('match_draw'), text: i18n.t('pvp_result_draw') };
+  const byLife = fighters.value.some((fighter) => fighter.percent === 0);
+  const text = i18n.t(byLife ? 'pvp_result_life' : 'pvp_result_time');
+  if (!isParticipant.value) return { title: i18n.t('pvp_won_by', { name: winner.name }), text };
+  const won = winner.id === myId.value;
+  return { won, title: i18n.t(won ? 'match_won' : 'match_lost'), text };
 });
-
-const throwConfetti = (options = {}) => {
-  confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, useWorker: false, disableForReducedMotion: true, ...options });
-};
 
 const refresh = async () => {
   const id = fightId.value;
@@ -334,14 +168,14 @@ const refresh = async () => {
     const wasActive = isActive.value;
     fight.value = data;
     loadError.value = null;
-    if (!data.allowed_exercises.includes(manualEx.value)) manualEx.value = data.allowed_exercises[0];
+    if (!data.allowed_exercises.includes(exercise.value)) exercise.value = data.allowed_exercises[0];
 
     if (data.status === 'active') {
       if (data.seconds_left > 0) startClock(data.seconds_left);
       else closeFight();
     } else {
       stopClock();
-      if (wasActive && result.value && !result.value.lost) throwConfetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
+      if (wasActive && result.value?.won) celebrate({ particleCount: 200, spread: 100 });
     }
   } catch (error) {
     if (!mounted || id !== fightId.value) return;
@@ -382,9 +216,13 @@ const applyScore = ({ hp1, hp2, damage1, damage2 }) => {
   f.damage2 = Math.max(f.damage2, damage2);
 };
 
-/** El número sale sobre quien recibe el golpe. */
-const showHit = (attackerId, { damage, exercise, isCrit }) => {
-  damageStore.addDamage(damage, exercise, attackerId === fight.value?.challenger_id ? 75 : 25, 40, isCrit);
+/** El número sale sobre la foto de quien recibe el golpe. */
+const showHit = (attackerId, { damage, exercise: slug, isCrit }) => {
+  const target = attackerId === fighters.value[0].id ? 1 : 0;
+  const box = corners.value[target]?.firstElementChild?.getBoundingClientRect();
+  const x = box ? ((box.left + box.width / 2) / window.innerWidth) * 100 : target ? 75 : 25;
+  const y = box ? ((box.top + box.height / 2) / window.innerHeight) * 100 : 30;
+  damageStore.addDamage(damage, slug, x, y, isCrit);
   navigator.vibrate?.(isCrit ? 50 : 20);
 };
 
@@ -395,26 +233,26 @@ const onRealtimeEvent = (event) => {
     applyScore(event);
     if (!isMine) showHit(event.userId, event);
   } else if (event.type === 'confetti') {
-    if (!isMine) throwConfetti();
+    if (!isMine) celebrate();
   } else {
     refresh(); // start, finish, declined, cancelled
   }
 };
 
-const logSet = async (exercise, reps) => {
-  if (logging.value || resting.value || secondsLeft.value === 0) return;
+const logSet = async (amount) => {
+  if (!amount || blocked.value || secondsLeft.value === 0) return;
   logging.value = true;
+  const slug = exercise.value;
   try {
-    const { data } = await axios.post(`/api/pvp/${fightId.value}/log-set`, { exercise, reps });
+    const { data } = await axios.post(`/api/pvp/${fightId.value}/log-set`, { exercise: slug, reps: amount });
     applyScore(data);
-    showHit(myId.value, { ...data, exercise });
-    manualReps.value = null;
-    notificationStore.notify(i18n.t('pvp_hit', { n: data.damage }), 'success', 1500);
+    showHit(myId.value, { ...data, exercise: slug });
+    reps.value = null;
     resting.value = true;
     setTimeout(() => { resting.value = false; }, REST_MS);
     if (data.opponentHp <= 0) await refresh();
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('pvp_log_failed'), 'error');
+    notifications.notify(error.response?.data?.message || i18n.t('pvp_log_failed'), 'error');
     if (error.response?.status === 409) refresh(); // ya había terminado
   } finally {
     logging.value = false;
@@ -427,7 +265,7 @@ const answer = async (action) => {
   try {
     await axios.post(`/api/pvp/${fightId.value}/${action}`);
   } catch (error) {
-    notificationStore.notify(error.response?.data?.message || i18n.t('pvp_action_failed'), 'error');
+    notifications.notify(error.response?.data?.message || i18n.t('pvp_action_failed'), 'error');
   } finally {
     await refresh();
     answering.value = false;
@@ -437,12 +275,12 @@ const answer = async (action) => {
 const sendConfetti = async () => {
   confettiCooldown.value = true;
   setTimeout(() => { confettiCooldown.value = false; }, CONFETTI_MS);
-  throwConfetti();
+  celebrate();
   // Que no llegue al rival no merece un aviso en mitad del duelo.
   await axios.post(`/api/pvp/${fightId.value}/confetti`).catch(() => {});
 };
 
-const leave = () => router.push({ name: 'social', query: { tab: 'battles' } });
+const leave = () => router.push({ name: 'social', params: { lang: i18n.locale }, query: { tab: 'battles' } });
 
 const open = async (id) => {
   if (fightId.value) socketStore.unsubscribeFromPvp(fightId.value);
@@ -480,27 +318,25 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.animate-float {
-  animation: float 4s ease-in-out infinite;
-}
+.arena { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 300px; overflow: hidden; border: 1px solid var(--os-line); border-radius: var(--os-radius-card); background: #0c0c0e; }
+.arena__image { position: absolute; inset: 0; z-index: -1; height: 100%; width: 100%; object-fit: cover; }
+/* El velo que deja leer los nombres y la vida */
+.arena::after { content: ''; position: absolute; inset: 35% 0 0; z-index: -1; background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 45%, transparent); }
+.arena__clock { align-self: center; min-width: 96px; margin-top: 14px; padding: 6px 14px; border-radius: 9999px; background: rgba(12, 12, 14, 0.78); color: #fff; font-size: 1.5rem; font-weight: 600; line-height: 1.2; text-align: center; }
+.arena__clock--last { color: #ff6b5e; }
+.arena__fighters { display: grid; margin-top: auto; grid-template-columns: 1fr 1fr; gap: 20px; padding: 16px; }
+.arena__fighter { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; }
+.arena__fighter--right { align-items: flex-end; text-align: right; }
+.arena__fighter--down > :first-child { filter: grayscale(1); opacity: 0.55; }
+/* Cada barra se vacía hacia su lado, como en un juego de lucha */
+.arena__life { display: flex; width: 100%; height: 12px; margin-block: 8px 4px; overflow: hidden; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+.arena__life > i { height: 100%; background: #3fae68; transition: width 0.5s var(--os-ease); }
+.arena__life--warn > i { background: #e5a13a; }
+.arena__life--danger > i { background: #e0392b; }
+.arena__fighter--right .arena__life { justify-content: flex-end; }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-float { animation: none; }
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.pvp-result-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 2.5rem;
-  box-shadow: 0 0 100px rgba(59, 130, 246, 0.2);
-}
+.quick { min-height: 64px; border: 1px solid var(--os-line-strong); border-radius: var(--os-radius); background: var(--os-panel-raised); color: var(--os-text); font-size: 1.5rem; font-weight: 600; transition: background-color var(--os-dur-fast) var(--os-ease); }
+.quick:active:not(:disabled) { background: color-mix(in srgb, var(--os-blue) 24%, var(--os-panel-raised)); }
+.quick:disabled { color: var(--os-muted); }
+@media (prefers-reduced-motion: reduce) { .arena__life > i { transition: none; } }
 </style>

@@ -109,6 +109,19 @@ async function useLocalBossImages() {
      WHERE image_url LIKE 'http%'`);
 }
 
+/** El jefe anterior al de ahora cayó ayer: su noticia sigue en el feed. */
+async function announceLastKill() {
+  const top = [['demo_iria', 18450], ['demo_leo', 15220], ['demo', 12980]];
+  await query(
+    `INSERT INTO boss_kill_posts (boss_fight_id, boss_name, boss_image, killer_user_id, killer_name, top3, created_at)
+     SELECT b.id, b.name, b.image_url, 'demo_leo', 'Leo',
+            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('id', u.id, 'name', u.name, 'avatar_url', u.avatar_url, 'damage_dealt', d.damage) ORDER BY d.damage DESC)
+             FROM UNNEST($1::text[], $2::int[]) AS d(id, damage) JOIN users u ON u.id = d.id),
+            NOW() - INTERVAL '20 hours'
+     FROM boss_fights b ORDER BY b.order_index DESC LIMIT 1`,
+    [top.map(([id]) => id), top.map(([, damage]) => damage)]);
+}
+
 // ---- Gente de ejemplo --------------------------------------------------------------------------
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -234,15 +247,15 @@ async function socialize() {
 
 async function compete() {
   const duel = (rival, status, extra) => {
-    const row = { challenger_id: 'demo', challenged_id: rival, status, hp1: 5000, hp2: 5000, max_hp: 5000, time_limit: 900, battlefield: 'neon_gym', ...extra };
+    const row = { challenger_id: 'demo', challenged_id: rival, status, hp1: 5000, hp2: 5000, max_hp: 5000, time_limit: 900, battlefield: 'Neon Gym', ...extra };
     const keys = Object.keys(row);
     return query(`INSERT INTO pvp_fights (${keys.join(', ')}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`, Object.values(row));
   };
   const minutesAgo = (n) => new Date(Date.now() - n * 60 * 1000);
   await duel('demo_leo', 'active', { hp1: 3640, hp2: 2210, damage1: 2790, damage2: 1360, started_at: minutesAgo(4), created_at: minutesAgo(9) });
-  const { rows: [pending] } = await duel('demo', 'pending', { challenger_id: 'demo_marc', battlefield: 'dark_arena', created_at: minutesAgo(12) });
+  const { rows: [pending] } = await duel('demo', 'pending', { challenger_id: 'demo_marc', battlefield: 'Dark Arena', created_at: minutesAgo(12) });
   await duel('demo_iria', 'completed', {
-    hp1: 1180, hp2: 0, damage1: 5000, damage2: 3820, winner_id: 'demo', battlefield: 'forest_temple',
+    hp1: 1180, hp2: 0, damage1: 5000, damage2: 3820, winner_id: 'demo', battlefield: 'Forest Temple',
     started_at: minutesAgo(1500), ended_at: minutesAgo(1489), created_at: minutesAgo(1510),
   });
   await query("UPDATE notifications SET target_id = $1 WHERE user_id = 'demo' AND type = 'PVP_CHALLENGE'", [pending.id]);
@@ -294,6 +307,7 @@ await setExerciseStats();
 await useLocalBossImages();
 
 const { rows: [boss] } = await query("SELECT id FROM boss_fights WHERE status <> 'defeated' ORDER BY order_index LIMIT 1");
+await query('DELETE FROM boss_kill_posts WHERE killer_user_id = ANY($1)', [PEOPLE.map(({ id }) => id)]);
 await query('DELETE FROM users WHERE id = ANY($1)', [PEOPLE.map(({ id }) => id)]);
 for (const person of PEOPLE) {
   await createPerson(person);
@@ -304,6 +318,7 @@ for (const person of PEOPLE) {
 }
 await socialize();
 await compete();
+await announceLastKill();
 for (const { id } of PEOPLE) await recalculateUserStats(id);
 await startCampaign(); // después de tener nivel: sin él no se abren sus paradas
 // Los puntos de nivel y los avisos que acaba de crear el recálculo no son de ahora.

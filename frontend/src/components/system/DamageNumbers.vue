@@ -2,7 +2,7 @@
   <div class="pointer-events-none fixed inset-0 z-[9999] overflow-hidden" aria-hidden="true">
     <TransitionGroup name="damage-float">
       <div v-for="dmg in damageStore.activeDamages" :key="dmg.id" class="damage" :class="{ 'damage--remote': dmg.userId && dmg.userId !== authStore.user?.id }"
-        :style="{ left: `${dmg.x}%`, top: `${dmg.y}%` }">
+        :style="{ left: `clamp(72px, ${dmg.x}%, calc(100% - 72px))`, top: `${dmg.y}%` }">
         <span v-if="dmg.isCrit" class="damage__crit">{{ i18n.t('battle_critical_hit') }}</span>
         <span class="damage__number" :class="{ 'damage__number--crit': dmg.isCrit }">−{{ i18n.n(dmg.amount, 0) }}</span>
         <span v-if="dmg.userName" class="damage__user">{{ dmg.userName }}</span>
@@ -29,6 +29,7 @@ const i18n = useI18nStore();
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  translate: -50% 0;
   opacity: 0;
   font-family: var(--os-font-body);
   font-variant-numeric: tabular-nums;

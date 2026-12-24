@@ -6,9 +6,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import express from 'express';
+import jwt from 'jsonwebtoken';
 
 const HAS_DB = /@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL || '');
 const __dirname = dirname(fileURLToPath(import.meta.url));
+process.env.JWT_SECRET ||= 'test-secret';
 let query, pool, server, base;
 const IDS = ['lbp-a', 'lbp-b', 'lbp-c', 'lbp-priv'];
 
@@ -55,4 +57,34 @@ test('patrimonio: ordena por monedas y oculta a los privados', { skip: !HAS_DB }
 test('una métrica desconocida cae en hitos (sin inyección en ORDER BY)', { skip: !HAS_DB }, async () => {
   const rows = await get('/leaderboard/progress/global?metric=1;DROP TABLE users');
   assert.deepEqual(mine(rows), ['lbp-c', 'lbp-a', 'lbp-b']);
+});
+
+test('cada fila trae su puesto, y quien mira sale al final aunque no llegue a la tabla', { skip: !HAS_DB }, async () => {
+  const crowd = Array.from({ length: 21 }, (_, i) => `lbp-top-${i}`);
+  const people = [...crowd, 'lbp-last'];
+  const token = jwt.sign({ id: 'lbp-last', tv: 0 }, process.env.JWT_SECRET);
+  const as = { headers: { Authorization: `Bearer ${token}` } };
+  try {
+    await query(`INSERT INTO users (id, name, email, reppy_coins) SELECT id, id, id || '@t.local', 90000000 - n FROM unnest($1::text[]) WITH ORDINALITY AS p(id, n)`, [crowd]);
+    await query(`INSERT INTO users (id, name, email, reppy_coins) VALUES ('lbp-last', 'lbp-last', 'lbp-last@t.local', 0)`);
+    await query(`INSERT INTO reps (user_id, exercise_type, count, date) SELECT id, 'pullups', CASE WHEN id = 'lbp-last' THEN 1 ELSE 9000 END, CURRENT_DATE FROM unnest($1::text[]) AS id`, [people]);
+
+    for (const [path, value] of [['progress/global?metric=wealth', 'reppy_coins'], ['global?type=pullups&timeframe=today', 'total_reps']]) {
+      const open = await get(`/leaderboard/${path}`);
+      assert.equal(open.length, 20);
+      assert.ok(!open.some((row) => row.id === 'lbp-last'));
+
+      const rows = await (await fetch(`${base}/leaderboard/${path}`, as)).json();
+      assert.equal(rows.length, 21);
+      assert.equal(rows.at(-1).id, 'lbp-last');
+      assert.ok(rows.at(-1).position > 20, `${path}: ${rows.at(-1).position}`);
+      assert.equal(rows[0].position, 1);
+      assert.ok(rows.every((row, i) => i === 0 || Number(row[value]) <= Number(rows[i - 1][value])));
+    }
+    // Con las mismas repeticiones, el mismo puesto.
+    const tied = await get('/leaderboard/global?type=pullups&timeframe=today');
+    assert.deepEqual([...new Set(tied.map((row) => row.position))], [1]);
+  } finally {
+    await query('DELETE FROM users WHERE id = ANY($1)', [people]);
+  }
 });

@@ -31,6 +31,7 @@ export const formatDuration = (total) => {
 export const formatHoursLeft = (ms) => {
   const minutes = Math.ceil(Math.max(0, Number(ms) || 0) / 60000);
   if (minutes < 1) return '< 1 min';
+  if (minutes === 1440) return '24 h';
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
   if (days > 0) return hours > 0 ? `${days} d ${hours} h` : `${days} d`;

@@ -1,129 +1,54 @@
 <template>
-  <article class="relative overflow-hidden rounded-2xl border border-red-500/30 bg-[#0d0608]">
-    <!-- Background boss image -->
-    <div v-if="d.boss_image" class="absolute inset-0 pointer-events-none">
-      <img :src="d.boss_image" alt="" role="presentation" class="w-full h-full object-cover opacity-10 scale-110 blur-sm" loading="lazy" />
-      <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/90" />
+  <BattleScene :art="bossArt({ image_url: kill.boss_image })" :name="kill.boss_name" heading="h3" :animated="false">
+    <template #top>
+      <span class="os-chip os-chip--scene">{{ i18n.t('kill_title') }}</span>
+      <span class="os-chip os-chip--scene">{{ timeAgo(kill.created_at || activity.created_at, i18n.locale) }}</span>
+    </template>
+    <template #info><p class="mt-1 text-sm text-white/80">{{ i18n.t('kill_last_hit', { name: kill.killer_name }) }}</p></template>
+
+    <div v-if="top.length" class="mb-4">
+      <p class="os-section">{{ i18n.t('kill_top') }}</p>
+      <ol class="os-rows mt-1">
+        <li v-for="(person, i) in top" :key="person.id" class="flex items-center gap-3 py-2.5">
+          <span class="os-num w-4 text-center text-muted">{{ i + 1 }}</span>
+          <UserAvatar :src="person.avatar_url" :name="person.name" class="h-8 w-8 shrink-0 rounded-full" />
+          <span class="min-w-0 flex-1 truncate font-medium text-foreground">{{ person.name }}</span>
+          <span class="shrink-0 text-sm text-muted"><b class="os-num font-semibold text-foreground">{{ i18n.n(person.damage_dealt, 0) }}</b> {{ i18n.t('pvp_damage') }}</span>
+        </li>
+      </ol>
     </div>
-
-    <!-- Red glow top -->
-    <div class="absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-32 bg-red-600/20 blur-3xl pointer-events-none" />
-
-    <div class="relative z-10 p-4 space-y-4">
-      <!-- Header -->
-      <div class="flex items-center gap-2">
-        <div class="flex items-center gap-1.5 rounded-full border border-red-500/40 bg-red-500/10 px-3 py-1">
-          <span class="text-xs">☠️</span>
-          <span class="text-xs font-semibold text-red-400">
-            {{ i18n.locale === 'es' ? 'Boss derrotado' : 'Boss defeated' }}
-          </span>
-        </div>
-        <span class="ml-auto text-xs text-white/30">{{ timeAgo }}</span>
-      </div>
-
-      <!-- Boss name -->
-      <div class="text-center py-2">
-        <p class="text-xs font-bold text-red-400/60 mb-1">
-          {{ i18n.locale === 'es' ? 'ha caído' : 'has fallen' }}
-        </p>
-        <h2 class="text-2xl font-bold tracking-tight text-white">{{ d.boss_name }}</h2>
-      </div>
-
-      <!-- Last hit -->
-      <div class="rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 flex items-center gap-3">
-        <span class="text-2xl">⚔️</span>
-        <div>
-          <p class="text-xs font-bold text-amber-400/60">
-            {{ i18n.locale === 'es' ? 'Último golpe' : 'Last hit' }}
-          </p>
-          <p class="text-sm font-semibold text-amber-300">{{ d.killer_name }}</p>
-        </div>
-        <span class="ml-auto text-xl">👑</span>
-      </div>
-
-      <!-- Top 3 -->
-      <div v-if="top3.length" class="space-y-2">
-        <p class="text-xs font-bold text-white/30 px-1">
-          {{ i18n.locale === 'es' ? 'Top daño infligido' : 'Top damage dealers' }}
-        </p>
-        <div class="space-y-1.5">
-          <div
-            v-for="(player, idx) in top3"
-            :key="player.id"
-            class="flex items-center gap-3 rounded-xl border bg-white/[0.03] px-3 py-2.5"
-            :class="idx === 0 ? 'border-amber-500/30' : 'border-white/[0.07]'"
-          >
-            <span class="text-lg shrink-0 w-7 text-center">{{ medals[idx] }}</span>
-            <UserAvatar :src="player.avatar_url" :name="player.name" class="h-7 w-7 rounded-full border border-white/10 shrink-0 text-xs" />
-            <span class="flex-1 text-sm font-bold text-white/90 truncate">{{ player.name }}</span>
-            <span class="text-sm font-semibold tabular-nums" :class="idx === 0 ? 'text-amber-400' : 'text-white/60'">
-              {{ Number(player.damage_dealt).toLocaleString() }}
-            </span>
-            <span class="text-xs text-white/30 font-bold">dmg</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Share button -->
-      <button
-        type="button"
-        class="w-full flex items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/[0.08] py-3 text-sm font-bold text-red-300 hover:bg-red-500/15 transition-colors active:scale-[0.98]"
-        :disabled="generating"
-        @click="handleShare"
-      >
-        <Share2 class="w-4 h-4" />
-        <span v-if="generating">{{ i18n.locale === 'es' ? 'Generando…' : 'Generating…' }}</span>
-        <span v-else>{{ i18n.locale === 'es' ? 'Compartir victoria' : 'Share victory' }}</span>
-      </button>
-    </div>
-  </article>
+    <button type="button" class="os-command os-command--secondary w-full" :disabled="generating" @click="share"><Share2 class="h-4 w-4" />{{ i18n.t(generating ? 'ch24_generating' : 'ch24_share') }}</button>
+  </BattleScene>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
 import { Share2 } from 'lucide-vue-next';
+import BattleScene from '@/components/battle/BattleScene.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { bossArt } from '@/utils/enemyArt';
+import { timeAgo } from '@/utils/timeAgo';
 
+// Ha caído un jefe de la comunidad: quién le dio el último golpe y quién hizo más daño.
 const props = defineProps({ activity: { type: Object, required: true } });
-
 const i18n = useI18nStore();
-const notificationStore = useNotificationStore();
+const notifications = useNotificationStore();
 const generating = ref(false);
+const kill = computed(() => props.activity.pvp_data);
+const top = computed(() => kill.value.top3 || []);
 
-const d = computed(() => props.activity.pvp_data || {});
-const top3 = computed(() => {
-  const raw = d.value.top3;
-  if (!raw) return [];
-  if (typeof raw === 'string') { try { return JSON.parse(raw); } catch { return []; } }
-  return Array.isArray(raw) ? raw : [];
-});
-const medals = ['🥇', '🥈', '🥉'];
-
-const timeAgo = computed(() => {
-  const date = new Date(d.value.created_at || props.activity.created_at);
-  const diff = Math.floor((Date.now() - date) / 60000);
-  if (diff < 1) return i18n.locale === 'es' ? 'ahora' : 'just now';
-  if (diff < 60) return `${diff}m`;
-  if (diff < 1440) return `${Math.floor(diff / 60)}h`;
-  return `${Math.floor(diff / 1440)}d`;
-});
-
-async function handleShare() {
-  if (generating.value) return;
+const share = async () => {
   generating.value = true;
   try {
     const { useBossKillShare } = await import('@/composables/useBossKillShare.js');
-    const { share } = useBossKillShare();
-    await share(d.value, top3.value);
-  } catch {
-    notificationStore.notify(
-      i18n.locale === 'es' ? 'No se pudo generar la imagen' : 'Could not generate image',
-      'error'
-    );
+    await useBossKillShare().share(kill.value, top.value);
+  } catch (error) {
+    console.error('[boss kill] share failed', error);
+    notifications.notify(i18n.t('share_image_failed'), 'error');
   } finally {
     generating.value = false;
   }
-}
+};
 </script>

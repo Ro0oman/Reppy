@@ -1,256 +1,134 @@
 <template>
-  <div class="flex flex-col gap-4 p-2 relative">
-    
-    <!-- Timeframe & Filter Controls (Tactical & Compact) -->
-    <div class="flex flex-col sm:flex-row items-center gap-2 relative z-10 px-1">
-      <!-- Friends vs Global -->
-      <div v-if="authStore.isAuthenticated" class="flex p-0.5 bg-foreground/5 rounded-lg border border-border/40 w-full sm:w-auto">
-        <button 
-          @click="type = 'friends'"
-          class="flex-1 sm:px-4 py-1.5 text-xs font-semibold transition rounded-md relative z-10"
-          :class="type === 'friends' ? 'text-primary-400 bg-foreground/5 shadow-sm' : 'text-muted/60 hover:text-foreground'"
-        >
-          {{ i18n.t('lb_friends') }}
-        </button>
-        <button 
-          @click="type = 'global'"
-          class="flex-1 sm:px-4 py-1.5 text-xs font-semibold transition rounded-md relative z-10"
-          :class="type === 'global' ? 'text-primary-400 bg-foreground/5 shadow-sm' : 'text-muted/60 hover:text-foreground'"
-        >
-          {{ i18n.t('lb_global') }}
-        </button>
-      </div>
-
-      <!-- Tipo de ranking: repeticiones · hitos · patrimonio -->
-      <div class="flex p-0.5 bg-foreground/5 rounded-lg border border-border/40 w-full sm:w-auto">
-        <button v-for="b in ['reps', 'milestones', 'wealth']" :key="b" @click="board = b"
-          class="flex-1 sm:px-3 py-1.5 text-xs font-semibold transition rounded-md relative z-10"
-          :class="board === b ? 'text-primary-400 bg-foreground/5 shadow-sm' : 'text-muted/60 hover:text-foreground'">
-          {{ i18n.t('lb_board_' + b) }}
-        </button>
-      </div>
-
-      <!-- Timeframe -->
-      <div v-if="board === 'reps'" class="flex flex-1 p-0.5 bg-foreground/5 border border-border/40 rounded-lg overflow-x-auto no-scrollbar w-full">
-        <button 
-          v-for="tf in ['today', 'week', 'month', 'year', 'all']" 
-          :key="tf"
-          @click="timeframe = tf"
-          class="flex-1 min-w-[50px] py-1.5 text-xs font-semibold transition rounded-md relative z-10"
-          :class="timeframe === tf ? 'text-primary-400 bg-foreground/5 shadow-sm' : 'text-muted/60 hover:text-foreground'"
-        >
-          {{ i18n.t('tf_' + tf) }}
-        </button>
-      </div>
+  <div class="space-y-4">
+    <div class="flex flex-wrap gap-2">
+      <OsSelect v-model="board" :options="boards" :label="i18n.t('lb_metric')" />
+      <template v-if="board === 'reps'">
+        <OsSelect v-model="timeframe" :options="periods" :label="i18n.t('lb_period')" />
+        <OsSelect v-model="exercise" :options="exercises" :label="i18n.t('battle_exercise')" />
+      </template>
     </div>
-
-    <!-- Podium Section (Flatter & Horizontal) -->
-    <div v-if="!loading && podiumUsers.length > 0" class="flex items-center justify-center gap-4 sm:gap-12 py-4 mb-2 relative z-10 bg-foreground/[0.02] rounded-2xl border border-border/40">
-      <!-- 2nd Place -->
-      <button v-if="podiumUsers[1]" 
-        @click="$emit('viewProfile', podiumUsers[1].id)"
-        class="flex flex-col items-center group cursor-pointer transition active:scale-95 outline-none rounded-xl p-1">
-        <div class="relative mb-2">
-          <div class="p-0.5 rounded-full bg-zinc-500/20 ring-1 ring-zinc-500/40">
-            <AvatarFrame :src="podiumUsers[1].avatar_url" :border-css="podiumUsers[1].border_css" :avatar-css="podiumUsers[1].avatar_css" :size="48" :prestige="podiumUsers[1].prestige_level || 0" />
-          </div>
-          <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-zinc-600 rounded-full flex items-center justify-center border border-background shadow-lg">
-             <span class="text-xs font-semibold text-white">2</span>
-          </div>
-        </div>
-        <p class="text-xs font-semibold text-muted truncate w-16 text-center leading-none">{{ podiumUsers[1].name }}</p>
-        <span class="text-xs font-semibold text-foreground mt-1">{{ valueOf(podiumUsers[1]) }}</span>
-      </button>
-
-      <!-- 1st Place -->
-      <button v-if="podiumUsers[0]" 
-        @click="$emit('viewProfile', podiumUsers[0].id)"
-        class="flex flex-col items-center group cursor-pointer transition active:scale-95 outline-none rounded-xl p-1 scale-110">
-        <div class="relative mb-2">
-          <div class="absolute -top-4 left-1/2 -translate-x-1/2 text-xl drop-shadow-lg">👑</div>
-          <div class="p-1 rounded-full bg-primary-500/20 ring-2 ring-primary-500/40 / 0.15)]">
-            <AvatarFrame :src="podiumUsers[0].avatar_url" :border-css="podiumUsers[0].border_css" :avatar-css="podiumUsers[0].avatar_css" :size="60" :prestige="podiumUsers[0].prestige_level || 0" />
-          </div>
-          <div class="absolute -bottom-1 -right-1 w-5 h-5 bg-primary-500 rounded-full flex items-center justify-center border-2 border-background shadow-xl">
-             <span class="text-xs font-semibold text-white">1</span>
-          </div>
-        </div>
-        <p class="text-xs font-semibold text-foreground truncate w-20 text-center leading-none">{{ podiumUsers[0].name }}</p>
-        <span class="text-lg font-semibold text-primary-500 drop-shadow-lg leading-none mt-1">{{ valueOf(podiumUsers[0]) }}</span>
-      </button>
-
-      <!-- 3rd Place -->
-      <button v-if="podiumUsers[2]" 
-        @click="$emit('viewProfile', podiumUsers[2].id)"
-        class="flex flex-col items-center group cursor-pointer transition active:scale-95 outline-none rounded-xl p-1">
-        <div class="relative mb-2">
-          <div class="p-0.5 rounded-full bg-orange-900/20 ring-1 ring-orange-900/40">
-            <AvatarFrame :src="podiumUsers[2].avatar_url" :border-css="podiumUsers[2].border_css" :avatar-css="podiumUsers[2].avatar_css" :size="48" :prestige="podiumUsers[2].prestige_level || 0" />
-          </div>
-          <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-orange-800 rounded-full flex items-center justify-center border border-background shadow-lg">
-             <span class="text-xs font-semibold text-white">3</span>
-          </div>
-        </div>
-        <p class="text-xs font-semibold text-muted truncate w-16 text-center leading-none">{{ podiumUsers[2].name }}</p>
-        <span class="text-xs font-semibold text-foreground mt-1">{{ valueOf(podiumUsers[2]) }}</span>
-      </button>
+    <div v-if="auth.isAuthenticated" class="os-tabs" role="group" :aria-label="i18n.t('lb_who')">
+      <button v-for="who in ['global', 'friends']" :key="who" type="button" class="os-tabs__tab" :aria-pressed="scope === who" @click="scope = who">{{ i18n.t(`lb_${who}`) }}</button>
     </div>
-    
-    <!-- Regular List (Ranks 4+) -->
-    <div class="space-y-1 overflow-y-auto no-scrollbar scroll-smooth relative z-10 px-2 max-h-[400px] lg:max-h-[600px]">
-      <button 
-        v-for="(user, index) in regularUsers" :key="user.id" 
-        @click="$emit('viewProfile', user.id)"
-        :title="i18n.locale === 'es' ? `Ver perfil de ${user.name}` : `View ${user.name}'s profile`"
-        class="w-full group flex items-center justify-between p-3 rounded-xl bg-foreground/[0.01] hover:bg-foreground/[0.03] transition duration-300 border border-transparent hover:border-border active:scale-[0.99] outline-none focus:ring-2 focus:ring-primary-500/30"
-        :class="{'!bg-primary-500/5 !border-primary-500/20' : user.id === authStore.user?.id}"
-      >
-        <div class="flex items-center gap-4 min-w-0 flex-1">
-          <!-- Position Badge -->
-          <div class="w-10 flex-shrink-0">
-            <span class="text-xs font-semibold text-muted">#{{ String(index + 4).padStart(2, '0') }}</span>
-          </div>
+    <p v-if="hidden" class="flex items-start gap-2 text-sm text-muted"><EyeOff class="mt-0.5 h-4 w-4 shrink-0" />{{ i18n.t('lb_private') }}</p>
 
-          <!-- Avatar -->
-          <div class="relative flex-shrink-0 transition-transform">
-            <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="42" :prestige="user.prestige_level || 0" />
-            <div v-if="user.id === authStore.user?.id" class="absolute -top-1 -right-1 w-3 h-3 bg-primary-500 rounded-full border-2 border-background z-10"></div>
-          </div>
+    <EmptyState v-if="failed" :icon="CloudOff" :title="i18n.t('lb_failed')">
+      <button type="button" class="os-command os-command--secondary" @click="load">{{ i18n.t('x_retry') }}</button>
+    </EmptyState>
+    <div v-else-if="loading && !people.length" class="h-96 animate-pulse rounded-xl bg-[var(--os-panel)]" :aria-label="i18n.t('x_loading')"></div>
+    <EmptyState v-else-if="!people.length" :icon="Trophy" :title="i18n.t('lb_empty')" :text="i18n.t(scope === 'friends' ? 'lb_empty_friends' : 'lb_empty_text')" />
+    <div v-else class="os-card overflow-hidden" :class="{ 'opacity-60': loading }" :aria-busy="loading">
+      <!-- Los tres primeros -->
+      <ol v-if="people.length > 2" class="grid grid-cols-3 items-end gap-1 px-2 pb-5 pt-6 sm:px-10">
+        <li v-for="(person, i) in people.slice(0, 3)" :key="person.id" :class="['order-2', 'order-1', 'order-3'][i]">
+          <button type="button" class="flex w-full min-w-0 flex-col items-center rounded-lg px-1 text-center" @click="emit('viewProfile', person.id)">
+            <AvatarFrame :src="person.avatar_url" :border-css="person.border_css" :avatar-css="person.avatar_css" :size="i ? 56 : 80" :prestige="person.prestige_level || 0" />
+            <span class="medal" :style="{ '--medal': MEDALS[person.position - 1] }">{{ person.position }}</span>
+            <span class="mt-1.5 block w-full truncate font-medium text-foreground">{{ person.name }}</span>
+            <span class="os-num block text-foreground" :class="i ? 'text-base font-semibold' : 'text-xl font-semibold'">{{ i18n.n(valueOf(person), 0) }}</span>
+            <span class="block text-xs text-muted">{{ unitOf(person) }}</span>
+          </button>
+        </li>
+      </ol>
 
-          <!-- User Info -->
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 min-w-0">
-              <div class="text-sm font-semibold text-foreground truncate group-hover:text-primary-400 transition-colors tracking-tight leading-none text-left">
-                {{ user.id === authStore.user?.id ? i18n.t('lb_you') : user.name }}
-              </div>
-              <span v-if="isDeveloper(user.id)" class="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 shrink-0">DEV</span>
-              <div class="flex items-center gap-1 bg-foreground/5 px-1.5 py-0.5 rounded border border-border/30 shrink-0">
-                <span class="text-xs font-semibold text-primary-500/80">LVL</span>
-                <span class="text-xs font-semibold text-foreground">{{ user.current_level }}</span>
-              </div>
-              <span v-if="user.title_name" class="hidden xs:inline-block text-xs px-2 py-0.5 rounded-md bg-foreground/5 border border-border font-semibold shrink-0" :class="user.title_css">
-                {{ user.title_name }}
+      <ol class="os-rows" :class="{ 'border-t border-[var(--os-line)]': people.length > 3 }">
+        <li v-for="(person, i) in people.slice(people.length > 2 ? 3 : 0)" :key="person.id">
+          <p v-if="skipsTo(person, i)" class="border-b border-[var(--os-line)] py-1 text-center text-muted" aria-hidden="true">···</p>
+          <button type="button" class="flex min-h-[64px] w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-[var(--os-panel-raised)]"
+            :class="{ 'bg-[var(--os-panel-raised)]': person.id === auth.user?.id }" @click="emit('viewProfile', person.id)">
+            <span class="os-num w-7 shrink-0 text-center text-muted">{{ person.position }}</span>
+            <AvatarFrame :src="person.avatar_url" :border-css="person.border_css" :avatar-css="person.avatar_css" :size="44" :prestige="person.prestige_level || 0" />
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-1.5 font-medium text-foreground">
+                <span class="truncate">{{ person.name }}</span>
+                <span v-if="person.id === auth.user?.id" class="os-chip os-chip--accent">{{ i18n.t('lb_you') }}</span>
+                <span v-if="isDeveloper(person.id)" class="os-chip">DEV</span>
+                <PrestigeBadge v-if="person.prestige_level > 0" :level="person.prestige_level" />
               </span>
-            </div>
-            <p class="text-xs text-muted font-bold mt-1 text-left">
-              {{ i18n.t('lb_pro_athlete') }}
-            </p>
-          </div>
-        </div>
-        
-        <!-- Total Reps Stats -->
-        <div class="flex flex-col items-end leading-none translate-y-[2px] ml-4">
-          <span class="text-xl font-bold text-foreground group-hover:text-primary-500 transition-colors os-num leading-none">
-            {{ valueOf(user) }}
-          </span>
-          <p class="text-xs font-semibold text-muted mt-1 opacity-60 leading-none">{{ unitLabel }}</p>
-          <p v-if="board === 'milestones'" class="text-xs font-bold text-muted mt-0.5 opacity-50 leading-none">
-            {{ user.achievements_count }} {{ i18n.t('lb_unit_achievements') }}
-          </p>
-        </div>
-      </button>
-      
-      <!-- Loading & Empty States -->
-      <div v-if="loading" class="space-y-1">
-        <div v-for="i in 8" :key="'skeleton-' + i" 
-             class="w-full flex items-center justify-between p-3 rounded-xl bg-foreground/[0.01] border border-transparent animate-skeleton">
-          <div class="flex items-center gap-4 flex-1">
-            <div class="w-10 h-4 bg-foreground/10 rounded"></div>
-            <div class="w-[42px] h-[42px] rounded-full bg-foreground/10"></div>
-            <div class="flex-1 space-y-2">
-              <div class="h-4 w-32 bg-foreground/10 rounded"></div>
-              <div class="h-3 w-16 bg-foreground/5 rounded"></div>
-            </div>
-          </div>
-          <div class="h-6 w-12 bg-foreground/10 rounded"></div>
-        </div>
-      </div>
-      
-      <div v-if="!loading && users.length === 0" class="py-24 text-center opacity-30">
-        <Users class="w-10 h-10 mx-auto mb-4 text-muted" />
-        <p class="text-xs font-semibold text-muted leading-none">{{ i18n.t('lb_data_null') }}</p>
-      </div>
+              <span class="block truncate text-sm text-muted">{{ detailOf(person) }}</span>
+            </span>
+            <span class="shrink-0 text-right">
+              <span class="os-num block font-semibold text-foreground">{{ i18n.n(valueOf(person), 0) }}</span>
+              <span class="block text-xs text-muted">{{ unitOf(person) }}</span>
+            </span>
+          </button>
+        </li>
+      </ol>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
-import { Users } from 'lucide-vue-next';
+import { CloudOff, EyeOff, Trophy } from 'lucide-vue-next';
+import EmptyState from '@/components/os/EmptyState.vue';
+import OsSelect from '@/components/os/OsSelect.vue';
+import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
+import { BASIC_EXERCISES } from '@/composables/useFavoriteExercises';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
-import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import { isDeveloper } from '@/utils/developers';
 
-const authStore = useAuthStore();
-const i18n = useI18nStore();
-
-const props = defineProps({
-  limit: { type: Number, default: 20 },
-  exerciseType: { type: String, default: 'pullups' }
-});
-
+// Quién lleva más: repeticiones, nivel o monedas. Si no llegas a la tabla, tu fila va al final.
 const emit = defineEmits(['viewProfile']);
+const auth = useAuthStore();
+const i18n = useI18nStore();
+const { findExercises, nameOf } = useExerciseUnits();
+const MEDALS = ['#d6a72c', '#9aa3ad', '#b0713f'];
 
-const type = ref('global');
+const board = ref('reps'); // reps | milestones | wealth
 const timeframe = ref('all');
-const board = ref('reps');   // reps | milestones | wealth
-const users = ref([]);
-const loading = ref(false);
+const exercise = ref('all');
+const scope = ref('global');
+const people = ref([]);
+const loading = ref(true);
+const failed = ref(false);
 
-const podiumUsers = computed(() => users.value.slice(0, 3));
-const regularUsers = computed(() => users.value.slice(3));
+const boards = computed(() => ['reps', 'milestones', 'wealth'].map((value) => ({ value, label: i18n.t(`lb_board_${value}`) })));
+const periods = computed(() => ['today', 'week', 'month', 'year', 'all'].map((value) => ({ value, label: i18n.t(`tf_${value}`) })));
+const exercises = computed(() => {
+  const all = findExercises('');
+  return [{ value: 'all', label: i18n.t('community_all') }, ...(all.length ? all : BASIC_EXERCISES.map((slug) => ({ slug, name: nameOf(slug) }))).map(({ slug, name }) => ({ value: slug, label: name }))];
+});
+const hidden = computed(() => scope.value === 'global' && auth.isAuthenticated && auth.user?.is_private);
 
-const fmt = (n) => Number(n || 0).toLocaleString(i18n.locale === 'en' ? 'en' : 'es');
-const valueOf = (u) => (board.value === 'wealth' ? fmt(u.reppy_coins)
-  : board.value === 'milestones' ? u.current_level : u.total_reps);
-const unitLabel = computed(() => (board.value === 'wealth' ? i18n.t('lb_unit_coins')
-  : board.value === 'milestones' ? i18n.t('lb_unit_level') : i18n.t('stats_reps')));
+const valueOf = (person) => Number({ reps: person.total_reps, milestones: person.current_level, wealth: person.reppy_coins }[board.value]) || 0;
+const unitOf = (person) => i18n.t(valueOf(person) === 1 ? `lb_unit_${board.value}_one` : `lb_unit_${board.value}`);
+const detailOf = (person) => [
+  board.value === 'milestones' ? i18n.tn('lb_achievements', person.achievements_count) : i18n.t('lb_level_n', { n: person.current_level }),
+  person.title_name,
+].filter(Boolean).join(' · ');
+// Entre el último de la tabla y tu fila faltan puestos.
+const skipsTo = (person, i) => i > 0 && person.position > people.value[people.value.length - 2].position + 1 && person.id === people.value.at(-1).id;
 
-const fetchLeaderboard = async () => {
+// Al cambiar rápido de filtro solo vale la respuesta al último.
+let asked = 0;
+const load = async () => {
+  asked += 1;
+  const mine = asked;
   loading.value = true;
+  failed.value = false;
   try {
-    if (board.value !== 'reps') {
-      // El servidor ya los devuelve ordenados (prestigio → nivel → logros, o monedas).
-      const response = await axios.get(`/api/leaderboard/progress/${type.value}`, { params: { metric: board.value } });
-      users.value = response.data;
-      return;
-    }
-    const response = await axios.get(`/api/leaderboard/${type.value}`, {
-      params: { 
-        timeframe: timeframe.value,
-        type: props.exerciseType
-      }
-    });
-    users.value = response.data.sort((a, b) => b.total_reps - a.total_reps);
+    const { data } = board.value === 'reps'
+      ? await axios.get(`/api/leaderboard/${scope.value}`, { params: { timeframe: timeframe.value, type: exercise.value } })
+      : await axios.get(`/api/leaderboard/progress/${scope.value}`, { params: { metric: board.value } });
+    if (mine === asked) people.value = data;
   } catch (error) {
-    console.error('Leaderboard sync error:', error);
+    console.error('[leaderboard] load failed', error);
+    if (mine === asked) failed.value = true;
   } finally {
-    loading.value = false;
+    if (mine === asked) loading.value = false;
   }
 };
-
-watch([type, timeframe, board, () => props.exerciseType], () => {
-  if (!import.meta.env.SSR) fetchLeaderboard();
-});
-onMounted(() => {
-  if (!import.meta.env.SSR) fetchLeaderboard();
-});
-
-defineExpose({ refresh: fetchLeaderboard });
+// Las filas de otra medida no tienen el dato de esta: no se enseñan mientras llega.
+watch(board, () => { people.value = []; });
+watch([board, timeframe, exercise, scope], load);
+onMounted(load);
 </script>
 
 <style scoped>
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-@keyframes skeleton-pulse {
-  0% { opacity: 0.6; }
-  50% { opacity: 0.3; }
-  100% { opacity: 0.6; }
-}
-.animate-skeleton {
-  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
+.medal { display: grid; place-items: center; min-width: 24px; height: 24px; margin-top: -12px; padding: 0 6px; z-index: 1; border: 2px solid var(--os-panel); border-radius: 9999px; background: var(--medal, var(--os-panel-raised)); color: #14120f; font: 600 0.8125rem / 1 var(--os-font-body); }
 </style>

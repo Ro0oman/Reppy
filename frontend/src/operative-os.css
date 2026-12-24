@@ -260,7 +260,7 @@ textarea.os-field { padding-block: 12px; resize: none; }
   gap: 6px;
   min-width: 0;
   min-height: 40px;
-  padding: 0 10px;
+  padding: 0 4px;
   border: 0;
   border-radius: var(--os-radius);
   background: none;

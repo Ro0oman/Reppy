@@ -1,6 +1,6 @@
 <template>
   <div v-if="data" class="space-y-4">
-    <section class="panel overflow-hidden">
+    <section class="os-card overflow-hidden">
       <div class="flex flex-col items-center p-5 text-center">
         <AvatarFrame :src="authStore.user?.avatar_url" :border-css="authStore.user?.border_css" :size="112" :prestige="authStore.user?.prestige_level || 0" />
         <p class="mt-4 max-w-full truncate text-2xl font-bold leading-tight text-foreground">{{ authStore.user?.name }}</p>
@@ -14,21 +14,21 @@
         <dl class="mt-4 grid w-full grid-cols-3 gap-2">
           <div v-for="stat in stats" :key="stat.label">
             <dt class="text-xs text-muted">{{ stat.label }}</dt>
-            <dd class="text-base font-semibold tabular-nums text-foreground">{{ stat.value }}</dd>
+            <dd class="os-num text-base font-semibold text-foreground">{{ i18n.n(stat.value, 0) }}</dd>
           </div>
         </dl>
         <router-link :to="{ name: 'profile', params: { lang: i18n.locale } }" class="os-command os-command--secondary mt-4 w-full">
           {{ i18n.t('side_view_profile') }}
         </router-link>
       </div>
-      <div v-if="data.recent" class="border-t border-border p-5">
+      <div v-if="data.recent" class="border-t border-[var(--os-line)] p-5">
         <p class="text-sm font-semibold text-foreground">{{ i18n.t('side_recent') }}</p>
         <p class="mt-2 truncate text-sm text-foreground/90">{{ data.recent.title || i18n.t('side_recent_untitled') }}</p>
         <p class="text-xs text-muted">{{ recentDate }}</p>
       </div>
     </section>
 
-    <section v-if="data.suggested.length" class="panel p-5">
+    <section v-if="data.suggested.length" class="os-card p-5">
       <p class="text-sm font-semibold text-foreground">{{ i18n.t('side_suggested') }}</p>
       <ul class="mt-3 space-y-3">
         <li v-for="user in data.suggested" :key="user.id" class="flex items-center gap-3">
@@ -36,7 +36,7 @@
             <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :size="40" :prestige="user.prestige_level || 0" />
             <span class="flex min-w-0 flex-col">
               <span class="truncate text-sm font-semibold text-foreground">{{ user.username || user.name }}</span>
-              <span class="truncate text-xs text-muted">{{ i18n.t('comp_level_short') }} {{ user.current_level }}</span>
+              <span class="truncate text-xs text-muted">{{ i18n.t('lb_level_n', { n: user.current_level }) }}</span>
             </span>
           </button>
           <button type="button" class="shrink-0 text-sm font-semibold text-primary-500 disabled:text-muted" :disabled="followed.has(user.id)" @click="follow(user)">
@@ -113,10 +113,5 @@ onMounted(async () => {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--os-gold);
-}
-.panel {
-  border-radius: var(--os-radius-card);
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--surface));
 }
 </style>
