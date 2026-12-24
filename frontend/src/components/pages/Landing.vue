@@ -44,10 +44,7 @@
                 <span class="lp-live h-2 w-2 rounded-full"></span>{{ i18n.t('lp_stage_live') }}
               </span>
             </div>
-            <div class="flex items-baseline justify-between gap-4">
-              <p class="text-xl font-semibold leading-tight md:text-2xl">{{ stage.name }}</p>
-              <p class="shrink-0 text-sm text-muted">{{ i18n.t('lp_boss_weak') }} <span class="font-mono text-foreground">{{ stage.weak.toUpperCase() }}</span></p>
-            </div>
+            <p class="text-xl font-semibold leading-tight md:text-2xl">{{ stage.name }}</p>
             <div class="space-y-2">
               <div class="h-2 overflow-hidden rounded-full bg-border" role="progressbar" :aria-label="i18n.t('lp_stage_hp')"
                 aria-valuemin="0" aria-valuemax="100" :aria-valuenow="stage.pct ?? undefined">
@@ -67,7 +64,7 @@
       </div>
     </section>
 
-    <!-- Qué hace una serie: simulador con las fórmulas reales (rewards.js y damage.js) -->
+    <!-- Qué hace una serie: simulador con las fórmulas reales (utils/damageCalculator.js) -->
     <section class="w-full border-y border-border bg-surface/40" id="funcionalidades">
       <div class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <header class="space-y-3">
@@ -100,7 +97,7 @@
             <div class="space-y-1 pr-3 sm:pr-5">
               <dt class="text-sm text-muted">{{ i18n.t('lp_sim_hit') }}</dt>
               <dd class="font-mono text-xl font-medium sm:text-2xl tabular-nums text-foreground">{{ fmt(simResult.hit) }}</dd>
-              <dd class="text-xs text-muted">{{ i18n.t('lp_sim_per_rep', { m: simResult.mult }) }}</dd>
+              <dd class="text-xs text-muted">{{ i18n.t('lp_sim_per_rep', { n: fmt(simResult.perRep) }) }}</dd>
             </div>
             <div class="space-y-1 px-3 sm:px-5">
               <dt class="text-sm text-muted">{{ i18n.t('lp_sim_coins') }}</dt>
@@ -108,7 +105,7 @@
             </div>
             <div class="space-y-1 pl-3 sm:pl-5">
               <dt class="text-sm text-muted">{{ i18n.t('lp_sim_stat') }}</dt>
-              <dd class="font-mono text-xl font-medium sm:text-2xl text-primary-500">{{ simResult.stats.join(' + ') }}</dd>
+              <dd class="text-sm font-medium leading-snug text-primary-500 sm:text-base">{{ i18n.list(simResult.stats.map((stat) => i18n.t(`lp_attr_name_${stat}`))) }}</dd>
             </div>
           </dl>
           <p class="text-xs leading-[1.6] text-muted">{{ i18n.t('lp_sim_note') }}</p>
@@ -141,10 +138,7 @@
             <img :src="`/images/bosses/${b.img}`" :alt="b.name" width="200" height="250" loading="lazy" decoding="async" class="max-h-full w-full object-contain" />
             <span v-if="b.defeated" class="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-xs font-medium text-white/80">{{ i18n.t('lp_boss_defeated') }}</span>
           </div>
-          <div class="space-y-1 border-t border-border p-3">
-            <p class="text-sm font-semibold leading-snug">{{ b.name }}</p>
-            <p class="text-xs text-muted">{{ i18n.t('lp_boss_weak') }} <span class="font-mono text-foreground">{{ b.weak.toUpperCase() }}</span></p>
-          </div>
+          <p class="border-t border-border p-3 text-sm font-semibold leading-snug">{{ b.name }}</p>
         </li>
         <li class="flex w-[220px] shrink-0 snap-start flex-col justify-between gap-6 rounded-2xl border border-border bg-surface p-4 lg:w-auto">
           <div class="space-y-2">
@@ -376,6 +370,7 @@ import { useAuthStore } from '@/stores/auth';
 import { blogPosts } from '@/blogIndex';
 import { postSlugFor } from '@/blogSlugs';
 import { comparisons } from '@/data/comparisons';
+import { NEW_ACCOUNT_RATES, expectedDamage } from '@/utils/damageCalculator';
 
 const Leaderboard = defineAsyncComponent(() => import('@/components/social/Leaderboard.vue'));
 
@@ -404,38 +399,38 @@ const community = [
   { key: 'social', icon: Users },
 ];
 
-const attributes = ['str', 'dex', 'end', 'vig', 'int', 'fth'];
+const attributes = ['str', 'dex', 'end', 'vig', 'int', 'fth', 'cha'];
 
 const fmt = (n) => new Intl.NumberFormat(lang.value === 'es' ? 'es-ES' : 'en-US').format(n);
 
 // Jefe de la comunidad en directo (GET /api/boss/active sirve también sin sesión).
 // En el HTML prerenderizado y si la API falla se queda el último jefe conocido, sin cifras.
-const STAGE_FALLBACK = { name: 'Calamity Ganon', image: '/images/bosses/calamity_ganon.webp', weak: 'fth' };
+const STAGE_FALLBACK = { name: 'Calamity Ganon', image: '/images/bosses/calamity_ganon.webp' };
 const stage = reactive({ ...STAGE_FALLBACK, hp: null, total: null, pct: null, hitters: 0 });
 const onStageImgError = () => { stage.image = STAGE_FALLBACK.image; };
 
-// Simulador de una serie. Monedas y atributo: backend/utils/rewards.js.
-// Golpe base = reps × multiplicador del ejercicio (backend/utils/damage.js), antes de
-// nivel, atributos y equipo, que solo lo multiplican hacia arriba.
+// Simulador de una serie: lo que haría una cuenta recién creada. `mult` y `coins` son los de la
+// tabla `exercises`; los atributos, los de backend/utils/stats.js.
 const exercises = [
-  { id: 'pullups', label: 'lp_ex_pullups', coins: 1, mult: 3, stats: ['STR'] },
-  { id: 'pushups', label: 'lp_ex_pushups', coins: 1, mult: 2, stats: ['END'] },
-  { id: 'dips', label: 'lp_ex_dips', coins: 2, mult: 4, stats: ['STR'] },
-  { id: 'weighted_pullups', label: 'lp_ex_weighted', coins: 3, mult: 8, stats: ['DEX'] },
-  { id: 'muscleups', label: 'lp_ex_muscleups', coins: 5, mult: 10, stats: ['DEX', 'STR'] },
+  { id: 'pullups', label: 'lp_ex_pullups', coins: 1, mult: 1, stats: ['str', 'end'] },
+  { id: 'pushups', label: 'lp_ex_pushups', coins: 1, mult: 1, stats: ['str', 'end'] },
+  { id: 'dips', label: 'lp_ex_dips', coins: 2, mult: 1.2, stats: ['str', 'end'] },
+  { id: 'weighted_pullups', label: 'lp_ex_weighted', coins: 3, mult: 1.5, stats: ['str', 'dex', 'end'] },
+  { id: 'muscleups', label: 'lp_ex_muscleups', coins: 5, mult: 2, stats: ['str', 'dex', 'end'] },
 ];
 const simEx = ref('pullups');
 const simReps = ref(10);
 const simResult = computed(() => {
   const ex = exercises.find(e => e.id === simEx.value) || exercises[0];
   const reps = Math.max(1, Math.min(30, Number(simReps.value) || 1));
-  return { hit: reps * ex.mult, mult: ex.mult, coins: reps * ex.coins, stats: ex.stats };
+  const damage = (count) => expectedDamage(NEW_ACCOUNT_RATES, { difficulty_multiplier: ex.mult }, count);
+  return { hit: damage(reps), perRep: damage(1), coins: reps * ex.coins, stats: ex.stats };
 });
 
-// Ficha de ejemplo (valores ilustrativos, la etiqueta lo dice) y radar hexagonal.
-const sample = { str: 34, dex: 14, end: 41, vig: 26, int: 11, fth: 22 };
+// Ficha de ejemplo (valores ilustrativos, la etiqueta lo dice) y radar, con un vértice por atributo.
+const sample = { str: 34, dex: 14, end: 41, vig: 26, int: 11, fth: 22, cha: 18 };
 const radarXY = (i, r) => {
-  const ang = (-90 + i * 60) * (Math.PI / 180);
+  const ang = (-90 + i * (360 / attributes.length)) * (Math.PI / 180);
   return [100 + Math.cos(ang) * 78 * r, 100 + Math.sin(ang) * 78 * r];
 };
 const radarPoints = (values) => values.map((v, i) => radarXY(i, v).map(n => n.toFixed(1)).join(',')).join(' ');
@@ -443,17 +438,17 @@ const radarPoints = (values) => values.map((v, i) => radarXY(i, v).map(n => n.to
 // Jefes que han salido en Reppy (misma imagen que /batalla), en orden de aparición.
 // defeated: ya derrotados por la comunidad (dato histórico, no cambia).
 const bosses = [
-  { name: 'Ornstein Calistenico', img: 'ornstein_calistenico_.webp', weak: 'str', defeated: true },
-  { name: 'Artorias the Abysswalker', img: 'artorias_the_abysswalker.webp', weak: 'end', defeated: true },
-  { name: 'The Ender Dragon', img: 'the_ender_dragon.webp', weak: 'end', defeated: true },
-  { name: 'Rathalos', img: 'rathalos.webp', weak: 'int', defeated: true },
-  { name: 'Baldur', img: 'baldur.webp', weak: 'int', defeated: true },
-  { name: 'Arthas, El Rey Exánime', img: 'arthas__el_rey_ex_nime.webp', weak: 'vig', defeated: true },
-  { name: 'Malenia, Espada de Miquella', img: 'malenia__espada_de_miquella.webp', weak: 'str', defeated: true },
-  { name: 'Coloso volcánico', img: 'coloso_volcanico.webp', weak: 'fth', defeated: true },
-  { name: 'Calamity Ganon', img: 'calamity_ganon.webp', weak: 'fth' },
-  { name: 'Diablo', img: 'diablo.webp', weak: 'int' },
-  { name: 'The Nameless King', img: 'the_nameless_king.webp', weak: 'dex' },
+  { name: 'Ornstein Calistenico', img: 'ornstein_calistenico_.webp', defeated: true },
+  { name: 'Artorias the Abysswalker', img: 'artorias_the_abysswalker.webp', defeated: true },
+  { name: 'The Ender Dragon', img: 'the_ender_dragon.webp', defeated: true },
+  { name: 'Rathalos', img: 'rathalos.webp', defeated: true },
+  { name: 'Baldur', img: 'baldur.webp', defeated: true },
+  { name: 'Arthas, El Rey Exánime', img: 'arthas__el_rey_ex_nime.webp', defeated: true },
+  { name: 'Malenia, Espada de Miquella', img: 'malenia__espada_de_miquella.webp', defeated: true },
+  { name: 'Coloso volcánico', img: 'coloso_volcanico.webp', defeated: true },
+  { name: 'Calamity Ganon', img: 'calamity_ganon.webp' },
+  { name: 'Diablo', img: 'diablo.webp' },
+  { name: 'The Nameless King', img: 'the_nameless_king.webp' },
 ];
 
 // Algunas portadas del blog apuntan a Unsplash y ya no existen: si falla, la tarjeta queda solo con texto.
@@ -508,7 +503,6 @@ onMounted(() => {
     Object.assign(stage, {
       name: (b.name || STAGE_FALLBACK.name).trim(),
       image: b.image_url || STAGE_FALLBACK.image,
-      weak: b.weakness_stat || STAGE_FALLBACK.weak,
       hp, total,
       pct: total ? Math.max(1, Math.round((hp / total) * 100)) : null,
       hitters: Number(data.total_participants) || 0,

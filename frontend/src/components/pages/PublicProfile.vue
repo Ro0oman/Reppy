@@ -1,297 +1,187 @@
 <template>
-  <div class="min-h-screen bg-deep-abyss">
-
-    <!-- Loading -->
-    <div v-if="loading" class="flex flex-col items-center justify-center min-h-screen gap-4">
-      <div class="w-10 h-10 rounded-full border-2 border-primary-500/30 border-t-primary-500 animate-spin" />
-      <p class="text-xs text-muted">{{ locale === 'es' ? 'Cargando atleta…' : 'Loading athlete…' }}</p>
+  <div class="os-page">
+    <div v-if="loading" class="space-y-4" role="status" :aria-label="i18n.t('x_loading')">
+      <div class="flex items-center gap-4"><div class="skeleton h-24 w-24 !rounded-full"></div><div class="flex-1 space-y-2"><div class="skeleton h-8 w-40"></div><div class="skeleton h-4 w-24"></div></div></div>
+      <div class="skeleton h-24"></div>
+      <div class="skeleton h-72"></div>
     </div>
 
-    <!-- Not found -->
-    <div v-else-if="notFound" class="flex flex-col items-center justify-center min-h-screen gap-6 px-6 text-center">
-      <p class="text-6xl">⚔️</p>
-      <h1 class="text-2xl font-bold text-foreground">{{ locale === 'es' ? 'Atleta no encontrado' : 'Athlete not found' }}</h1>
-      <p class="text-sm text-muted max-w-sm">{{ locale === 'es' ? 'Este perfil es privado o no existe.' : 'This profile is private or does not exist.' }}</p>
-      <router-link :to="`/${locale}`" class="btn-reppy text-sm px-6 py-3">
-        {{ locale === 'es' ? 'Ir a Reppy' : 'Go to Reppy' }}
-      </router-link>
-    </div>
+    <EmptyState v-else-if="!profile && missing" :icon="UserX" heading="h1" :title="i18n.t('profile_not_found')" :text="i18n.t('profile_not_found_desc')">
+      <router-link :to="{ name: 'landing', params: { lang: i18n.locale } }" class="os-command">{{ i18n.t('not_found_btn') }}</router-link>
+    </EmptyState>
 
-    <!-- Profile -->
-    <div v-else-if="profile" class="max-w-3xl mx-auto px-4 py-12 space-y-8">
+    <EmptyState v-else-if="!profile" :icon="WifiOff" heading="h1" :title="i18n.t('ERR_NETWORK')">
+      <button type="button" class="os-command" @click="load">{{ i18n.t('x_retry') }}</button>
+    </EmptyState>
 
-      <!-- Header -->
-      <header class="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-        <div class="relative shrink-0">
-          <img
-            v-if="profile.user.avatar_url"
-            :src="profile.user.avatar_url"
-            :alt="profile.user.name"
-            class="w-24 h-24 rounded-2xl object-cover border-2 border-primary-500/30"
-          />
-          <div v-else class="w-24 h-24 rounded-2xl bg-primary-500/10 border border-primary-500/20 grid place-items-center text-4xl font-bold text-primary-500">
-            {{ (profile.user.name || '?')[0].toUpperCase() }}
-          </div>
-          <div class="absolute -bottom-2 -right-2 bg-surface border border-border rounded-xl px-2 py-1 text-xs font-semibold text-primary-400">
-            {{ i18n.t('comp_level_short') }} {{ profile.user.current_level }}
-          </div>
+    <template v-else>
+      <header class="flex flex-wrap items-center gap-4">
+        <AvatarFrame :src="user.avatar_url" :border-css="user.border_css" :avatar-css="user.avatar_css" :size="96" :prestige="user.prestige_level || 0" />
+        <div class="min-w-0 flex-1">
+          <h1 class="break-words text-3xl leading-tight text-foreground">{{ user.name }}</h1>
+          <p class="text-sm text-muted">@{{ username }}</p>
+          <p class="mt-1 font-medium" style="color: var(--os-gold)">{{ user.title_name || i18n.t(`title_dynamic_${user.title_dynamic}`) }} · {{ i18n.t('comp_level_short') }} {{ user.current_level }}</p>
+          <PrestigeBadge v-if="user.prestige_level > 0" :level="user.prestige_level" class="mt-1" />
         </div>
-
-        <div class="flex-1 min-w-0 text-center sm:text-left space-y-1">
-          <p v-if="profile.user.title_name || profile.user.title_dynamic" class="text-xs font-semibold text-primary-500/70">
-            {{ profile.user.title_name || i18n.t('title_dynamic_' + profile.user.title_dynamic) }}
-          </p>
-          <h1 class="text-3xl font-bold text-foreground tracking-tight">{{ profile.user.name }}</h1>
-          <p class="text-xs text-muted/80">@{{ username }}</p>
-
-          <!-- Quick stats -->
-          <div class="flex flex-wrap justify-center sm:justify-start gap-4 pt-3">
-            <div class="text-center">
-              <p class="text-2xl font-bold tabular-nums text-foreground">{{ profile.stats.totalReps.toLocaleString() }}</p>
-              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Reps' : 'Reps' }}</p>
-            </div>
-            <div class="text-center">
-              <p class="text-2xl font-bold tabular-nums text-foreground">{{ profile.stats.streak }}</p>
-              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Racha' : 'Streak' }}</p>
-            </div>
-            <div class="text-center">
-              <p class="text-2xl font-bold tabular-nums text-foreground">{{ profile.user.current_level }}</p>
-              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Nivel' : 'Level' }}</p>
-            </div>
-            <div v-if="globalRank" class="text-center">
-              <p class="text-2xl font-bold tabular-nums text-amber-400">#{{ globalRank }}</p>
-              <p class="text-xs font-bold text-muted/70">{{ locale === 'es' ? 'Ranking' : 'Rank' }}</p>
-            </div>
-          </div>
-        </div>
+        <router-link v-if="authStore.isAuthenticated" :to="{ name: 'profile', params: { lang: i18n.locale, userId: user.id } }" class="os-command os-command--secondary">{{ i18n.t('athlete_open') }}</router-link>
       </header>
+      <p v-if="user.bio" class="whitespace-pre-line break-words text-foreground">{{ user.bio }}</p>
 
-      <!-- RPG Attributes -->
-      <section class="rounded-2xl border border-border/40 bg-surface/10 p-5 space-y-3">
-        <h2 class="text-xs font-semibold text-muted/70">
-          {{ locale === 'es' ? 'Atributos RPG' : 'RPG Attributes' }}
-        </h2>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div v-for="attr in attributes" :key="attr.key" class="rounded-xl border border-border/30 bg-black/20 px-3 py-2.5 text-center">
-            <p class="text-base">{{ attr.icon }}</p>
-            <p class="text-xs font-semibold text-muted/70 mt-0.5">{{ attr.key }}</p>
-            <p class="text-lg font-semibold text-foreground tabular-nums">{{ attr.level }}</p>
-          </div>
+      <dl class="grid gap-2" :class="position ? 'grid-cols-3' : 'grid-cols-2'">
+        <div v-for="figure in figures" :key="figure.label" class="os-card flex flex-col-reverse justify-end p-3 text-center">
+          <dt class="text-sm text-muted">{{ figure.label }}</dt>
+          <dd class="os-num text-xl font-semibold text-foreground">{{ figure.value }}</dd>
         </div>
+      </dl>
+
+      <section v-if="!authStore.isAuthenticated" class="os-card os-card--accent p-5">
+        <h2 class="text-lg font-semibold text-foreground">{{ i18n.t('athlete_join_title', { name: user.name }) }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ i18n.t('athlete_join_text') }}</p>
+        <router-link :to="{ name: 'login', params: { lang: i18n.locale }, query: { mode: 'signup' } }" class="os-command mt-4">{{ i18n.t('signup_btn') }}</router-link>
       </section>
 
-      <!-- Star exercise + gear -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="rounded-2xl border border-amber-500/20 bg-amber-500/[0.05] p-4 space-y-2">
-          <p class="text-xs font-semibold text-amber-400/60">
-            {{ locale === 'es' ? 'Ejercicio favorito' : 'Favourite exercise' }}
-          </p>
-          <p class="text-xl font-bold text-amber-300">{{ nameOf(profile.stats.favExercise) }}</p>
-        </div>
-        <div v-if="profile.user.weapon_name" class="rounded-2xl border border-border/30 bg-surface/10 p-4 space-y-2">
-          <p class="text-xs font-semibold text-muted/70">
-            {{ locale === 'es' ? 'Arma equipada' : 'Equipped weapon' }}
-          </p>
-          <p class="text-sm font-bold text-foreground">🗡️ {{ profile.user.weapon_name }}</p>
-          <p class="text-xs" :style="{ color: rarityColor(profile.user.weapon_rarity) }">
-            {{ rarityLabel(profile.user.weapon_rarity) }}
-          </p>
-        </div>
-      </section>
-
-      <!-- Heatmap -->
       <section class="space-y-3">
-        <h2 class="text-xs font-semibold text-muted/70">
-          {{ locale === 'es' ? 'Historial de entrenamiento' : 'Training history' }}
-        </h2>
-        <Heatmap :data="profile.heatmap" class="w-full" />
+        <h2 class="os-section">{{ i18n.t('athlete_history') }}</h2>
+        <div class="os-card p-4"><Heatmap :data="profile.heatmap" /></div>
       </section>
 
-      <!-- Exercise breakdown -->
-      <section v-if="profile.stats.breakdown?.length" class="rounded-2xl border border-border/40 bg-surface/10 p-5 space-y-3">
-        <h2 class="text-xs font-semibold text-muted/70">
-          {{ locale === 'es' ? 'Desglose por ejercicio' : 'Exercise breakdown' }}
-        </h2>
-        <div class="space-y-2">
-          <div
-            v-for="ex in profile.stats.breakdown.slice(0, 5)"
-            :key="ex.type"
-            class="flex items-center gap-3"
-          >
-            <p class="w-28 text-xs font-bold text-foreground/70 truncate shrink-0">{{ nameOf(ex.type) }}</p>
-            <div class="flex-1 h-1.5 bg-border/30 rounded-full overflow-hidden">
-              <div
-                class="h-full bg-primary-500 rounded-full"
-                :style="{ width: `${Math.min(100, (ex.count / maxBreakdownCount) * 100)}%` }"
-              />
-            </div>
-            <p class="text-xs font-semibold tabular-nums text-muted/80 w-16 text-right shrink-0">
-              {{ ex.count.toLocaleString() }}
-            </p>
+      <section v-if="top.length" class="space-y-3">
+        <h2 class="os-section">{{ i18n.t('x_exercises') }}</h2>
+        <div class="os-card px-4 py-1"><ExerciseRows :totals="top" :titles="profile.titles" /></div>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="os-section">{{ i18n.t('profile_attributes') }}</h2>
+        <dl class="os-card grid grid-cols-2 gap-x-6 px-4 py-2 sm:grid-cols-3">
+          <div v-for="attribute in attributesOf(user)" :key="attribute.key" class="flex min-h-[40px] items-center gap-2.5">
+            <component :is="attribute.icon" class="h-4 w-4 shrink-0 text-muted" />
+            <dt class="min-w-0 flex-1 truncate text-sm text-foreground">{{ statLabel(attribute.key) }}</dt>
+            <dd class="os-num font-medium text-foreground">{{ attribute.level }}</dd>
           </div>
-        </div>
+        </dl>
       </section>
 
-      <!-- CTA for visitors -->
-      <section
-        v-if="!isAuthenticated"
-        class="rounded-2xl border border-primary-500/30 bg-primary-500/[0.07] p-8 text-center space-y-4"
-      >
-        <p class="text-xs font-semibold text-primary-400/70">
-          {{ locale === 'es' ? 'Únete a Reppy' : 'Join Reppy' }}
-        </p>
-        <h2 class="text-2xl font-bold text-foreground">
-          {{ locale === 'es'
-            ? `¿Puedes superar a ${profile.user.name}?`
-            : `Can you beat ${profile.user.name}?` }}
-        </h2>
-        <p class="text-sm text-muted max-w-md mx-auto">
-          {{ locale === 'es'
-            ? 'Registra tus reps, sube de nivel y compite en el ranking global. Gratis, siempre.'
-            : 'Log your reps, level up, and compete in the global ranking. Free, always.' }}
-        </p>
-        <router-link :to="`/${locale}/login`" class="btn-reppy inline-block text-base px-10 py-4">
-          {{ locale === 'es' ? 'CREAR CUENTA GRATIS' : 'CREATE FREE ACCOUNT' }}
-        </router-link>
+      <section v-if="gear.length" class="space-y-3">
+        <h2 class="os-section">{{ i18n.t('athlete_gear') }}</h2>
+        <ul class="os-card os-rows px-4 py-1">
+          <li v-for="item in gear" :key="item.type" class="py-3">
+            <p class="font-medium text-foreground">{{ item.name }}</p>
+            <p class="flex items-center gap-2 text-sm text-muted"><i class="os-rarity" :style="{ background: rarityColor(item.rarity) }"></i>{{ kindLabel(item) }}</p>
+          </li>
+        </ul>
       </section>
-
-      <!-- Footer -->
-      <footer class="pt-4 border-t border-border/20 text-center">
-        <router-link :to="`/${locale}`" class="text-xs font-semibold text-primary-500 hover:text-white transition-colors">
-          ← Reppy
-        </router-link>
-      </footer>
-    </div>
-
-    <!-- JSON-LD injected server-side for SSG, also set client-side -->
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import axios from 'axios';
+import { UserX, WifiOff } from 'lucide-vue-next';
+import EmptyState from '@/components/os/EmptyState.vue';
+import ExerciseRows from '@/components/profile/ExerciseRows.vue';
+import Heatmap from '@/components/training/Heatmap.vue';
+import AvatarFrame from '@/components/ui/AvatarFrame.vue';
+import PrestigeBadge from '@/components/ui/PrestigeBadge.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
-import Heatmap from '@/components/training/Heatmap.vue';
+import { attributesOf } from '@/utils/attributes';
 import { exerciseName } from '@/utils/exerciseName';
-import { rarityColor, rarityLabel } from '@/utils/rarity';
+import { GEAR_TYPES, kindLabel, statLabel } from '@/utils/items';
+import { rarityColor } from '@/utils/rarity';
 
+// Perfil que se comparte fuera: /atleta/<nombre>. Se ve sin cuenta; los privados responden 404.
 const props = defineProps({ username: { type: String, required: true } });
 
+const SITE = 'https://reppy.romandev.app';
 const route = useRoute();
-const router = useRouter();
 const authStore = useAuthStore();
 const i18n = useI18nStore();
-const locale = computed(() => i18n.locale);
-const isAuthenticated = computed(() => authStore.isAuthenticated);
 
 const profile = ref(null);
+const position = ref(null);
 const loading = ref(true);
-const notFound = ref(false);
-const globalRank = ref(null);
+const missing = ref(false);
 
-// Color y etiqueta salen de @/utils/rarity (importados abajo).
+const user = computed(() => profile.value.user);
+const top = computed(() => (profile.value.stats.breakdown || []).slice(0, 6));
+const gear = computed(() => GEAR_TYPES
+  .map((type) => ({ type, name: user.value[`${type}_name`], rarity: user.value[`${type}_rarity`] }))
+  .filter((item) => item.name));
+const figures = computed(() => [
+  { label: i18n.t('athlete_reps'), value: i18n.n(profile.value.stats.totalReps, 0) },
+  { label: i18n.t('athlete_streak'), value: i18n.n(profile.value.stats.streak, 0) },
+  ...(position.value ? [{ label: i18n.t('athlete_position'), value: `#${position.value}` }] : []),
+]);
 
-const nameOf = (slug) => exerciseName(i18n.t, profile.value?.titles?.[slug], slug);
-
-const attributes = computed(() => {
-  if (!profile.value) return [];
-  const u = profile.value.user;
-  return [
-    { key: 'STR', icon: '⚔️', level: u.str_lvl || 1 },
-    { key: 'DEX', icon: '🎯', level: u.dex_lvl || 1 },
-    { key: 'END', icon: '🛡️', level: u.end_lvl || 1 },
-    { key: 'VIG', icon: '❤️', level: u.vig_lvl || 1 },
-    { key: 'INT', icon: '🧠', level: u.int_lvl || 1 },
-    { key: 'FTH', icon: '✨', level: u.fth_lvl || 1 },
-    { key: 'CHA', icon: '👑', level: u.cha_lvl || 1 },
-  ];
-});
-
-const maxBreakdownCount = computed(() => {
-  if (!profile.value?.stats?.breakdown?.length) return 1;
-  return Math.max(...profile.value.stats.breakdown.map(e => e.count), 1);
-});
-
-async function fetchProfile() {
-  loading.value = true;
-  notFound.value = false;
-  try {
-    // Resolve username → id
-    const resolveRes = await axios.get(`/api/profile/u/${props.username}`);
-    const userId = resolveRes.data.id;
-
-    // Fetch full profile
-    const profileRes = await axios.get(`/api/profile/${userId}?type=all`);
-    profile.value = profileRes.data;
-
-    // Global rank
-    try {
-      const rankRes = await axios.get(`/api/leaderboard/global?type=all`);
-      globalRank.value = rankRes.data.find((person) => person.id === userId)?.position ?? null;
-    } catch {}
-
-    updateMeta();
-  } catch (e) {
-    if (e?.response?.status === 404) notFound.value = true;
-  } finally {
-    loading.value = false;
-  }
-}
+const setMeta = (selector, attribute, value) => document.querySelector(selector)?.setAttribute(attribute, value);
 
 function updateMeta() {
   if (!profile.value) return;
-  const u = profile.value.user;
-  const s = profile.value.stats;
-  const isEs = locale.value === 'es';
-  const title = isEs
-    ? `${u.name} — Atleta Reppy Nv.${u.current_level} | ${s.totalReps.toLocaleString()} reps`
-    : `${u.name} — Reppy Athlete Lv.${u.current_level} | ${s.totalReps.toLocaleString()} reps`;
-  const description = isEs
-    ? `Perfil de ${u.name} en Reppy: ${s.totalReps.toLocaleString()} repeticiones totales, racha de ${s.streak} días, nivel ${u.current_level}. Ejercicio favorito: ${nameOf(s.favExercise)}.`
-    : `${u.name}'s Reppy profile: ${s.totalReps.toLocaleString()} total reps, ${s.streak}-day streak, level ${u.current_level}. Favourite: ${nameOf(s.favExercise)}.`;
-  const url = `https://reppy.romandev.app${route.path}`;
+  const { stats, titles } = profile.value;
+  const { name, current_level: level, avatar_url: avatar } = user.value;
+  const facts = { name, level, reps: i18n.n(stats.totalReps, 0), streak: stats.streak, exercise: exerciseName(i18n.t, titles?.[stats.favExercise], stats.favExercise) };
+  const title = i18n.t('athlete_meta_title', facts);
+  const description = i18n.t('athlete_meta_desc', facts);
+  const url = `${SITE}${route.path}`;
+  const photo = avatar && new URL(avatar, url).href; // las redes piden la dirección entera
 
   document.title = title;
-  const sm = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
-  sm('meta[name="description"]', 'content', description);
-  sm('meta[property="og:title"]', 'content', title);
-  sm('meta[property="og:description"]', 'content', description);
-  sm('meta[property="og:url"]', 'content', url);
-  const photo = u.avatar_url && new URL(u.avatar_url, url).href; // las redes piden la dirección entera
-  if (photo) sm('meta[property="og:image"]', 'content', photo);
-  sm('meta[name="twitter:title"]', 'content', title);
-  sm('meta[name="twitter:description"]', 'content', description);
-  sm('link[rel="canonical"]', 'href', url);
+  setMeta('meta[name="description"]', 'content', description);
+  setMeta('meta[property="og:title"]', 'content', title);
+  setMeta('meta[property="og:description"]', 'content', description);
+  setMeta('meta[property="og:url"]', 'content', url);
+  if (photo) setMeta('meta[property="og:image"]', 'content', photo);
+  setMeta('meta[name="twitter:title"]', 'content', title);
+  setMeta('meta[name="twitter:description"]', 'content', description);
+  setMeta('link[rel="canonical"]', 'href', url);
 
-  // Person schema
-  const schema = {
+  let script = document.getElementById('athlete-jsonld');
+  if (!script) {
+    script = Object.assign(document.createElement('script'), { id: 'athlete-jsonld', type: 'application/ld+json' });
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'Person',
-    name: u.name,
+    name,
     url,
     image: photo || undefined,
-    description: description,
-    memberOf: { '@type': 'Organization', name: 'Reppy', url: 'https://reppy.romandev.app' },
-  };
-  let el = document.getElementById('athlete-jsonld');
-  if (!el) {
-    el = document.createElement('script');
-    el.id = 'athlete-jsonld';
-    el.type = 'application/ld+json';
-    document.head.appendChild(el);
-  }
-  el.textContent = JSON.stringify(schema);
+    description,
+    memberOf: { '@type': 'Organization', name: 'Reppy', url: SITE },
+  });
 }
 
-onMounted(fetchProfile);
-watch(() => props.username, fetchProfile);
-watch(locale, updateMeta);
+async function load() {
+  const { username } = props;
+  loading.value = true;
+  missing.value = false;
+  profile.value = null;
+  position.value = null;
+  try {
+    const { data: { id } } = await axios.get(`/api/profile/u/${encodeURIComponent(username)}`);
+    const [{ data }, board] = await Promise.all([
+      axios.get(`/api/profile/${id}`, { params: { type: 'all' } }),
+      axios.get('/api/leaderboard/global', { params: { type: 'all' } }).catch(() => ({ data: [] })),
+    ]);
+    if (username !== props.username) return; // ya se está viendo otro perfil
+    profile.value = data;
+    position.value = board.data.find((person) => person.id === id)?.position ?? null;
+    updateMeta();
+  } catch (error) {
+    missing.value = error.response?.status === 404;
+  } finally {
+    if (username === props.username) loading.value = false;
+  }
+}
+
+if (!import.meta.env.SSR) watch(() => props.username, load, { immediate: true });
+watch(() => i18n.locale, updateMeta);
+onUnmounted(() => document.getElementById('athlete-jsonld')?.remove());
 </script>
 
 <style scoped>
-.btn-reppy {
-  @apply bg-primary-500 text-white font-black rounded-2xl transition-all active:scale-95 hover:shadow-xl hover:shadow-primary-500/25 px-8 py-3;
-}
+.skeleton { border-radius: var(--os-radius-card); background: var(--os-panel); animation: os-breathe 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 </style>

@@ -3,7 +3,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HAS_DB, startApi } from './helpers/api.mjs';
-import { expectedDamage } from '../../frontend/src/utils/damageCalculator.js';
+import { calculateDamage } from '../utils/damage.js';
+import { NEW_ACCOUNT_RATES, expectedDamage } from '../../frontend/src/utils/damageCalculator.js';
 
 const opts = { skip: !HAS_DB, timeout: 30000 };
 const run = Date.now().toString(36);
@@ -50,6 +51,12 @@ after(async () => {
       [savedPullups.difficulty_multiplier, savedPullups.stat_type]);
   }
   await api.close();
+});
+
+test('la portada enseña lo que pega una cuenta recién creada', () => {
+  const { rates } = calculateDamage({}, 1, 'pullups', null, false, true, 1);
+  close(NEW_ACCOUNT_RATES.scaled, rates.scaled, 'lo que multiplica el ejercicio', 0.001);
+  close(NEW_ACCOUNT_RATES.flat, rates.flat, 'lo fijo', 0.001);
 });
 
 test('«tu golpe medio» es lo que hace una dominada', opts, async () => {

@@ -1,169 +1,109 @@
 <template>
-  <div class="flex flex-col items-center justify-center min-h-[90vh] px-4 relative pb-10 bg-deep-abyss">
-    <!-- Back Button -->
-    <button @click="goBack" class="absolute top-8 left-8 flex items-center gap-2.5 text-muted hover:text-primary-500 transition-colors z-50 group">
-      <ChevronLeft class="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-      <span class="text-xs font-bold tracking-tight">{{ i18n.t('login_btn_back') }}</span>
-    </button>
-
-    <div class="w-full max-w-md mt-10 space-y-6 animate-in">
-      <!-- Logo & Title -->
-      <div class="text-center space-y-4">
-        <div class="inline-flex items-center justify-center w-20 h-20 bg-surface border border-border/40 rounded-2xl mb-4 shadow-xl relative overflow-hidden group">
-          <div class="absolute inset-0 bg-primary-500/5 blur-2xl group-hover:bg-primary-500/10 transition duration-700"></div>
-          <span class="text-4xl font-bold text-foreground relative z-10">R</span>
-        </div>
-        <div class="space-y-1">
-          <h1 class="text-4xl font-bold tracking-tight text-foreground">
-            {{ i18n.t('login_welcome') }}<span class="text-primary-500">.</span>
-          </h1>
-          <p class="text-xs font-bold text-muted/60 tracking-tight">{{ i18n.t('login_subtitle') }}</p>
-        </div>
-      </div>
-
-      <!-- Main Auth Card -->
-      <div class="card-stats p-8 md:p-10 border-border/40 relative overflow-hidden w-full shadow-2xl">
-        <!-- Toggle (Clean Segmented) -->
-        <div class="flex p-1 bg-surface border border-border/40 rounded-2xl mb-8">
-          <button 
-            @click="mode = 'login'" 
-            class="flex-1 py-3 text-xs font-bold tracking-tight transition rounded-xl relative z-10"
-            :class="mode === 'login' ? 'text-foreground' : 'text-muted hover:text-foreground'"
-          >
-            <span v-if="mode === 'login'" class="absolute inset-0 bg-surface border border-border/40 rounded-xl shadow-sm"></span>
-            <span class="relative">{{ i18n.t('login_title') }}</span>
-          </button>
-          <button 
-            @click="mode = 'signup'" 
-            class="flex-1 py-3 text-xs font-bold tracking-tight transition rounded-xl relative z-10"
-            :class="mode === 'signup' ? 'text-foreground' : 'text-muted hover:text-foreground'"
-          >
-            <span v-if="mode === 'signup'" class="absolute inset-0 bg-surface border border-border/40 rounded-xl shadow-sm"></span>
-            <span class="relative">{{ i18n.t('login_btn_register') }}</span>
-          </button>
-        </div>
-
-        <!-- Error Message -->
-        <div v-if="errorMessage" class="mb-8 p-5 bg-red-500/5 border border-red-500/20 rounded-2xl flex items-center gap-4 animate-shake">
-          <AlertCircle class="w-6 h-6 text-red-500 shrink-0" />
-          <p class="text-xs font-semibold text-red-500 leading-relaxed">
-            {{ i18n.t(errorMessage) }}
-          </p>
-        </div>
-
-        <!-- Manual Form -->
-        <form @submit.prevent="handleSubmit" class="space-y-6 mb-8">
-          <div v-if="mode === 'signup'" class="space-y-2">
-            <label class="text-xs font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_name') }}</label>
-            <input 
-              v-model="form.name" 
-              type="text" 
-              :placeholder="i18n.t('login_name_placeholder')"
-              required
-              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition shadow-sm"
-            />
-          </div>
-          
-          <div class="space-y-2">
-            <label class="text-xs font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_email') }}</label>
-            <input 
-              v-model="form.email" 
-              type="email" 
-              placeholder="tu@email.com"
-              required
-              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition shadow-sm"
-            />
-          </div>
-
-          <div class="space-y-2">
-            <label class="text-xs font-bold text-muted/60 px-1 tracking-tight">{{ i18n.t('login_password') }}</label>
-            <input 
-              v-model="form.password" 
-              type="password" 
-              placeholder="••••••••"
-              required
-              class="w-full bg-surface border border-border/40 rounded-2xl px-5 py-4 text-foreground font-bold focus:border-primary-500/50 outline-none transition shadow-sm"
-            />
-          </div>
-
-          <button 
-            type="submit"
-            :disabled="loading"
-            class="btn-reppy w-full !py-5 shadow-xl disabled:opacity-20 disabled:grayscale disabled:scale-100 mt-4"
-          >
-            <Loader2 v-if="loading" class="w-5 h-5 animate-spin" />
-            <span v-else>{{ mode === 'login' ? i18n.t('login_btn_login') : i18n.t('login_btn_signup') }}</span>
-          </button>
-        </form>
-
-        <!-- OR Divider -->
-        <div class="relative flex items-center gap-4 mb-10">
-          <div class="flex-1 h-px bg-border/40"></div>
-          <span class="text-xs font-bold text-muted/30">{{ i18n.t('login_or_continue') }}</span>
-          <div class="flex-1 h-px bg-border/40"></div>
-        </div>
-        
-        <!-- Google Button (Refined Scale) -->
-        <div class="flex justify-center py-2 transition-transform">
-          <GoogleSignInButton
-            @success="handleLoginSuccess"
-            @error="handleLoginError"
-          />
-        </div>
-
-      </div>
+  <div class="mx-auto flex w-full max-w-md flex-col px-5 pb-12 pt-4 sm:pt-10">
+    <div class="flex items-center justify-between">
+      <router-link :to="{ name: 'landing', params: { lang: i18n.locale } }" class="flex min-h-[44px] items-center gap-2.5" :aria-label="i18n.t('login_home')">
+        <span class="grid h-9 w-9 place-items-center rounded-lg bg-primary-500 font-semibold text-white" aria-hidden="true">R</span>
+        <span class="text-xl font-semibold text-foreground">Reppy</span>
+      </router-link>
+      <router-link :to="{ name: 'login', params: { lang: i18n.locale === 'es' ? 'en' : 'es' }, query: route.query }" class="os-command os-command--quiet"
+        :aria-label="i18n.t('nav_switch_language')">{{ i18n.locale === 'es' ? 'EN' : 'ES' }}</router-link>
     </div>
+
+    <h1 class="mt-8 text-3xl leading-tight text-foreground">{{ i18n.t(signingUp ? 'signup_title' : 'login_title') }}</h1>
+    <p class="mt-1 text-muted">{{ i18n.t(signingUp ? 'signup_subtitle' : 'login_subtitle') }}</p>
+
+    <p v-if="invited" class="os-card os-card--accent mt-5 flex gap-3 p-4 text-sm text-foreground">
+      <Gift class="h-5 w-5 shrink-0 text-primary-500" />{{ i18n.t('login_invited') }}
+    </p>
+
+    <OsTabs v-model="mode" class="mt-6" :tabs="tabs" :label="i18n.t('login_choose')" />
+
+    <form class="mt-6 space-y-4" @submit.prevent="submit">
+      <label v-if="signingUp" class="block">
+        <span class="mb-1.5 block text-sm text-muted">{{ i18n.t('login_name') }}</span>
+        <input v-model="form.name" type="text" required maxlength="50" autocomplete="nickname" class="os-field" />
+        <span class="mt-1.5 block text-sm text-muted">{{ i18n.t('login_name_hint') }}</span>
+      </label>
+
+      <label class="block">
+        <span class="mb-1.5 block text-sm text-muted">{{ i18n.t('login_email') }}</span>
+        <input v-model="form.email" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" class="os-field" />
+      </label>
+
+      <div>
+        <label for="login-password" class="mb-1.5 block text-sm text-muted">{{ i18n.t('login_password') }}</label>
+        <div class="relative">
+          <input id="login-password" v-model="form.password" :type="visible ? 'text' : 'password'" required maxlength="200"
+            :minlength="signingUp ? 8 : undefined" :autocomplete="signingUp ? 'new-password' : 'current-password'" class="os-field !pr-14" />
+          <span class="absolute right-0.5 top-0.5">
+            <button type="button" class="os-iconbtn" :aria-pressed="visible" :aria-label="i18n.t('login_password_show')" :title="i18n.t('login_password_show')" @click="visible = !visible">
+              <component :is="visible ? EyeOff : Eye" class="h-5 w-5" />
+            </button>
+          </span>
+        </div>
+        <p v-if="signingUp" class="mt-1.5 text-sm text-muted">{{ i18n.t('login_password_hint') }}</p>
+      </div>
+
+      <div v-if="error" role="alert" class="text-sm text-[var(--os-danger)]">
+        <p>{{ i18n.t(error) }}</p>
+        <button v-if="otherWay" type="button" class="mt-1 min-h-[36px] font-medium text-primary-500" @click="mode = otherWay">{{ i18n.t(LABELS[otherWay]) }}</button>
+      </div>
+
+      <button type="submit" :disabled="loading" class="os-command w-full">{{ i18n.t(LABELS[mode]) }}</button>
+    </form>
+
+    <!-- El botón es de Google y lo pinta su script, con el ancho que se le diga. Si el script no carga
+         (sin red, bloqueador de anuncios), no se deja el hueco. -->
+    <template v-if="!googleBlocked">
+      <div class="my-6 flex items-center gap-3 text-sm text-muted" aria-hidden="true">
+        <span class="h-px flex-1 bg-[var(--os-line)]"></span>{{ i18n.t('login_or') }}<span class="h-px flex-1 bg-[var(--os-line)]"></span>
+      </div>
+      <div ref="google" class="flex min-h-[44px] justify-center">
+        <GoogleSignInButton v-if="googleWidth" :key="`${i18n.locale}-${mode}`" :width="googleWidth" :locale="i18n.locale"
+          theme="filled_black" :text="signingUp ? 'signup_with' : 'signin_with'"
+          @success="withGoogle" @error="error = 'login_google_error'" />
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue';
-import { GoogleSignInButton } from 'vue3-google-signin';
-import { useRouter, useRoute } from 'vue-router';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { Eye, EyeOff, Gift } from 'lucide-vue-next';
+import { GoogleSignInButton, useGsiScript } from 'vue3-google-signin';
+import OsTabs from '@/components/os/OsTabs.vue';
 import { SESSION_EXPIRED_KEY, useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
-import { ChevronLeft, Loader2, AlertCircle } from 'lucide-vue-next';
 
-const router = useRouter();
+const LABELS = { login: 'login_btn', signup: 'signup_btn' };
+// Con estos errores lo que toca es la otra pestaña: se ofrece, con el correo ya escrito.
+const OTHER_WAY = { ERR_USER_EXISTS: 'login', ERR_EMAIL_HAS_PASSWORD: 'login', ERR_USER_NOT_FOUND: 'signup' };
+const INVITE_DAYS = 30;
+
 const route = useRoute();
-
+const router = useRouter();
 const authStore = useAuthStore();
 const i18n = useI18nStore();
-const notificationStore = useNotificationStore();
+const notifications = useNotificationStore();
 
-onMounted(() => {
-  if (route.query.mode === 'signup') {
-    mode.value = 'signup';
-  }
-
-  if (sessionStorage.getItem(SESSION_EXPIRED_KEY)) {
-    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
-    notificationStore.notify(i18n.t('session_expired'), 'info');
-  }
-
-  if (route.query.ref) {
-    const expiry = Date.now() + 30 * 24 * 60 * 60 * 1000;
-    localStorage.setItem('referral_pending', JSON.stringify({ code: route.query.ref, expiry }));
-    mode.value = 'signup';
-  }
-});
-const emit = defineEmits(['back', 'start', 'viewProfile']);
-
-const mode = ref('login');
+const mode = ref('login'); // login | signup
+const form = reactive({ name: '', email: '', password: '' });
+const visible = ref(false);
 const loading = ref(false);
-const errorMessage = ref('');
-const form = reactive({
-  name: '',
-  email: '',
-  password: ''
-});
+const error = ref('');
+const invited = ref(false);
+const google = ref(null);
+const googleWidth = ref(0);
+const { scriptLoadError: googleBlocked } = useGsiScript();
 
-watch(mode, () => { errorMessage.value = ''; });
-watch(() => route.query.mode, (nextMode) => {
-  if (nextMode === 'signup') mode.value = 'signup';
-  else if (nextMode === 'login') mode.value = 'login';
-});
+const signingUp = computed(() => mode.value === 'signup');
+const tabs = computed(() => Object.entries(LABELS).map(([id, label]) => ({ id, label: i18n.t(label) })));
+const otherWay = computed(() => (OTHER_WAY[error.value] !== mode.value ? OTHER_WAY[error.value] : undefined));
+
+watch(mode, () => { error.value = ''; });
+watch(() => route.query.mode, (next) => { if (LABELS[next]) mode.value = next; });
 
 /** A la página que pidió entrar (`?next=`, siempre de la propia app) o a Entrenar. */
 const goToApp = () => {
@@ -172,39 +112,37 @@ const goToApp = () => {
   router.push(inApp ? next : `/${i18n.locale}/dashboard`);
 };
 
-const handleSubmit = async () => {
+const enter = async (request) => {
+  if (loading.value) return;
   loading.value = true;
-  errorMessage.value = '';
+  error.value = '';
   try {
-    if (mode.value === 'signup') {
-      await authStore.signup(form);
-    } else {
-      await authStore.login({ email: form.email, password: form.password });
-    }
+    await request();
     goToApp();
-  } catch (error) { errorMessage.value = error.message; }
-  finally { loading.value = false; }
-};
-
-const handleLoginSuccess = async (response) => {
-  errorMessage.value = '';
-  try {
-    await authStore.loginWithGoogle(response.credential);
-    goToApp();
-  } catch (error) {
-    errorMessage.value = error.message === 'ERR_SERVER' ? 'login_google_error' : error.message;
+  } catch (failure) {
+    error.value = failure.message;
+  } finally {
+    loading.value = false;
   }
 };
+const submit = () => enter(() => (signingUp.value ? authStore.signup(form) : authStore.login({ email: form.email, password: form.password })));
+const withGoogle = ({ credential }) => enter(() => authStore.loginWithGoogle(credential));
 
-const handleLoginError = () => {
-  errorMessage.value = 'login_google_error';
-};
+onMounted(() => {
+  if (LABELS[route.query.mode]) mode.value = route.query.mode;
 
-const goBack = () => router.push(`/${i18n.locale}`);
+  if (route.query.ref) {
+    const expiry = Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000;
+    localStorage.setItem('referral_pending', JSON.stringify({ code: route.query.ref, expiry }));
+    mode.value = 'signup';
+    invited.value = true;
+  }
+
+  if (sessionStorage.getItem(SESSION_EXPIRED_KEY)) {
+    sessionStorage.removeItem(SESSION_EXPIRED_KEY);
+    notifications.notify(i18n.t('session_expired'), 'info');
+  }
+
+  googleWidth.value = Math.min(400, google.value.clientWidth);
+});
 </script>
-
-<style scoped>
-.animate-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-</style>

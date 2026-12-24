@@ -130,7 +130,15 @@ router.get('/:id', optionalAuthenticate, async (req, res) => {
       ),
       query('SELECT post_slug FROM user_read_blogs WHERE user_id = $1', [userId]),
       query('SELECT EXISTS(SELECT 1 FROM user_items WHERE user_id = $1 AND is_new = TRUE)', [userId]),
-      query('SELECT exercise_type, SUM(count) as total FROM reps WHERE user_id = $1 GROUP BY exercise_type ORDER BY total DESC LIMIT 1', [userId]),
+      query(
+        `SELECT r.exercise_type
+         FROM reps r LEFT JOIN exercises e ON e.slug = r.exercise_type
+         WHERE r.user_id = $1
+         GROUP BY r.exercise_type
+         ORDER BY SUM(CASE WHEN e.unit = 'seconds' THEN r.count / 30.0 ELSE r.count END) DESC
+         LIMIT 1`, // 30 s de plancha cuentan como una repetición
+        [userId]
+      ),
       query(
         `SELECT r.exercise_type as type, 
                 COALESCE(e.unit, 'reps') as unit,

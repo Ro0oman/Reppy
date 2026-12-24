@@ -477,18 +477,11 @@ export default {
     ex_muscle_ups: 'Muscle-ups',
 
     // Login
-    login_title: 'Iniciar Sesión',
-    login_welcome: 'Bienvenido a Reppy',
-    login_subtitle: 'Acceso al sistema',
+    login_title: 'Entra en Reppy',
+    login_subtitle: 'Sigue donde lo dejaste.',
     login_password: 'Contraseña',
-    login_email: 'Email',
-    login_name: 'Nombre completo',
-    login_name_placeholder: 'Ej: John Doe',
-    login_or_continue: 'O continúa con',
-    login_btn_login: 'Identificarse',
-    login_btn_signup: 'Crear Cuenta',
-    login_btn_register: 'Registrarse',
-    login_btn_back: 'Volver',
+    login_email: 'Correo electrónico',
+    login_name: 'Nombre',
 
     // Welcome Modal
     welcome_damage: 'Daño',
@@ -533,13 +526,13 @@ export default {
     faq_q1: '¿Reppy es gratis?',
     faq_a1: 'Sí, Reppy es 100% gratuito. Puedes registrarte con Google y empezar a contar tus repeticiones de calistenia sin ningún coste.',
     faq_q2: '¿Qué ejercicios puedo registrar?',
-    faq_a2: 'Puedes registrar movimientos estándar: Dominadas, Flexiones, Fondos, Muscle Ups y Dominadas Lastradas. Cada uno inflige un daño distinto a los bosses.',
+    faq_a2: 'Dominadas, flexiones, fondos, muscle-ups, dominadas con lastre, remo invertido, pierna, plancha y más. También puedes crear los tuyos, por repeticiones o por tiempo. Cada uno hace un daño distinto a los bosses.',
     faq_q3: '¿Cómo funciona el sistema RPG?',
-    faq_a3: 'Cada repe te da Reppy Coins y XP en 6 atributos: Fuerza (STR), Destreza (DEX), Resistencia (END), Vigor (VIG), Sabiduría (INT) y Fe (FTH). Gasta las monedas en armas, armaduras y equipo para derrotar bosses.',
+    faq_a3: 'Cada repetición te da Reppy Coins y XP en tus atributos: Fuerza (STR), Destreza (DEX) y Resistencia (END). La racha sube el Vigor (VIG), las guías del blog la Inteligencia (INT), el daño a los bosses la Fe (FTH) y la comunidad el Carisma (CHA). Gasta las monedas en armas y armaduras para pegar más fuerte.',
     faq_q4: '¿Qué son las Boss Fights?',
-    faq_a4: 'Eventos donde toda la comunidad lucha contra un boss épico. Cada repetición inflige daño basado en tus 6 stats RPG. Al ganar, todos obtienen cofres.',
+    faq_a4: 'Combates en los que toda la comunidad pega al mismo boss. Cada repetición que registras le hace daño según tu nivel, tus atributos y tu equipo. Cuando cae, quienes han participado reciben un cofre.',
     faq_q5: '¿Puedo ver mi progreso de entrenamiento?',
-    faq_a5: 'Sí. Reppy incluye un heatmap de actividad estilo GitHub, estadísticas de racha, volumen total y metas diarias personalizadas.',
+    faq_a5: 'Sí. Tienes un calendario con los días entrenados, tu racha, tus récords, el volumen total por ejercicio y una meta diaria.',
     faq_q6: '¿Puedo competir con otros?',
     faq_a6: 'Sí. Los rankings globales se filtran por día, semana, mes y total. También puedes añadir amigos para ver un ranking privado.',
     faq_q7: '¿Funciona en el móvil?',
@@ -562,7 +555,7 @@ export default {
 
     // Account Management
     login_btn: 'Entrar',
-    signup_btn: 'Registrarse',
+    signup_btn: 'Crear cuenta',
     have_account: '¿Ya tienes una cuenta?',
     no_account: '¿No tienes cuenta?',
     email: 'Email',
@@ -887,9 +880,9 @@ export default {
     // Blog List & 404
     blog_list_title: 'Guías y Noticias de Entrenamiento',
     blog_list_subtitle: 'Las últimas guías de calistenia, consejos mentales y actualizaciones de la comunidad Reppy.',
-    not_found_title: 'Página no encontrada (404)',
-    not_found_desc: 'Lo que buscas ha sido movido o eliminado del mainframe.',
-    not_found_btn: 'Volver al inicio',
+    not_found_title: 'No hemos encontrado esta página',
+    not_found_desc: 'Puede que la dirección tenga una errata o que la página ya no exista.',
+    not_found_btn: 'Ir al inicio',
 
     // Battle Overhaul Modal
     battle_overhaul_title: 'Batalla renovada',
@@ -1007,7 +1000,7 @@ export default {
     // Landing Page
     landing_hero_title: 'Entrena hoy',
     landing_hero_span: 'Mejora mañana',
-    landing_hero_subtitle: 'Registra dominadas, flexiones y fondos, sube 6 atributos y equípate armas y armaduras. Gratis, en el navegador y sin anuncios.',
+    landing_hero_subtitle: 'Registra dominadas, flexiones y fondos, sube 7 atributos y equípate armas y armaduras. Gratis, en el navegador y sin anuncios.',
 
     // Landing (rediseño dic 2026)
     lp_eyebrow: 'App de calistenia con rol, gratis',
@@ -1032,7 +1025,7 @@ export default {
     lp_routines_title: 'Rutinas para tu primera dominada y más',
     lp_routines_desc: 'Planes por niveles, como «Mi primera dominada» o «Primeras 20 flexiones», o una rutina tuya con los ejercicios que quieras.',
     lp_rpg_title: 'Tu personaje crece con lo que entrenas',
-    lp_rpg_desc: 'Seis atributos, cada uno con un origen concreto. Y un equipo de casco, arma, armadura y botas, con cinco rarezas, que cambia cuánto pegas.',
+    lp_rpg_desc: 'Siete atributos, cada uno con un origen concreto. Y un equipo de casco, arma, armadura y botas que cambia cuánto pegas.',
     lp_attr_str: 'Volumen: repeticiones por tu peso y el lastre',
     lp_attr_dex: 'Muscle-ups y dominadas con lastre',
     lp_attr_end: 'Repeticiones totales',
@@ -1055,10 +1048,10 @@ export default {
     lp_sim_exercise: 'Ejercicio',
     lp_sim_reps: 'Repeticiones',
     lp_sim_coins: 'Monedas',
-    lp_sim_hit: 'Golpe base al jefe',
-    lp_sim_per_rep: '×{m} por repetición',
-    lp_sim_stat: 'Atributo que sube',
-    lp_sim_note: 'El golpe real es mayor: tu nivel, tus atributos y tu equipo lo multiplican.',
+    lp_sim_hit: 'Daño al jefe',
+    lp_sim_per_rep: '≈ {n} por repetición',
+    lp_sim_stat: 'Atributos que suben',
+    lp_sim_note: 'Daño de una cuenta recién creada. Tu nivel, tus atributos y tu equipo lo multiplican.',
     lp_ex_pullups: 'Dominadas',
     lp_ex_pushups: 'Flexiones',
     lp_ex_dips: 'Fondos',
@@ -1388,7 +1381,7 @@ export default {
 
     // Landing Features
     landing_feat_heatmap_title: 'Calendario de actividad',
-    landing_feat_heatmap_desc: 'Visualiza tu consistencia de entrenamiento con un gráfico estilo GitHub. Ve de un vistazo qué días entrenaste dominadas, flexiones o fondos. Filtra por ejercicio y año completo.',
+    landing_feat_heatmap_desc: 'Ve de un vistazo qué días entrenaste y cuánto, mes a mes. Puedes filtrar por ejercicio.',
     landing_feat_rankings_title: 'Rankings',
     landing_feat_rankings_desc: 'Compite en el ranking mundial de dominadas y calistenia. Filtra por hoy, semana, mes o total. Sube de posición y demuestra quién es el mejor.',
     landing_feat_social_title: 'Amigos y comentarios',
@@ -1398,7 +1391,6 @@ export default {
     landing_boss_title: 'Jefes que derrota toda la comunidad',
     landing_boss_desc: 'Hay un jefe activo para todos. Cada dominada, flexión o fondo que registras le quita vida, y cuando la comunidad lo derrota, quienes han participado reciben un cofre.',
     lp_bosses_gallery: 'Jefes a los que se ha enfrentado la comunidad',
-    lp_boss_weak: 'Débil a',
     lp_boss_next_title: 'El siguiente jefe ya está en camino',
     lp_boss_next_desc: 'Cada repetición que registras cuenta para derrotarlo. Únete y pega desde el primer día.',
     landing_boss_how: 'Cómo funciona',
@@ -1429,7 +1421,7 @@ export default {
     landing_footer_copy: 'Reppy © 2026',
     landing_footer_free: 'App de Calistenia Gratuita',
     landing_footer_exercises: 'Dominadas · Flexiones · Fondos',
-    landing_footer_desc: 'Reppy es una app de calistenia con RPG, feed social, bosses globales y notificaciones en tiempo real. Disponible en espanol e ingles.',
+    landing_footer_desc: 'Reppy es una app de calistenia con rol, feed social, jefes de la comunidad y avisos en tiempo real. Disponible en español e inglés.',
 
     // Additional Shop/UI
     shop_seasonal_title: 'Temporada',
@@ -2768,5 +2760,25 @@ export default {
     routine_save_failed: 'No se ha podido guardar la rutina',
     routine_discard_title: '¿Salir sin guardar?',
     routine_discard_text: 'Se pierden los cambios de esta rutina.',
+    signup_title: 'Crea tu cuenta',
+    signup_subtitle: 'Gratis, sin anuncios y sin descargar nada.',
+    login_choose: 'Entrar o crear una cuenta',
+    login_home: 'Reppy, inicio',
+    login_invited: 'Tienes una invitación. Al crear la cuenta recibes 50 gemas y empiezas con quien te invitó entre tus amigos.',
+    login_name_hint: 'Es el que verá la comunidad.',
+    login_password_hint: 'Al menos 8 caracteres.',
+    login_password_show: 'Mostrar la contraseña',
+    login_or: 'o',
+    athlete_open: 'Ver en la app',
+    athlete_reps: 'Repeticiones',
+    athlete_streak: 'Días de racha',
+    athlete_position: 'En el ranking',
+    athlete_join_title: 'Entrena con {name}',
+    athlete_join_text: 'Cada repetición que apuntas le quita vida al jefe de la comunidad y hace crecer a tu personaje. Gratis y sin anuncios.',
+    athlete_history: 'Días entrenados',
+    athlete_gear: 'Equipo',
+    athlete_meta_title: '{name} — Atleta Reppy Nv.{level} | {reps} reps',
+    athlete_meta_desc: 'Perfil de {name} en Reppy: {reps} repeticiones totales, racha de {streak} días, nivel {level}. Ejercicio favorito: {exercise}.',
+    lp_attr_name_cha: 'Carisma',
 };
 

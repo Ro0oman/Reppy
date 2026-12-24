@@ -589,8 +589,8 @@ const metaForRoute = (route, lang) => {
     return {
       title: isEnglish ? 'Best Calisthenics App Free | Reppy' : 'App de Calistenia Gratis | Reppy',
       description: isEnglish
-        ? 'Free calisthenics app that plays like an RPG. Log pull-ups, push-ups, dips and muscle-ups, level up 6 stats, equip weapons and armor and beat bosses.'
-        : 'App de calistenia gratis que se juega como un RPG. Registra dominadas, flexiones, fondos y muscle-ups, sube 6 atributos, equípate armas y armaduras y derrota bosses.',
+        ? 'Free calisthenics app that plays like an RPG. Log pull-ups, push-ups, dips and muscle-ups, level up 7 stats, equip weapons and armor and beat bosses.'
+        : 'App de calistenia gratis que se juega como un RPG. Registra dominadas, flexiones, fondos y muscle-ups, sube 7 atributos, equípate armas y armaduras y derrota bosses.',
       keywords: isEnglish
         ? 'calisthenics app, best calisthenics app, free workout tracker, bodyweight training app, street workout app'
         : 'app calistenia, app dominadas, app flexiones, aplicacion calistenia gratis, street workout app, entrenamiento cuerpo libre app'

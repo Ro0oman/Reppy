@@ -6,6 +6,9 @@
 export const exerciseMultiplier = (exercise, weight = 0) =>
   Number(exercise?.difficulty_multiplier ?? 1) + Math.min(5, Math.max(0, Number(weight) || 0) / 20);
 
+/** Lo que pega una cuenta recién creada, con todo a nivel 1: para enseñarlo sin sesión. */
+export const NEW_ACCOUNT_RATES = { scaled: 1.7357, flat: 5.165 };
+
 /** Repeticiones que cuentan: por tiempo, 30 s son una y media, hasta una hora. */
 const damageReps = (exercise, count) =>
   exercise.unit === 'seconds' ? (Math.min(count, 3600) / 30) * 1.5 : count;

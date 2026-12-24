@@ -474,18 +474,11 @@ export default {
     ex_muscle_ups: 'Muscle-ups',
 
     // Login
-    login_title: 'Sign In',
-    login_welcome: 'Welcome to Reppy',
-    login_subtitle: 'System access',
+    login_title: 'Log in to Reppy',
+    login_subtitle: 'Pick up where you left off.',
     login_password: 'Password',
     login_email: 'Email',
-    login_name: 'Full Name',
-    login_name_placeholder: 'ex: John Doe',
-    login_or_continue: 'Or continue with',
-    login_btn_login: 'Identify',
-    login_btn_signup: 'Create Account',
-    login_btn_register: 'Register',
-    login_btn_back: 'Back',
+    login_name: 'Name',
 
     // Welcome Modal
     welcome_damage: 'Damage',
@@ -530,13 +523,13 @@ export default {
     faq_q1: 'Is Reppy free?',
     faq_a1: 'Yes, Reppy is 100% free. You can sign up with Google and start tracking your calisthenics reps at no cost.',
     faq_q2: 'What exercises can I track?',
-    faq_a2: 'You can track standard calisthenics movements: Pullups, Pushups, Dips, Muscle Ups, and Weighted Pullups. Each deals a different amount of damage to bosses.',
+    faq_a2: 'Pull-ups, push-ups, dips, muscle-ups, weighted pull-ups, inverted rows, legs, planks and more. You can also create your own, by reps or by time. Each one deals different damage to bosses.',
     faq_q3: 'How does the RPG system work?',
-    faq_a3: 'Every rep gives you Reppy Coins and XP in 6 attributes: Strength (STR), Dexterity (DEX), Endurance (END), Vigor (VIG), Wisdom (INT), and Faith (FTH). Spend coins on weapons, armor and gear to defeat bosses.',
+    faq_a3: 'Every rep gives you Reppy Coins and XP in your attributes: Strength (STR), Dexterity (DEX) and Endurance (END). Your streak raises Vigor (VIG), blog guides raise Intelligence (INT), boss damage raises Faith (FTH) and the community raises Charisma (CHA). Spend coins on weapons and armor to hit harder.',
     faq_q4: 'What are Boss Fights?',
-    faq_a4: 'They are community events where everyone fights an epic boss. Every rep you track deals damage based on your 6 RPG stats. When defeated, everyone wins loot chests.',
+    faq_a4: 'Fights where the whole community hits the same boss. Every rep you log deals damage based on your level, attributes and gear. When it falls, everyone who took part gets a chest.',
     faq_q5: 'Can I see my training progress?',
-    faq_a5: 'Yes. Reppy includes a GitHub-style activity heatmap, streak stats, total volume, and daily progress targets.',
+    faq_a5: 'Yes. You get a calendar of the days you trained, your streak, your records, total volume per exercise and a daily goal.',
     faq_q6: 'Can I compete with others?',
     faq_a6: 'Yes. Global rankings are filtered by day, week, month, and all-time. You can also add friends for a private leaderboard.',
     faq_q8: 'Do I need to download anything?',
@@ -571,7 +564,7 @@ export default {
     
     // Account Management
     login_btn: 'Sign In',
-    signup_btn: 'Sign Up',
+    signup_btn: 'Sign up',
     have_account: 'Already have an account?',
     no_account: 'Need an account?',
     email: 'Email',
@@ -886,9 +879,9 @@ export default {
     // Blog List & 404
     blog_list_title: 'Guides & Training News',
     blog_list_subtitle: 'The latest calisthenics guides, mental routines, and Reppy community updates.',
-    not_found_title: 'Page not found (404)',
-    not_found_desc: 'The information you are looking for has been moved or deleted from the mainframe.',
-    not_found_btn: 'Back to home',
+    not_found_title: 'We could not find this page',
+    not_found_desc: 'The address may have a typo, or the page may no longer exist.',
+    not_found_btn: 'Go to the home page',
 
     // Battle Overhaul Modal
     battle_overhaul_title: 'Battle revamped',
@@ -995,7 +988,7 @@ export default {
     // Landing Page
     landing_hero_title: 'Train today',
     landing_hero_span: 'Improve tomorrow',
-    landing_hero_subtitle: 'Log pull-ups, push-ups and dips, level up 6 stats and equip weapons and armor. Free, in your browser, no ads.',
+    landing_hero_subtitle: 'Log pull-ups, push-ups and dips, level up 7 stats and equip weapons and armor. Free, in your browser, no ads.',
 
     // Landing (rediseño dic 2026)
     lp_eyebrow: 'Calisthenics RPG app, free',
@@ -1020,7 +1013,7 @@ export default {
     lp_routines_title: 'Routines for your first pull-up and beyond',
     lp_routines_desc: 'Plans by level, like “My first pull-up” or “First 20 push-ups”, or a routine of your own with any exercises you like.',
     lp_rpg_title: 'Your character grows with your training',
-    lp_rpg_desc: 'Six stats, each with a clear source. Plus a helmet, weapon, armor and boots across five rarities that change how hard you hit.',
+    lp_rpg_desc: 'Seven stats, each with a clear source. Plus a helmet, weapon, armor and boots that change how hard you hit.',
     lp_attr_str: 'Volume: reps times your bodyweight and added weight',
     lp_attr_dex: 'Muscle-ups and weighted pull-ups',
     lp_attr_end: 'Total reps',
@@ -1043,10 +1036,10 @@ export default {
     lp_sim_exercise: 'Exercise',
     lp_sim_reps: 'Reps',
     lp_sim_coins: 'Coins',
-    lp_sim_hit: 'Base hit on the boss',
-    lp_sim_per_rep: '×{m} per rep',
-    lp_sim_stat: 'Attribute it raises',
-    lp_sim_note: 'The real hit is bigger: your level, attributes and gear multiply it.',
+    lp_sim_hit: 'Damage to the boss',
+    lp_sim_per_rep: '≈ {n} per rep',
+    lp_sim_stat: 'Attributes it raises',
+    lp_sim_note: 'Damage from a brand-new account. Your level, attributes and gear multiply it.',
     lp_ex_pullups: 'Pull-ups',
     lp_ex_pushups: 'Push-ups',
     lp_ex_dips: 'Dips',
@@ -1376,7 +1369,7 @@ export default {
 
     // Landing Features
     landing_feat_heatmap_title: 'Activity calendar',
-    landing_feat_heatmap_desc: 'Visualize your training consistency with a GitHub-style graph. See at a glance which days you trained pull-ups, push-ups or dips. Filter by exercise and full year.',
+    landing_feat_heatmap_desc: 'See at a glance which days you trained and how much, month by month. You can filter by exercise.',
     landing_feat_rankings_title: 'Rankings',
     landing_feat_rankings_desc: 'Compete in the world ranking for pull-ups and calisthenics. Filter by today, week, month or all-time. Rise in position and prove who is the best.',
     landing_feat_social_title: 'Friends and comments',
@@ -1386,7 +1379,6 @@ export default {
     landing_boss_title: 'Bosses the whole community fights',
     landing_boss_desc: 'There is one active boss for everyone. Every pull-up, push-up or dip you log takes away some of its health, and when the community beats it, everyone who took part gets a chest.',
     lp_bosses_gallery: 'Bosses the community has faced',
-    lp_boss_weak: 'Weak to',
     lp_boss_next_title: 'The next boss is on its way',
     lp_boss_next_desc: 'Every rep you log counts towards beating it. Join and start hitting from day one.',
     landing_boss_how: 'How it works',
@@ -1415,7 +1407,7 @@ export default {
     landing_footer_copy: 'Reppy © 2026',
     landing_footer_free: 'Free Calisthenics App',
     landing_footer_exercises: 'Pull-ups · Push-ups · Dips',
-    landing_footer_desc: 'Reppy is a calisthenics app with RPG progression, social feed, global bosses, and real-time notifications. Available in English and Spanish.',
+    landing_footer_desc: 'Reppy is a calisthenics app with RPG progression, a social feed, community bosses and real-time notifications. Available in English and Spanish.',
 
     // Additional Shop/UI
     shop_seasonal_title: 'Seasonal',
@@ -2764,5 +2756,25 @@ export default {
     routine_save_failed: 'The routine could not be saved',
     routine_discard_title: 'Leave without saving?',
     routine_discard_text: 'The changes to this routine will be lost.',
+    signup_title: 'Create your account',
+    signup_subtitle: 'Free, with no ads and nothing to download.',
+    login_choose: 'Log in or create an account',
+    login_home: 'Reppy, home',
+    login_invited: 'You have an invitation. When you create your account you get 50 gems and start with whoever invited you as a friend.',
+    login_name_hint: 'This is the one the community sees.',
+    login_password_hint: 'At least 8 characters.',
+    login_password_show: 'Show password',
+    login_or: 'or',
+    athlete_open: 'View in the app',
+    athlete_reps: 'Reps',
+    athlete_streak: 'Day streak',
+    athlete_position: 'In the ranking',
+    athlete_join_title: 'Train with {name}',
+    athlete_join_text: 'Every rep you log takes health off the community boss and makes your character grow. Free and with no ads.',
+    athlete_history: 'Days trained',
+    athlete_gear: 'Gear',
+    athlete_meta_title: '{name} — Reppy Athlete Lv.{level} | {reps} reps',
+    athlete_meta_desc: '{name}\'s Reppy profile: {reps} total reps, {streak}-day streak, level {level}. Favourite: {exercise}.',
+    lp_attr_name_cha: 'Charisma',
 };
 
