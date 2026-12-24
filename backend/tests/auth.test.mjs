@@ -92,6 +92,14 @@ test('Google: alta, vuelta a entrar y dos toques seguidos en el botón', opts, a
   assert.equal((await google('esto-no-es-un-token')).status, 401);
 });
 
+test('Google: las altas a la vez salen bien en cualquier orden', opts, async () => {
+  for (let i = 0; i < 25; i += 1) {
+    const profile = { sub: `gx${i}_${run}`, name: 'Gema', email: `gx${i}_${run}@gmail.test` };
+    const answers = await Promise.all([google(profile), google(profile), google(profile)]);
+    assert.deepEqual(answers.map(({ status }) => status), [200, 200, 200]);
+  }
+});
+
 test('Google con el correo de una cuenta con contraseña lo explica y no toca la cuenta', opts, async () => {
   const owner = (await signup({ email: mail('con_clave') })).json.user.id;
   const { status, json } = await google({ sub: `g2_${run}`, name: 'Otra', email: mail('CON_CLAVE') });

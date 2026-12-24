@@ -119,15 +119,19 @@ router.post('/google', oauthLimiter, async (req, res) => {
       // No se unen las dos cuentas: el correo del registro con contraseña no está comprobado, y
       // quien lo escribió primero se quedaría dentro de la cuenta de su dueño.
       const taken = await findByEmail(email);
-      if (taken?.password_hash) throw authError(409, 'ERR_EMAIL_HAS_PASSWORD', 'Ese correo ya tiene una cuenta con contraseña');
-      if (taken) throw authError(409, 'ERR_USER_EXISTS', 'Email already exists');
+      // Dos toques seguidos en el botón de Google: la otra petición la ha creado entre las dos consultas.
+      if (taken?.id === sub) user = taken;
+      else if (taken?.password_hash) throw authError(409, 'ERR_EMAIL_HAS_PASSWORD', 'Ese correo ya tiene una cuenta con contraseña');
+      else if (taken) throw authError(409, 'ERR_USER_EXISTS', 'Email already exists');
+    }
+    if (!user) {
       try {
         user = await createAccount({
           id: sub, name: String(name || email.split('@')[0]).trim().slice(0, 50), email: email.toLowerCase(), referralCode,
         });
         isNewUser = true;
       } catch (error) {
-        // Dos toques seguidos en el botón de Google: la otra petición acaba de crearla.
+        // O justo después de ellas.
         user = error.code === UNIQUE_VIOLATION ? await findUser() : null;
         if (!user) throw error;
       }
