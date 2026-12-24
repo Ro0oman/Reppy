@@ -280,19 +280,7 @@
         </router-link>
       </div>
       <div class="mt-10 grid grid-cols-1 gap-4 md:grid-cols-[1.3fr_1fr]">
-        <router-link v-for="(p, i) in latestPosts" :key="p.slug" :to="`/${i18n.locale}/blog/${postSlugFor(p, i18n.locale)}`"
-          :class="['group overflow-hidden rounded-2xl border border-border bg-surface transition-colors hover:border-primary-500/40',
-            i === 0 ? 'flex flex-col md:row-span-2' : brokenImg[p.slug] ? 'flex flex-col' : 'grid grid-cols-[120px_1fr] sm:grid-cols-[160px_1fr]']">
-          <img v-if="!brokenImg[p.slug]" :src="p.image" :alt="p.locales[i18n.locale]?.title || p.locales.en.title" @error="brokenImg[p.slug] = true"
-            :class="i === 0 ? 'aspect-video w-full object-cover' : 'h-full w-full object-cover'" loading="lazy" width="800" height="450" />
-          <div class="flex flex-1 flex-col gap-2 p-5">
-            <span class="font-mono text-xs text-muted">{{ p.date }}<template v-if="isRead(p.slug)"> · {{ i18n.t('lp_read') }}</template></span>
-            <h3 :class="['font-semibold leading-snug transition-colors group-hover:text-primary-500', i === 0 ? 'text-xl' : 'text-base']">
-              {{ p.locales[i18n.locale]?.title || p.locales.en.title }}
-            </h3>
-            <p :class="['text-sm leading-[1.6] text-muted', i === 0 ? 'line-clamp-3' : 'line-clamp-2 max-sm:hidden']">{{ p.locales[i18n.locale]?.excerpt || p.locales.en.excerpt }}</p>
-          </div>
-        </router-link>
+        <PostCard v-for="(p, i) in latestPosts" :key="p.slug" :post="p" :layout="i === 0 ? 'card' : 'row'" :class="i === 0 ? 'md:row-span-2' : ''" />
       </div>
     </section>
 
@@ -333,20 +321,19 @@ import { ref, reactive, onMounted, defineAsyncComponent, computed } from 'vue';
 import axios from 'axios';
 import { Activity, ArrowRight, Check, Github, Trophy, Users } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
-import { useAuthStore } from '@/stores/auth';
-import { blogPosts } from '@/blogIndex';
-import { postSlugFor } from '@/blogSlugs';
+import { publishedPosts } from '@/blogIndex';
 import FaqList from '@/components/public/FaqList.vue';
+import PostCard from '@/components/public/PostCard.vue';
 import PublicFooter from '@/components/public/PublicFooter.vue';
 import StartButton from '@/components/public/StartButton.vue';
 import '@/components/public/public.css';
 import { SHOWCASE_EXERCISES } from '@/data/showcase';
 import { NEW_ACCOUNT_RATES, expectedDamage } from '@/utils/damageCalculator';
+import { getLocalDateString } from '@/utils/dateUtils';
 
 const Leaderboard = defineAsyncComponent(() => import('@/components/social/Leaderboard.vue'));
 
 const i18n = useI18nStore();
-const authStore = useAuthStore();
 const leaderboardTrigger = ref(null);
 const shouldLoadLeaderboard = ref(false);
 
@@ -412,22 +399,7 @@ const bosses = [
   { name: 'The Nameless King', img: 'the_nameless_king.webp' },
 ];
 
-// Algunas portadas del blog apuntan a Unsplash y ya no existen: si falla, la tarjeta queda solo con texto.
-const brokenImg = reactive({});
-
-const isRead = (slug) => !!authStore.user?.read_blogs?.includes(slug);
-
-const latestPosts = computed(() => {
-  const today = new Date();
-  return blogPosts
-    .filter(p => new Date(p.date) <= today)
-    .sort((a, b) => {
-      if (a.isPillar && !b.isPillar) return -1;
-      if (!a.isPillar && b.isPillar) return 1;
-      return new Date(b.date) - new Date(a.date);
-    })
-    .slice(0, 3);
-});
+const latestPosts = computed(() => publishedPosts(getLocalDateString()).slice(0, 3));
 
 const faqs = computed(() => [1, 2, 3, 4, 5, 6, 7, 8].map(n => [i18n.t(`faq_q${n}`), i18n.t(`faq_a${n}`)]));
 

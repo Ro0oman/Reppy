@@ -202,8 +202,7 @@ export const routes = [
       {
         path: 'blog/:slug',
         component: () => import('./components/pages/BlogView.vue'),
-        name: 'blog-post',
-        meta: { title: 'Blog | Reppy' }
+        name: 'blog-post'
       },
       {
         path: 'atleta/:username',
@@ -240,10 +239,15 @@ export function setupRouterGuards(router) {
       await i18n.setLocale(to.params.lang)
     }
 
+    // 1b. El texto de un artículo se descarga antes de enseñarlo.
+    const article = to.name === 'blog-post' ? await (await import('./blogPosts')).openArticle(to.params.slug, to.params.lang || 'es') : null;
+    if (article?.redirect) return next({ path: article.redirect, replace: true });
+    const pathIn = (lang) => article?.paths[lang] ?? localizedPath(to, lang);
+
     // 2. Sincronizar Etiquetas SEO Globales (Canonical, Hreflang)
     const baseUrl = 'https://reppy.romandev.app'
     const currentLang = to.params.lang || 'es'
-    const currentPath = localizedPath(to, currentLang) ?? to.path
+    const currentPath = pathIn(currentLang) ?? to.path
     
     // Canonical
     if (typeof document !== 'undefined') {
@@ -259,7 +263,7 @@ export function setupRouterGuards(router) {
       langs.forEach(l => {
         let alt = document.querySelector(`link[hreflang="${l}"]`)
         if (alt) {
-          alt.setAttribute('href', `${baseUrl}${localizedPath(to, l) ?? currentPath}`)
+          alt.setAttribute('href', `${baseUrl}${pathIn(l) ?? currentPath}`)
         }
       })
     }
@@ -268,7 +272,7 @@ export function setupRouterGuards(router) {
     if (typeof document !== 'undefined') {
       let xDefault = document.querySelector('link[hreflang="x-default"]')
       if (xDefault) {
-        xDefault.setAttribute('href', `${baseUrl}${localizedPath(to, 'es') ?? currentPath}`)
+        xDefault.setAttribute('href', `${baseUrl}${pathIn('es') ?? currentPath}`)
       }
     }
 
@@ -280,7 +284,7 @@ export function setupRouterGuards(router) {
 
     // Las páginas públicas tienen los suyos en data/landings.js, los mismos que el HTML estático.
     const isPublic = !to.meta.titleKey && !to.meta.title;
-    const seo = isPublic ? (await import('./data/landings')).pageForPath(currentPath)?.[currentLang]?.seo : null;
+    const seo = article?.seo ?? (isPublic ? (await import('./data/landings')).pageForPath(currentPath)?.[currentLang]?.seo : null);
     const title = seo?.title ?? (to.meta.titleKey ? `${i18n.t(to.meta.titleKey)} | Reppy` : (to.meta.title || 'Reppy'));
     const description = seo?.description ?? (defaultDescriptions[currentLang] || defaultDescriptions.es);
 

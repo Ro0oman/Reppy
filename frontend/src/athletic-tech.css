@@ -175,23 +175,3 @@
     100% { transform: translateZ(500px) scale(2); opacity: 0; }
   }
 }
-
-/* ── Artículos del blog ──────────────────────────────────── */
-
-.prose table {
-  @apply w-full border-collapse overflow-hidden my-12 border border-border;
-  border-radius: var(--os-radius-card);
-  background: hsl(var(--surface));
-}
-.prose thead { @apply border-b border-border; background: hsla(var(--foreground) / 0.04); }
-.prose th { @apply px-4 py-3 text-sm font-semibold text-foreground text-left; }
-.prose td { @apply px-4 py-3 text-sm text-muted border-b border-border; }
-.prose tr:last-child td { @apply border-b-0; }
-
-.prose blockquote {
-  @apply italic font-medium;
-}
-
-.prose code {
-  @apply bg-foreground/5 px-1.5 py-0.5 rounded text-primary font-semibold;
-}

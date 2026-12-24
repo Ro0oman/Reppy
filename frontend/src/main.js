@@ -20,6 +20,8 @@ export const createApp = ViteSSG(
     routes,
     scrollBehavior(to, from, savedPosition) {
       if (savedPosition) return savedPosition
+      // 80: lo que tapa la barra de arriba.
+      if (to.hash) return { el: to.hash, top: 80, behavior: to.path === from.path ? 'smooth' : 'auto' }
       // Cambiar de pestaña o de filtro (?tab=…) no es cambiar de página.
       if (to.path === from.path) return false
       return { top: 0 }

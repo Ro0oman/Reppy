@@ -35,6 +35,6 @@ const YEAR = new Date().getFullYear();
 .app-footer a { min-height: 32px; display: inline-flex; align-items: center; color: inherit; }
 .app-footer a:hover { color: var(--os-text); }
 @media (min-width: 768px) {
-  .app-footer { flex-direction: row; justify-content: space-between; padding: 24px; }
+  .app-footer { width: 100%; max-width: 72rem; flex-direction: row; justify-content: space-between; margin-inline: auto; padding: 24px 32px; }
 }
 </style>

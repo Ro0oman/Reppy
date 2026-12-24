@@ -494,7 +494,6 @@ export default {
 
     // Notifications
     notif_unread: '{n} unread',
-    blog_cta_free: 'Free, in your browser, no ads',
     notif_read_all: 'Mark all read',
     notif_close: 'Dismiss',
     notif_copy_logs: 'Copy logs',
@@ -553,8 +552,6 @@ export default {
     article_desc1: 'Progression guides from zero to mastering the bar.',
     article_title2: 'Gamification & Calisthenics: Why Reppy Works',
     article_desc2: 'The science behind experience points and motivation in fitness.',
-    blog_learn_more: 'Learn the full technique at:',
-    blog_read_ultimate: 'Read Ultimate Guide',
     
     // Privacy
     privacy_settings: 'Privacy and notifications',
@@ -669,9 +666,7 @@ export default {
     codex_cha_quote: 'Your aura precedes you.',
     codex_cha_desc: 'Social impact and damage multiplier. Earned by interacting with the community.',
     codex_cha_action: 'Like or comment on posts in the social feed.',
-    blog_xp_gained: 'Knowledge acquired! +100 INT XP earned.',
-    intelecto_adquirido: 'Knowledge acquired',
-    blog_read_congrats: 'Guide complete: Intellect increased.',
+    blog_xp_gained: 'Article read: +100 Intelligence XP',
 
     // Post Backgrounds
     'post-bg-carbon_name': 'Carbon Scan',
@@ -689,16 +684,8 @@ export default {
     news_subtitle: 'Training updates, calisthenics guides, and community news.',
     view_all_articles: 'View all articles',
     trending: 'Trending',
-    read_time: 'min read',
     related_protocols: 'Related Guides',
-    share_knowledge: 'Share this knowledge',
-    copy_link: 'Copy link',
-    share_x: 'Share on X',
-    share_fb: 'Share on Facebook',
-    share_li: 'Share on LinkedIn',
-    share_wa: 'Share on WhatsApp',
     back_to_home: 'Back to Home',
-    start_free: 'Start free',
 
     // Exercise SEO Cards
     exercise_king: 'Exercise King',
@@ -727,8 +714,6 @@ export default {
 
     
     // Blog List & 404
-    blog_list_title: 'Guides & Training News',
-    blog_list_subtitle: 'The latest calisthenics guides, mental routines, and Reppy community updates.',
     not_found_title: 'We could not find this page',
     not_found_desc: 'The address may have a typo, or the page may no longer exist.',
     not_found_btn: 'Go to the home page',
@@ -1133,7 +1118,6 @@ export default {
     blog_cat_boxeo: 'Boxing',
     blog_cat_gimnasio: 'Gym',
     blog_cat_guias: 'Guides',
-    blog_page_of: 'Page {page} / {total}',
     title_dynamic_novice: 'Midgard Novice',
     title_dynamic_spartan: 'Spartan Warrior',
     title_dynamic_dragon_slayer: 'Dragon Slayer',
@@ -1958,7 +1942,6 @@ export default {
     admin_status_upcoming: 'Upcoming',
     admin_status_finished: 'Finished',
     admin_status_active: 'Active',
-    master_guide: 'Master guide',
     inv_vault_epic: 'Special chests',
     feat_evolution_title: 'Evolution',
     login: 'Log in',
@@ -2648,5 +2631,18 @@ export default {
     no: 'No',
     lp_footer_counters: 'Counters',
     lp_footer_comparisons: 'Comparisons',
+    blog_title: 'Calisthenics and training blog',
+    blog_intro: 'Technique, progressions, nutrition and rest for training with your own bodyweight.',
+    blog_topics: 'Topics',
+    blog_all_topics: 'All',
+    blog_show_more: 'Show the other {n}',
+    blog_minutes: '{n} min',
+    blog_minutes_read: '{n} min read',
+    blog_toc: 'In this article',
+    blog_related: 'Keep reading',
+    blog_cta_title: 'From reading to training',
+    blog_cta_text: 'Log your sets in Reppy: every rep levels you up and takes health off a boss.',
+    blog_cta_counter: 'Tap the screen on every rep, no sign-up needed. If you want to save the set, create your account when you finish.',
+    blog_cta_open: 'Open the counter',
 };
 

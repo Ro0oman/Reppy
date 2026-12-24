@@ -1,0 +1,53 @@
+/* El texto de un artículo del blog: HTML hecho al compilar por scripts/blog/render.js. */
+.article { color: hsl(var(--foreground) / 0.86); font-size: 1.0625rem; line-height: 1.75; overflow-wrap: break-word; }
+.article > * + * { margin-top: 1.2em; }
+.article h2, .article h3, .article strong, .article em { color: hsl(var(--foreground)); }
+.article h2, .article h3 { font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; text-wrap: balance; scroll-margin-top: 88px; }
+.article h2 { margin-top: 2em; font-size: 1.625rem; }
+.article h3 { margin-top: 1.7em; font-size: 1.25rem; }
+.article h2 + *, .article h3 + * { margin-top: 0.7em; }
+.article strong { font-weight: 600; }
+.article em { font-style: normal; font-weight: 500; }
+.article a { color: hsl(var(--primary)); text-decoration: underline; text-decoration-color: hsl(var(--primary) / 0.4); text-underline-offset: 3px; transition: text-decoration-color 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.article a:hover { text-decoration-color: currentColor; }
+.article a:focus-visible { border-radius: 4px; outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.article ul { padding-left: 1.25em; list-style: disc; }
+.article > ol, .article li > ol { padding-left: 1.5em; list-style: decimal; }
+.article li + li { margin-top: 0.45em; }
+.article li::marker { color: hsl(var(--muted)); }
+.article li > ul, .article li > ol { margin-top: 0.45em; }
+.article blockquote { padding: 16px 20px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--surface)); }
+.article blockquote > * + * { margin-top: 0.8em; }
+.article hr { margin-block: 2.5em; border: 0; border-top: 1px solid hsl(var(--border)); }
+.article code { padding: 2px 6px; border-radius: 6px; background: hsl(var(--foreground) / 0.08); font-family: ui-monospace, monospace; font-size: 0.9em; }
+
+/* Tablas: en el móvil se deslizan de lado dentro de su marco. */
+.article__table { overflow-x: auto; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--surface)); }
+.article table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+.article th, .article td { min-width: 132px; padding: 12px 16px; text-align: left; vertical-align: top; }
+.article th { color: hsl(var(--foreground)); font-weight: 600; }
+.article td { border-top: 1px solid hsl(var(--border)); }
+.article th:first-child, .article td:first-child { min-width: 96px; }
+.article td:first-child { color: hsl(var(--foreground)); font-weight: 500; }
+
+/* Infografías (scripts/blog/figures.js). */
+.figure { margin-block: 2em; padding: 20px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--surface)); font-size: 0.9375rem; line-height: 1.5; }
+.figure figcaption { color: hsl(var(--foreground)); font-size: 1.0625rem; font-weight: 600; }
+.figure ol { margin-top: 16px; padding: 0; list-style: none; }
+.figure li + li { margin-top: 0; }
+.figure > a { display: inline-flex; min-height: 40px; align-items: center; margin-top: 8px; font-weight: 500; }
+
+.figure--steps ol { display: grid; gap: 16px; counter-reset: step; }
+.figure--steps li { position: relative; padding-left: 40px; counter-increment: step; }
+.figure--steps li::before { position: absolute; left: 0; top: 0; display: grid; width: 26px; height: 26px; place-items: center; border-radius: 8px; background: hsl(var(--primary)); color: #fff; content: counter(step); font-size: 0.8125rem; font-weight: 600; }
+.figure--steps strong, .figure--steps span { display: block; }
+@media (min-width: 640px) { .figure--steps ol { grid-template-columns: 1fr 1fr; gap: 20px 28px; } }
+
+.figure--bars li { display: grid; grid-template-columns: 104px 1fr 88px; align-items: center; gap: 12px; padding-block: 8px; }
+.figure--bars i { display: block; height: 10px; border-radius: 5px; background: hsl(var(--primary)); }
+.figure--bars strong { font-variant-numeric: tabular-nums; text-align: right; }
+
+.figure--week li { display: grid; grid-template-columns: 84px 1fr auto; gap: 0 12px; padding-block: 10px; border-top: 1px solid hsl(var(--border)); }
+.figure--week li span:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+.figure--week li span:nth-of-type(3) { grid-column: 3; grid-row: 1; font-variant-numeric: tabular-nums; }
+.figure--week .rest strong { color: inherit; font-weight: 400; }

@@ -35,7 +35,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { Check, ChevronRight } from 'lucide-vue-next';
-import blogPosts from '@/blogIndex';
+import { publishedPosts } from '@/blogIndex';
 import { postSlugFor } from '@/blogSlugs';
 import CodexModal from '@/components/modals/CodexModal.vue';
 import PageHead from '@/components/os/PageHead.vue';
@@ -55,10 +55,9 @@ const all = ref(false);
 // Primero lo que falta por leer; dentro, las guías principales y luego las más nuevas.
 const guides = computed(() => {
   const done = new Set(auth.user?.read_blogs || []);
-  return blogPosts
-    .filter((post) => post.date <= getLocalDateString())
+  return publishedPosts(getLocalDateString())
     .map((post) => ({ ...post, read: done.has(post.slug), title: (post.locales[i18n.locale] || post.locales.es).title }))
-    .sort((a, b) => a.read - b.read || Boolean(b.isPillar) - Boolean(a.isPillar) || b.date.localeCompare(a.date));
+    .sort((a, b) => a.read - b.read);
 });
 const read = computed(() => guides.value.filter((guide) => guide.read).length);
 const shown = computed(() => (all.value ? guides.value : guides.value.slice(0, FIRST)));

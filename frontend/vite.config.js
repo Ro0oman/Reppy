@@ -2,13 +2,14 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import fs from 'fs'
 import path from 'path'
+import blogArticles from './scripts/blog/plugin.js'
 import { PAGE_PATHS } from './src/data/landings.js'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001';
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), blogArticles(path.resolve(__dirname, 'src/blogPosts.json'))],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

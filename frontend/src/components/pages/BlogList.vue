@@ -1,257 +1,67 @@
 <template>
-  <div class="min-h-screen bg-background selection:bg-primary/30 overflow-x-hidden flex flex-col items-center text-foreground relative">
-    <!-- Navigation -->
-    <nav class="w-full max-w-7xl px-6 py-8 flex items-center justify-between z-50 animate-in">
-      <router-link :to="`/${i18n.locale}`" class="flex items-center gap-3 group">
-        <div class="w-8 h-8 bg-primary rounded-xl flex items-center justify-center font-bold text-white shadow-lg shadow-primary/20 transition-transform">R</div>
-        <span class="text-xl font-bold tracking-tight text-foreground">Reppy</span>
-      </router-link>
-    </nav>
+  <div class="lp w-full bg-background text-foreground">
+    <div class="mx-auto w-full max-w-6xl px-5 pb-16 pt-8 md:px-8 md:pb-24 md:pt-16">
+      <header class="lp-rise max-w-3xl space-y-3">
+        <h1 class="text-[34px] font-semibold leading-[1.1] tracking-[-0.02em] md:text-[56px] md:leading-[1.06]">{{ i18n.t('blog_title') }}</h1>
+        <p class="max-w-xl text-lg leading-[1.6] text-muted">{{ i18n.t('blog_intro') }}</p>
+      </header>
 
-    <!-- Main Content Area -->
-    <main class="max-w-7xl w-full px-6 py-24 space-y-32">
-      <h1 class="sr-only">{{ i18n.locale === 'es' ? 'Blog de Calistenia y Entrenamiento de Reppy' : 'Reppy Calisthenics and Training Blog' }}</h1>
+      <PostCard v-if="!topic" class="lp-rise lp-rise-2 mt-8 md:mt-12" :post="posts[0]" layout="wide" heading="h2" eager />
 
-      <!-- Hero Post -->
-      <div v-if="featuredPost" class="animate-in">
-        <router-link 
-          :to="`/${i18n.locale}/blog/${postSlugFor(featuredPost, i18n.locale)}`"
-          class="relative group block w-full aspect-[21/9] md:aspect-[3/1] rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-surface-dark/10"
-        >
-          <img
-            :src="featuredPost.image"
-            :alt="featuredPost.locales[i18n.locale]?.title || featuredPost.locales.en.title"
-            class="w-full h-full object-cover transition-transform duration-1000"
-            loading="eager"
-            fetchpriority="high"
-            width="1200"
-            height="400"
-            @load="loadedImages[featuredPost.slug] = true"
-          />
-          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-          <div class="absolute bottom-0 left-0 p-8 md:p-16 space-y-4 max-w-3xl">
-            <div class="flex items-center gap-4">
-              <span class="px-3 py-1 bg-primary text-xs font-semibold rounded-full">{{ categoryLabel(featuredPost.category) }}</span>
-              <span class="text-xs font-bold text-white/60">{{ i18n.locale === 'es' ? 'APRENDER' : 'LEARN' }}</span>
-            </div>
-            <h2 class="text-3xl md:text-6xl font-bold text-white leading-none group-hover:text-primary transition-colors">
-              {{ featuredPost.locales[i18n.locale]?.title || featuredPost.locales.en.title }}
-            </h2>
-            <p class="text-lg text-white/70 font-medium line-clamp-2 max-w-xl">
-              {{ featuredPost.locales[i18n.locale]?.excerpt || featuredPost.locales.en.excerpt }}
-            </p>
-          </div>
-        </router-link>
+      <div class="lp-strip -mx-5 mt-8 flex gap-2 overflow-x-auto px-5 md:mx-0 md:flex-wrap md:px-0" role="group" :aria-label="i18n.t('blog_topics')">
+        <button v-for="{ id, label } in topics" :key="id" type="button" :aria-pressed="topic === id"
+          class="h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors" :class="topic === id ? 'border-primary-500 bg-primary-500/10 text-foreground' : 'border-border text-muted hover:text-foreground'"
+          @click="choose(id)">{{ label }}</button>
       </div>
 
-      <!-- Blog Grid -->
-      <div v-if="gridPosts.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-24">
-        <template v-for="(post, index) in gridPosts" :key="post.slug">
-          <!-- Inject Conversion Card in the middle of the first page -->
-          <div v-if="currentPage === 1 && index === 2" class="col-span-full md:col-span-2 py-12">
-            <div class="relative p-12 md:p-20 rounded-2xl overflow-hidden border border-white/10 bg-surface-dark/40 group">
-              <div class="absolute inset-0 bg-primary/5 blur-[100px] -translate-x-1/2"></div>
-              <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-12">
-                <div class="space-y-6 text-center md:text-left">
-                  <h3 class="text-4xl md:text-6xl font-bold leading-none">
-                    {{ i18n.locale === 'es' ? '¿QUIERES MÁS FUERZA?' : 'WANT MORE STRENGTH?' }}
-                  </h3>
-                  <p class="text-xl text-muted font-medium max-w-md">
-                    {{ i18n.locale === 'es' 
-                        ? 'Entrena con misiones RPG, sube de nivel y compite con la comunidad.' 
-                        : 'Train with RPG missions, level up, and compete with the community.' 
-                    }}
-                  </p>
-                </div>
-                <button @click="router.push(`/${i18n.locale}/login`)" class="btn-reppy !px-16 !py-5 !text-lg shadow-[0_20px_60px_hsl(var(--primary) / 0.3)] transform active:scale-95 transition">
-                  {{ i18n.locale === 'es' ? 'JUGAR GRATIS' : 'PLAY FREE' }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <router-link 
-            :to="`/${i18n.locale}/blog/${postSlugFor(post, i18n.locale)}`" 
-            class="group space-y-8 animate-in"
-          >
-            <div class="relative aspect-video rounded-2xl overflow-hidden border border-white/5 bg-surface-dark/10 shadow-2xl">
-              <img
-                :src="post.image"
-                :alt="post.locales[i18n.locale]?.title || post.locales.en.title"
-                class="w-full h-full object-cover transition duration-1000"
-                :class="loadedImages[post.slug] ? 'opacity-100' : 'opacity-0'"
-                loading="lazy"
-                width="800"
-                height="450"
-                @load="loadedImages[post.slug] = true"
-              />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            </div>
-
-            <div class="space-y-4 px-2">
-              <div class="flex items-center gap-4 text-xs font-semibold text-primary">
-                <span>{{ categoryLabel(post.category) }}</span>
-                <span class="opacity-20">•</span>
-                <span class="text-muted">{{ post.date }}</span>
-              </div>
-              <h3 class="text-3xl font-bold text-foreground group-hover:text-primary transition-colors leading-tight tracking-tight">
-                {{ post.locales[i18n.locale]?.title || post.locales.en.title }}
-              </h3>
-              <p class="text-lg text-muted/60 leading-relaxed font-medium line-clamp-2">
-                {{ post.locales[i18n.locale]?.excerpt || post.locales.en.excerpt }}
-              </p>
-              <div class="pt-4 flex items-center gap-2 text-xs font-semibold text-primary group-hover:gap-4 transition">
-                {{ i18n.locale === 'es' ? 'APRENDER' : 'LEARN MORE' }}
-                <ArrowRight class="w-4 h-4" />
-              </div>
-            </div>
-          </router-link>
-        </template>
+      <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
+        <!-- Están todos en el HTML, para que los buscadores encuentren cada artículo desde aquí. -->
+        <PostCard v-for="(post, i) in list" v-show="i < limit" :key="post.slug" :post="post" layout="auto" heading="h2" />
       </div>
-
-      <!-- Pagination -->
-      <div v-if="totalPages > 1" class="pt-24 flex items-center justify-center gap-8">
-        <button 
-          @click="prevPage" :disabled="currentPage === 1"
-          class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition"
-        >
-          <ChevronLeft class="w-6 h-6" />
-        </button>
-        <span class="text-xs font-semibold text-muted">{{ i18n.t('blog_page_of', { page: currentPage, total: totalPages }) }}</span>
-        <button 
-          @click="nextPage" :disabled="currentPage === totalPages"
-          class="p-4 rounded-full border border-white/10 hover:bg-white/5 disabled:opacity-20 transition"
-        >
-          <ChevronRight class="w-6 h-6" />
-        </button>
-      </div>
-
-    </main>
-
-    <!-- Final conversion section -->
-    <section class="w-full py-32 border-t border-white/5 bg-surface-dark/5 text-center">
-      <div class="max-w-4xl mx-auto px-6 space-y-6">
-        <div class="space-y-6">
-          <h2 class="text-5xl md:text-7xl font-bold leading-none">
-            {{ i18n.locale === 'es' ? 'EL PRÓXIMO HIT ES EL TUYO' : 'THE NEXT HIT IS YOURS' }}
-          </h2>
-          <p class="text-xl text-muted font-medium max-w-xl mx-auto">
-            {{ i18n.locale === 'es' 
-                ? 'Únete a miles de atletas y convierte cada sesión en una misión legendaria.' 
-                : 'Join thousands of athletes and turn every session into a legendary mission.' 
-            }}
-          </p>
-        </div>
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-6">
-          <button @click="router.push(`/${i18n.locale}/login`)" class="w-full sm:w-auto btn-reppy !px-16 !py-5 !text-lg">
-            {{ i18n.locale === 'es' ? 'EMPEZAR AHORA' : 'START NOW' }}
-          </button>
-          <router-link :to="`/${i18n.locale}`" class="text-xs font-semibold text-muted hover:text-foreground transition-colors">
-            {{ i18n.locale === 'es' ? 'VER LANDING' : 'VIEW LANDING' }}
-          </router-link>
-        </div>
-      </div>
-    </section>
-
-    <!-- Sticky Bottom CTA (Mobile Only for Guests) -->
-    <div v-if="!authStore.isAuthenticated" 
-         class="md:hidden fixed bottom-6 left-4 right-4 z-[100] animate-in slide-in-from-bottom-20 duration-1000 delay-1000">
-       <button @click="router.push(`/${i18n.locale}/login`)" class="w-full btn-reppy !py-5 shadow-[0_20px_50px_hsl(var(--primary) / 0.4)]">
-         🚀 {{ i18n.locale === 'es' ? 'EMPIEZA GRATIS' : 'START FREE' }}
-       </button>
+      <button v-if="list.length > limit" type="button" class="lp-btn mt-6 inline-flex h-12 w-full items-center justify-center rounded-xl border border-border px-6 text-base font-medium sm:w-auto" @click="limit = Infinity">
+        {{ i18n.t('blog_show_more', { n: list.length - limit }) }}
+      </button>
     </div>
-
-    <footer class="py-12 w-full flex flex-col items-center gap-8 opacity-40">
-      <div class="text-xs font-semibold text-muted">REPPY ECOSYSTEM &copy; 2026</div>
-    </footer>
+    <PublicFooter />
   </div>
 </template>
 
 <script setup>
-import { blogCategoryLabel } from '@/utils/blogCategory';
-import { ref, computed, reactive, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { blogPosts } from '@/blogIndex';
-import { postSlugFor } from '@/blogSlugs';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { publishedPosts } from '@/blogIndex';
+import PostCard from '@/components/public/PostCard.vue';
+import PublicFooter from '@/components/public/PublicFooter.vue';
+import '@/components/public/public.css';
 import { useI18nStore } from '@/stores/i18n';
-import { useAuthStore } from '@/stores/auth';
-import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, ArrowRight, ArrowLeft, Rocket } from 'lucide-vue-next';
+import { blogCategoryLabel, blogTopic } from '@/utils/blogCategory';
+import { getLocalDateString } from '@/utils/dateUtils';
 
-const router = useRouter();
+// El blog: la guía principal, los temas y todos los artículos.
+const FIRST = 12;
 const i18n = useI18nStore();
-const categoryLabel = (slug) => blogCategoryLabel(i18n, slug);
-const authStore = useAuthStore();
+const route = useRoute();
+const router = useRouter();
 
-const isRead = (slug) => {
-  if (!authStore.user || !authStore.user.read_blogs) return false;
-  return authStore.user.read_blogs.includes(slug);
-};
+const posts = publishedPosts(getLocalDateString());
+const topic = ref('');
+const limit = ref(FIRST);
 
-const currentPage = ref(1);
-const postsPerPage = 6;
-const loadedImages = reactive({});
-
-const handleImageError = (event, slug) => {
-  loadedImages[slug] = true;
-  event.target.src = 'https://images.unsplash.com/photo-1597452485669-2c7bb5fef90d?auto=format&fit=crop&w=800&q=60';
-};
-
-const sortedPosts = computed(() => {
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  
-  return blogPosts
-    .filter(post => post.date <= todayStr)
-    .sort((a, b) => {
-      if (a.isPillar && !b.isPillar) return -1;
-      if (!a.isPillar && b.isPillar) return 1;
-      return new Date(b.date) - new Date(a.date);
-    });
+const list = computed(() => (topic.value ? posts.filter((post) => blogTopic(post) === topic.value) : posts.slice(1)));
+// Un tema con un solo artículo no merece su filtro.
+const topics = computed(() => {
+  const counts = {};
+  posts.forEach((post) => { counts[blogTopic(post)] = (counts[blogTopic(post)] ?? 0) + 1; });
+  const ids = Object.keys(counts).filter((id) => counts[id] > 1).sort((a, b) => counts[b] - counts[a]);
+  return [{ id: '', label: i18n.t('blog_all_topics') }, ...ids.map((id) => ({ id, label: blogCategoryLabel(i18n, id) }))];
 });
 
-const featuredPost = computed(() => sortedPosts.value[0]);
+function choose(id) {
+  topic.value = id;
+  limit.value = FIRST;
+  router.replace({ query: id ? { tema: id } : {} });
+}
 
-const gridPosts = computed(() => {
-  const all = [...sortedPosts.value];
-  if (all.length === 0) return [];
-  
-  // If we are on page 1, skip the first post (featured)
-  if (currentPage.value === 1) {
-    const remaining = all.slice(1);
-    return remaining.slice(0, postsPerPage);
-  } else {
-    const start = (currentPage.value - 1) * postsPerPage;
-    return all.slice(start, start + postsPerPage);
-  }
-});
-
-const totalPages = computed(() => {
-  if (sortedPosts.value.length <= 1) return 1;
-  // Subtract the featured post from the count for the first page
-  return Math.ceil((sortedPosts.value.length - 1) / postsPerPage);
-});
-
-const nextPage = () => {
-  if (currentPage.value < totalPages.value) {
-    currentPage.value++;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-};
-
-const prevPage = () => {
-  if (currentPage.value > 1) {
-    currentPage.value--;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-};
-
-onMounted(() => {
-  window.scrollTo(0, 0);
-});
+// Después de montar: el HTML estático de la página no lleva filtro.
+onMounted(() => { if (topics.value.some(({ id }) => id === route.query.tema)) topic.value = route.query.tema; });
 </script>
-
-<style scoped>
-.animate-in { animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
-.bg-background { background-color: #0c0d0d; }
-</style>

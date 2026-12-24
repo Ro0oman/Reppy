@@ -497,7 +497,6 @@ export default {
 
     // Notifications
     notif_unread: '{n} sin leer',
-    blog_cta_free: 'Gratis, en el navegador y sin anuncios',
     notif_read_all: 'Marcar leídos',
     notif_close: 'Cerrar aviso',
     notif_copy_logs: 'Copiar logs',
@@ -544,8 +543,6 @@ export default {
     article_desc1: 'Guías de progresión desde cero hasta dominar la barra.',
     article_title2: 'Gamificación y Calistenia: Por qué funciona Reppy',
     article_desc2: 'La ciencia detrás de los puntos de experiencia y la motivación en el fitness.',
-    blog_learn_more: 'Aprende la técnica completa en:',
-    blog_read_ultimate: 'Leer Guía Definitiva',
 
     // Privacy
     privacy_settings: 'Privacidad y avisos',
@@ -669,9 +666,7 @@ export default {
     codex_cha_desc: 'Impacto social y multiplicador de daño. Se gana interactuando con la comunidad.',
     codex_cha_action: 'Da like o comenta en las publicaciones del feed social.',
     
-    blog_xp_gained: '¡Conocimiento adquirido! +100 XP de INT ganada.',
-    intelecto_adquirido: 'Intelecto adquirido',
-    blog_read_congrats: 'Estudio completado: Intelecto aumentado.',
+    blog_xp_gained: 'Artículo leído: +100 XP de Inteligencia',
 
     // Post Backgrounds
     'post-bg-carbon_name': 'Carbon Scan',
@@ -690,16 +685,8 @@ export default {
     news_subtitle: 'Actualizaciones de entrenamiento, guías de calistenia y noticias de la comunidad.',
     view_all_articles: 'Ver todos los artículos',
     trending: 'Tendencia',
-    read_time: 'min de lectura',
     related_protocols: 'Guías Relacionadas',
-    share_knowledge: 'Comparte este conocimiento',
-    copy_link: 'Copiar enlace',
-    share_x: 'Compartir en X',
-    share_fb: 'Compartir en Facebook',
-    share_li: 'Compartir en LinkedIn',
-    share_wa: 'Compartir en WhatsApp',
     back_to_home: 'Volver a inicio',
-    start_free: 'Empezar gratis',
 
     // Tarjetas SEO de Ejercicio
     exercise_king: 'Ejercicio Rey',
@@ -728,8 +715,6 @@ export default {
 
     
     // Blog List & 404
-    blog_list_title: 'Guías y Noticias de Entrenamiento',
-    blog_list_subtitle: 'Las últimas guías de calistenia, consejos mentales y actualizaciones de la comunidad Reppy.',
     not_found_title: 'No hemos encontrado esta página',
     not_found_desc: 'Puede que la dirección tenga una errata o que la página ya no exista.',
     not_found_btn: 'Ir al inicio',
@@ -1145,7 +1130,6 @@ export default {
     blog_cat_boxeo: 'Boxeo',
     blog_cat_gimnasio: 'Gimnasio',
     blog_cat_guias: 'Guías',
-    blog_page_of: 'Página {page} / {total}',
     title_dynamic_novice: 'Novato de Midgard',
     title_dynamic_spartan: 'Guerrero Espartano',
     title_dynamic_dragon_slayer: 'Asesino de Dragones',
@@ -1975,7 +1959,6 @@ export default {
     admin_status_upcoming: 'Próximo',
     admin_status_finished: 'Finalizado',
     admin_status_active: 'Activo',
-    master_guide: 'Guía maestra',
     inv_vault_epic: 'Cofres especiales',
     feat_evolution_title: 'Evolución',
     login: 'Iniciar sesión',
@@ -2652,5 +2635,18 @@ export default {
     no: 'No',
     lp_footer_counters: 'Contadores',
     lp_footer_comparisons: 'Comparativas',
+    blog_title: 'Blog de calistenia y entrenamiento',
+    blog_intro: 'Técnica, progresiones, nutrición y descanso para entrenar con tu propio peso.',
+    blog_topics: 'Temas',
+    blog_all_topics: 'Todos',
+    blog_show_more: 'Ver los {n} que faltan',
+    blog_minutes: '{n} min',
+    blog_minutes_read: '{n} min de lectura',
+    blog_toc: 'En este artículo',
+    blog_related: 'Sigue leyendo',
+    blog_cta_title: 'De leer a entrenar',
+    blog_cta_text: 'Registra tus series en Reppy: cada repetición sube tu nivel y le quita vida a un jefe.',
+    blog_cta_counter: 'Toca la pantalla en cada repetición, sin registrarte. Si quieres guardar la serie, creas la cuenta al terminar.',
+    blog_cta_open: 'Abrir el contador',
 };
 
