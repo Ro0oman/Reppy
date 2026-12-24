@@ -281,7 +281,7 @@ const buy = async (item) => {
   selectedPack.value = null;
   if (isRouletteTicket(item)) {
     roulette.checkStatus(true);
-    roulette.openModal();
+    roulette.openModal('quick');
   } else {
     notifications.notify(i18n.t('shop_bought', { name: item.name }), 'success');
   }

@@ -22,8 +22,9 @@ export const useRouletteStore = defineStore('roulette', {
   }),
 
   actions: {
-    openModal(variant = 'quick') {
-      this.variant = variant;
+    /** Abre las ruletas; si no se dice cuál, la que tenga un giro esperando. */
+    openModal(variant) {
+      this.variant = variant || (!this.canSpin && this.dailyCanSpin ? 'daily' : 'quick');
       this.showModal = true;
     },
     closeModal() {

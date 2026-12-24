@@ -23,7 +23,7 @@
         <span class="os-num"><Coins class="h-4 w-4 text-amber-500" />{{ compactNumber(authStore.user?.reppy_coins) }}</span>
         <span class="os-num"><Gem class="h-4 w-4 text-primary-500" />{{ compactNumber(authStore.user?.reppy_gems) }}</span>
       </button>
-      <WheelsMenu :quick-cooldown="quickCooldown" :daily-cooldown="dailyCooldown" placement="rail" button-class="relative" />
+      <WheelsButton placement="rail" button-class="relative" />
       <button ref="bellButton" type="button" class="os-rail__item" :aria-expanded="showNotifications" @click="showNotifications = !showNotifications">
         <Bell class="h-5 w-5" />
         <span>{{ i18n.t('notif_dropdown_title') }}</span>
@@ -51,7 +51,7 @@
         <span><Coins class="h-4 w-4 text-amber-500" />{{ compactNumber(authStore.user?.reppy_coins) }}</span>
         <span><Gem class="h-4 w-4 text-primary-500" />{{ compactNumber(authStore.user?.reppy_gems) }}</span>
       </button>
-      <WheelsMenu :quick-cooldown="quickCooldown" :daily-cooldown="dailyCooldown" button-class="os-iconbtn" />
+      <WheelsButton button-class="os-iconbtn" />
       <router-link :to="{ name: 'notifications', params: { lang: i18n.locale } }" class="os-iconbtn"
         :aria-label="notifStore.unreadCount > 0 ? i18n.t('notif_unread', { n: notifStore.unreadCount }) : i18n.t('notif_dropdown_title')">
         <Bell class="h-5 w-5" />
@@ -89,7 +89,7 @@
     <NotificationToast />
     <ConfirmDialog />
     <template v-if="authStore.isAuthenticated">
-      <LuckyWheel :show="rouletteStore.showModal" @close="rouletteStore.closeModal()" @spun="onSpun" />
+      <LuckyWheel v-if="rouletteStore.showModal" />
       <DamageNumbers />
       <EconomySheet :open="showEconomy" @close="showEconomy = false" />
       <PushPrompt />
@@ -100,7 +100,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, computed, defineAsyncComponent } from 'vue';
 import axios from 'axios';
-import { onClickOutside, onKeyStroke } from '@vueuse/core';
+import { onClickOutside, onKeyStroke, useNow } from '@vueuse/core';
 import { useRouter, useRoute } from 'vue-router';
 import { Bell, ClipboardList, Coins, Gem, LayoutDashboard, Package, Shield, ShoppingBag, Swords, User, Users } from 'lucide-vue-next';
 import { useAuthStore } from './stores/auth';
@@ -117,7 +117,7 @@ import AppFooter from '@/components/system/AppFooter.vue';
 import BackgroundEffect from '@/components/system/BackgroundEffect.vue';
 import NotificationToast from '@/components/system/NotificationToast.vue';
 import PublicNav from '@/components/system/PublicNav.vue';
-import WheelsMenu from '@/components/system/WheelsMenu.vue';
+import WheelsButton from '@/components/system/WheelsButton.vue';
 import ConfirmDialog from '@/components/modals/ConfirmDialog.vue';
 
 // Solo hacen falta con sesión: quien llega a la portada o al blog no los descarga.
@@ -187,35 +187,11 @@ onKeyStroke('Escape', () => { showNotifications.value = false; });
 watch(() => route.fullPath, () => { showNotifications.value = false; });
 
 // ── Ruletas ──────────────────────────────────────────────────
-const onSpun = (variant) => {
-  if (variant === 'daily') rouletteStore.setDailySpun();
-  else rouletteStore.setSpun();
-};
-
-const nowTs = ref(Date.now());
-let rouletteClock = null;
-
-/** «2h 14m», «37m» o «<1m» hasta que una ruleta se recargue; null si está lista o no se sabe. */
-const formatRemaining = (nextAt) => {
-  if (!nextAt) return null;
-  const remaining = new Date(nextAt).getTime() - nowTs.value;
-  if (remaining <= 0) return null;
-  const totalMinutes = Math.ceil(remaining / 60000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return minutes > 0 ? `${minutes}m` : '<1m';
-};
-const quickCooldown = computed(() => formatRemaining(rouletteStore.nextSpinAt));
-const dailyCooldown = computed(() => formatRemaining(rouletteStore.dailyNextSpinAt));
-
-// Al acabar la espera se vuelve a preguntar, y el botón se activa solo.
-watch(quickCooldown, (val) => { if (!val && !rouletteStore.canSpin) rouletteStore.checkStatus(true); });
-watch(dailyCooldown, (val) => { if (!val && !rouletteStore.dailyCanSpin) rouletteStore.checkDailyStatus(true); });
-
-watch(() => rouletteStore.showModal, (open) => {
-  if (!import.meta.env.SSR) document.body.style.overflow = open ? 'hidden' : '';
-});
+// Al acabar la espera se vuelve a preguntar, y el punto del botón aparece solo.
+const clock = useNow({ interval: 15000 });
+const isOver = (at) => Boolean(at) && new Date(at) <= clock.value;
+watch(() => isOver(rouletteStore.nextSpinAt), (over) => { if (over) rouletteStore.checkStatus(true); });
+watch(() => isOver(rouletteStore.dailyNextSpinAt), (over) => { if (over) rouletteStore.checkDailyStatus(true); });
 
 // ── Eventos de las páginas ───────────────────────────────────
 const openProfile = (id) => router.push({ name: 'profile', params: { lang: i18n.locale, userId: id } });
@@ -255,15 +231,8 @@ watch(() => authStore.isAuthenticated, (loggedIn) => {
 // Al tocar un aviso del móvil con la app abierta, el service worker pide aquí su página.
 const onWorkerMessage = ({ data }) => { if (data?.type === 'open') router.push(data.url); };
 
-onMounted(() => {
-  rouletteClock = setInterval(() => { nowTs.value = Date.now(); }, 1000);
-  navigator.serviceWorker?.addEventListener('message', onWorkerMessage);
-});
-
-onUnmounted(() => {
-  if (rouletteClock) clearInterval(rouletteClock);
-  navigator.serviceWorker?.removeEventListener('message', onWorkerMessage);
-});
+onMounted(() => navigator.serviceWorker?.addEventListener('message', onWorkerMessage));
+onUnmounted(() => navigator.serviceWorker?.removeEventListener('message', onWorkerMessage));
 </script>
 
 <style scoped>

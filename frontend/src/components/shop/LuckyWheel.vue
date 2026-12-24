@@ -1,482 +1,213 @@
 <template>
-  <div v-if="show" class="fixed inset-0 z-[100] flex justify-center items-start overflow-y-auto p-4 md:p-8">
-    <div class="cursor-pointer fixed inset-0 bg-zinc-950/80 backdrop-blur-md" @click="!spinning && $emit('close')"></div>
-    
-    <div class="relative bg-white dark:bg-zinc-900 w-full max-w-sm rounded-2xl shadow-2xl border border-white/10 overflow-hidden transform transition animate-in fade-in duration-300 my-auto">
-      <!-- Daily wheel gets a distinctive gold→magenta gradient strip at the top -->
-      <div v-if="isDaily" class="h-1.5 w-full bg-gradient-to-r from-amber-400 via-orange-500 to-cyan-500"></div>
-      <div class="px-8 pt-8 text-center">
-        <div class="inline-flex p-3 rounded-2xl mb-4" :class="theme.iconWrap">
-          <component :is="headerIcon" class="w-6 h-6" :class="theme.icon" />
-        </div>
-        <div v-if="isDaily" class="inline-flex items-center gap-1.5 px-2.5 py-1 mb-2 rounded-full bg-gradient-to-r from-amber-500/15 to-cyan-500/15 border border-cyan-500/30">
-          <span class="text-xs font-semibold bg-gradient-to-r from-amber-400 to-cyan-500 bg-clip-text text-transparent">{{ i18n.t('wheel_daily_badge') }}</span>
-        </div>
-        <h2 class="text-3xl font-bold text-zinc-900 dark:text-white leading-none">
-          {{ isDaily ? i18n.t('wheel_daily_title_start') : i18n.t('wheel_title_start') }}
-          <span :class="theme.accent">{{ isDaily ? i18n.t('wheel_daily_title_end') : i18n.t('wheel_title_end') }}</span>
-        </h2>
-        <p class="text-zinc-500 dark:text-zinc-400 font-medium text-sm mt-2">{{ isDaily ? i18n.t('wheel_daily_subtitle') : i18n.t('wheel_subtitle') }}</p>
-      </div>
+  <OsSheet :title="i18n.t('wheels_title')" :dismissible="!spinning" @close="roulette.closeModal()">
+    <fieldset class="min-w-0" :disabled="spinning"><OsTabs v-model="wheel" :tabs="tabs" :label="i18n.t('wheels_title')" /></fieldset>
 
-      <div class="p-8 flex flex-col items-center">
-        <!-- The Wheel Container -->
-        <div class="relative w-full aspect-square max-w-[280px]">
-          <!-- Pointer -->
-          <div class="absolute -top-1 left-1/2 -translate-x-1/2 z-20">
-            <div class="w-6 h-8 bg-zinc-900 dark:bg-white clip-pointer shadow-lg"></div>
-          </div>
-
-          <!-- SVG Wheel -->
-          <svg 
-            viewBox="0 0 100 100" 
-            class="w-full h-full drop-shadow-2xl transition-transform duration-[4000ms] cubic-bezier-custom"
-            :style="{ transform: `rotate(${rotation}deg)` }"
-          >
-
-            <g v-for="(p, index) in rewards" :key="index">
-              <path 
-                :d="getSegmentPath(index)" 
-                :fill="p.bgColor"
-                class="hover:opacity-90 transition-opacity"
-              />
-              <text 
-                :x="getTextCoords(index).x" 
-                :y="getTextCoords(index).y" 
-                :transform="`rotate(${getCumulativeAngle(index) + (p.size / 2)}, ${getTextCoords(index).x}, ${getTextCoords(index).y})`"
-                fill="white" 
-                font-size="4" 
-                font-weight="900" 
-                text-anchor="middle"
-                class="pointer-events-none"
-              >
-                {{ p.name }}
-              </text>
-            </g>
-            <circle cx="50" cy="50" r="2" fill="white" />
-          </svg>
-
-          <!-- Center Button -->
-          <button
-            @click="spinWheel"
-            :disabled="spinning || !canSpin"
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-white dark:bg-zinc-800 shadow-2xl border-4 flex items-center justify-center z-30 transition disabled:opacity-50 disabled:grayscale overflow-hidden"
-            :class="theme.centerBorder"
-          >
-            <div v-if="spinning" class="flex flex-col items-center">
-               <span class="text-xs font-semibold" :class="theme.centerText">{{ i18n.t('wheel_btn_spinning') }}</span>
-            </div>
-            <div v-else-if="!isDaily && rouletteStore.hasTicket" class="flex flex-col items-center">
-               <ItemIcon name="ticket" type="consumable" class-name="w-6 h-6 mb-0.5" />
-               <span class="text-xs font-bold text-primary-500/60 leading-none">{{ rouletteStore.ticketCount }}</span>
-            </div>
-            <span v-else class="text-xs font-semibold" :class="theme.centerText">{{ i18n.t('wheel_btn_spin') }}</span>
-          </button>
-        </div>
-
-        <!-- Gem Balance Display -->
-        <div class="mt-4 flex items-center gap-2 px-4 py-2 bg-zinc-100 dark:bg-white/5 rounded-full border border-zinc-200 dark:border-white/10">
-           <div class="w-4 h-4 bg-emerald-500/20 rounded-full flex items-center justify-center">
-             <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
-           </div>
-           <span class="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-             {{ authStore.user.reppy_gems }} {{ i18n.t('ui_gems') }}
-           </span>
-        </div>
-
-        <!-- Result Feedback -->
-        <div class="mt-8 min-h-[60px] flex items-center justify-center">
-          <div v-if="prizeResult" class="text-center">
-            <p class="text-xs font-bold text-zinc-500 mb-1">{{ prizeResult.msg }}</p>
-            <div class="px-6 py-2 rounded-xl border" :class="[theme.resultBg, theme.resultBorder]">
-               <span class="text-xl font-bold" :class="theme.resultText">
-                 {{ getPrizeText(prizeResult) }}
-               </span>
-            </div>
-          </div>
-          <div v-else-if="!canSpin && !spinning" class="text-center">
-            <p class="text-xs font-bold text-zinc-500 mb-1">{{ isDaily ? i18n.t('wheel_daily_return_tomorrow') : i18n.t('wheel_return_tomorrow') }}</p>
-            <div class="bg-zinc-100 dark:bg-white/5 px-6 py-2 rounded-xl border border-zinc-200 dark:border-white/10">
-               <span v-if="cooldownText" class="text-sm font-bold text-zinc-400">{{ i18n.t('wheel_cooldown', { time: cooldownText }) }}</span>
-               <span v-else class="text-sm font-bold text-zinc-400">{{ i18n.t('wheel_already_spun') }}</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
+    <div class="wheel">
+      <svg :key="wheel" viewBox="0 0 100 100" class="wheel__disc" :style="{ transform: `rotate(${rotation}deg)` }" aria-hidden="true">
+        <g v-for="slice in slices" :key="slice.id">
+          <path :d="slice.path" :style="{ fill: slice.color }" class="wheel__slice" />
+          <g v-if="slice.iconSize" :transform="`rotate(${slice.middle} 50 50)`">
+            <component :is="ICONS[slice.type]" :x="50 - slice.iconSize / 2" y="5" :size="slice.iconSize" color="#fff" />
+            <text v-if="slice.value && slice.size > 20" x="50" y="19" text-anchor="middle" class="wheel__value">{{ slice.value }}</text>
+          </g>
+        </g>
+        <circle cx="50" cy="50" r="49.5" class="wheel__rim" />
+      </svg>
+      <span class="wheel__hub" aria-hidden="true"><Dices class="h-5 w-5" /></span>
+      <span class="wheel__pointer" aria-hidden="true"></span>
     </div>
 
-    <!-- Result Modal (Victory UI) -->
-    <Transition name="scale">
-      <div v-if="showResultModal" class="fixed inset-0 z-[110] flex items-start md:items-center justify-center overflow-y-auto p-4 pt-20 md:pt-4">
-        <div class="fixed inset-0 bg-black/95 backdrop-blur-xl"></div>
-
-        <div class="relative w-full max-w-sm bg-zinc-900 border rounded-2xl p-6 md:p-8 text-center animate-scale-in my-auto" :class="theme.victoryCard">
-          <div class="absolute -top-12 left-1/2 -translate-x-1/2">
-            <div class="w-24 h-24 rounded-2xl rotate-12 flex items-center justify-center shadow-2xl border-4 border-zinc-900" :class="theme.victoryIcon">
-               <component :is="headerIcon" class="w-12 h-12 text-white" />
-            </div>
-          </div>
-
-          <div class="mt-12 space-y-2">
-            <h3 class="text-xs font-semibold" :class="theme.congrats">{{ i18n.t('wheel_congrats') }}</h3>
-            <h2 class="text-3xl md:text-4xl font-bold text-white">{{ i18n.t('ui_reward_unlocked') }}</h2>
-          </div>
-
-          <div class="my-6 md:my-10 p-6 md:p-8 bg-white/5 rounded-xl border border-white/5 relative group">
-            <div class="absolute inset-0 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" :class="theme.victoryGlow"></div>
-            
-            <!-- Prize Icon/Visual -->
-            <div class="text-6xl mb-4">
-              <span v-if="prizeResult.type === 'coins'">🪙</span>
-              <span v-else-if="prizeResult.type === 'gems'">💎</span>
-              <span v-else-if="prizeResult.type === 'consumable'">🧪</span>
-              <span v-else-if="prizeResult.type === 'chest'">🎁</span>
-              <span v-else>✨</span>
-            </div>
-
-            <div class="text-2xl font-bold text-white tracking-tight leading-none">
-              {{ getPrizeText(prizeResult) }}
-            </div>
-            <p v-if="prizeResult.item" class="text-xs font-bold text-muted mt-2">
-              {{ prizeResult.item.description || 'Rare Consumable' }}
-            </p>
-          </div>
-
-          <div class="space-y-3">
-            <button
-              @click="closeResult"
-              class="w-full py-4 md:py-5 bg-zinc-800 hover:bg-zinc-700 text-white rounded-2xl text-xs font-semibold transition active:scale-95 border border-white/5"
-            >
-              {{ i18n.t('pvp_return') }}
-            </button>
-
-            <button
-              v-if="!spinning && !isDaily"
-              @click="spinAgainWithGems"
-              :disabled="authStore.user.reppy_gems < rouletteStore.extraSpinCost"
-              class="w-full py-4 md:py-5 bg-primary-600 hover:bg-primary-700 text-white rounded-2xl text-xs font-semibold transition active:scale-95 disabled:opacity-50 disabled:grayscale flex items-center justify-center gap-2 group"
-            >
-              <span>{{ i18n.t('wheel_spin_again') || 'GIRAR DE NUEVO' }}</span>
-              <div class="flex items-center gap-1.5 px-3 py-1 bg-white/10 rounded-full group-hover:bg-white/20 transition-colors">
-                <span class="text-xs">{{ rouletteStore.extraSpinCost }}</span>
-                <span>💎</span>
-              </div>
-            </button>
-          </div>
-          
-          <p class="mt-6 text-xs font-bold text-white/20">
-            REPPY VAULT SYSTEM v2.0
-          </p>
-        </div>
+    <!-- Lo que ha tocado -->
+    <div v-if="prize" role="status" class="os-card os-card--accent flex items-center gap-4 p-4">
+      <span class="os-tile !h-14 !w-14">
+        <ItemVisual v-if="prize.item" :item="prize.item" small />
+        <ChestIcon v-else-if="prize.type === 'chest'" :variant="prize.rarity" class-name="h-10 w-10 object-contain" />
+        <component :is="ICONS[prize.type]" v-else class="h-7 w-7" :class="prize.type === 'coins' ? 'text-amber-500' : 'text-primary-500'" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm text-muted">{{ i18n.t('wheel_won') }}</p>
+        <p class="text-xl font-semibold text-foreground">{{ prize.item?.name || nameOf(prize) }}</p>
+        <p v-if="prize.item" class="text-sm text-muted">{{ effectLine(prize.item) }}</p>
       </div>
-    </Transition>
-  </div>
+      <router-link v-if="prize.item || prize.type === 'chest'" :to="{ name: 'inventory', params: { lang: i18n.locale }, query: { tab: 'bag' } }" class="os-command os-command--sm os-command--secondary shrink-0" @click="roulette.closeModal()">{{ i18n.t(prize.item ? 'wheel_see' : 'wheel_open') }}</router-link>
+    </div>
+
+    <!-- El próximo giro -->
+    <div class="mt-4 space-y-2 text-center">
+      <button v-if="freeSpin || ticketSpin" type="button" class="os-command w-full" :disabled="spinning" @click="spin(wheel === 'daily' ? 'daily-spin' : 'spin')">
+        <Loader2 v-if="spinning" class="h-4 w-4 animate-spin" />{{ i18n.t(spinning ? 'wheel_spinning' : freeSpin ? 'wheel_spin_free' : 'wheel_spin_ticket') }}
+      </button>
+      <button v-else-if="wheel === 'quick'" type="button" class="os-command os-command--secondary w-full" :disabled="spinning || Boolean(missing)" @click="spin('buy-and-spin')">
+        <Loader2 v-if="spinning" class="h-4 w-4 animate-spin" />{{ i18n.t(spinning ? 'wheel_spinning' : 'wheel_spin_extra') }}<PriceTag v-if="!spinning" :item="extraSpin" />
+      </button>
+      <p v-if="!spinning" class="text-sm text-muted">{{ hint }}</p>
+    </div>
+
+    <details class="wheel__odds">
+      <summary class="flex min-h-[48px] cursor-pointer items-center justify-between font-medium text-foreground">{{ i18n.t('wheel_odds') }}<ChevronDown class="h-5 w-5 text-muted transition-transform" /></summary>
+      <ul class="os-rows">
+        <li v-for="slice in slices" :key="slice.id" class="flex items-center gap-3 py-2.5 text-sm">
+          <i class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ background: slice.color }" aria-hidden="true"></i>
+          <span class="min-w-0 flex-1 text-foreground">{{ nameOf(slice) }}</span>
+          <span class="os-num text-muted">{{ i18n.pct(slice.size / 3.6) }}</span>
+        </li>
+      </ul>
+    </details>
+  </OsSheet>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import { Sparkles, Gift } from 'lucide-vue-next';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useNow } from '@vueuse/core';
 import axios from 'axios';
+import { ChevronDown, Coins, Dices, FlaskConical, Gem, Gift, Loader2 } from 'lucide-vue-next';
+import ItemVisual from '@/components/items/ItemVisual.vue';
+import PriceTag from '@/components/items/PriceTag.vue';
+import OsSheet from '@/components/os/OsSheet.vue';
+import OsTabs from '@/components/os/OsTabs.vue';
+import ChestIcon from '@/components/ui/ChestIcon.vue';
+import { chestName } from '@/composables/useChests';
 import { useAuthStore } from '@/stores/auth';
-import { useNotificationStore } from '@/stores/notification';
+import { useBadgesStore } from '@/stores/badges';
 import { useI18nStore } from '@/stores/i18n';
+import { useNotificationStore } from '@/stores/notification';
 import { useRouletteStore } from '@/stores/roulette';
-import ItemIcon from '@/components/ui/ItemIcon.vue';
-import confetti from 'canvas-confetti';
+import { useShopStore } from '@/stores/shop';
+import { celebrate } from '@/utils/celebrate';
+import { formatHoursLeft } from '@/utils/duration';
+import { effectLine, shortfallLabel } from '@/utils/items';
+import { normalizeRarity, rarityColor } from '@/utils/rarity';
+import { WHEELS } from '@/utils/wheels';
 
-const props = defineProps({
-  show: Boolean
-});
-
-const emit = defineEmits(['close', 'spun']);
-
-const authStore = useAuthStore();
-const notificationStore = useNotificationStore();
+// Las dos ruletas: la de cada 4 horas, con giros extra por gemas o ticket, y la diaria.
+const auth = useAuthStore();
+const badges = useBadgesStore();
 const i18n = useI18nStore();
-const rouletteStore = useRouletteStore();
+const notifications = useNotificationStore();
+const roulette = useRouletteStore();
+const shop = useShopStore();
 
+const ICONS = { coins: Coins, gems: Gem, consumable: FlaskConical, chest: Gift };
+const CHESTS = { level: 'level', boss: 'normal', epic: 'epic' }; // como los llama el servidor → como los llama la app
+const SPIN_MS = 4000;
+
+const wheel = computed({ get: () => roulette.variant, set: (id) => { roulette.variant = id; } });
+const tabs = computed(() => [
+  { id: 'quick', label: i18n.t('wheel_tab_quick') },
+  { id: 'daily', label: i18n.t('wheel_tab_daily') },
+]);
 const spinning = ref(false);
 const rotation = ref(0);
-const prizeResult = ref(null);
-const showResultModal = ref(false);
+const prize = ref(null);
 
-// Live clock so the cooldown countdown ticks while the modal is open.
-const now = ref(Date.now());
-let cooldownTimer = null;
-
-// "2h 14m" / "37m" / "<1m" until the free spin recharges, or null if ready.
-const cooldownText = computed(() => {
-  const nextAt = isDaily.value ? rouletteStore.dailyNextSpinAt : rouletteStore.nextSpinAt;
-  if (!nextAt) return null;
-  const remaining = new Date(nextAt).getTime() - now.value;
-  if (remaining <= 0) return null;
-  const totalMinutes = Math.ceil(remaining / 60000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  if (minutes > 0) return `${minutes}m`;
-  return '<1m';
+// ── La rueda ─────────────────────────────────────────────────
+const nameOf = ({ type, value, rarity }) => {
+  if (type === 'coins') return i18n.tn('reward_coins', value);
+  if (type === 'gems') return i18n.tn('reward_gems', value);
+  return type === 'chest' ? chestName(CHESTS[rarity]) : i18n.t(`wheel_potion_${normalizeRarity(rarity)}`);
+};
+/** El color dice qué toca; en las monedas, cuantas más, más vivo. */
+const colorOf = ({ type, rarity }, share) => {
+  if (type === 'coins') return `color-mix(in srgb, var(--os-blue) ${Math.round(30 + 70 * share)}%, #0b0d12)`;
+  if (type === 'gems') return 'var(--os-success)';
+  return type === 'chest' ? 'color-mix(in srgb, var(--os-orange) 60%, #8a1c00)' : rarityColor(rarity); // más oscuro que la poción legendaria
+};
+const pointAt = (degrees) => {
+  const angle = ((degrees - 90) * Math.PI) / 180;
+  return `${50 + 49.5 * Math.cos(angle)} ${50 + 49.5 * Math.sin(angle)}`;
+};
+const slices = computed(() => {
+  const all = WHEELS[wheel.value];
+  const amounts = all.filter(({ type }) => type === 'coins').map(({ value }) => value);
+  let start = 0;
+  return all.map((slice) => {
+    const from = start;
+    start += slice.size;
+    const width = (slice.size / 360) * 2 * Math.PI * 40; // a la altura del icono
+    return {
+      ...slice,
+      start: from,
+      middle: from + slice.size / 2,
+      color: colorOf(slice, amounts.length > 1 ? amounts.indexOf(slice.value) / (amounts.length - 1) : 0.6),
+      iconSize: width < 4.5 ? 0 : Math.min(8, width * 0.7),
+      path: `M 50 50 L ${pointAt(from)} A 49.5 49.5 0 ${slice.size > 180 ? 1 : 0} 1 ${pointAt(start)} Z`,
+    };
+  });
 });
 
-const closeResult = () => {
-  showResultModal.value = false;
-  emit('close');
-};
-
-const isDaily = computed(() => rouletteStore.variant === 'daily');
-// Unified "can I spin?" — reads the right cooldown for whichever wheel is open.
-const canSpin = computed(() => isDaily.value ? rouletteStore.dailyCanSpin : rouletteStore.canSpin);
-
-// Visual theme — the daily wheel is gold/amber to set it apart from the blue 4h
-// wheel. Class strings are full literals so Tailwind's purge keeps them.
-const headerIcon = computed(() => isDaily.value ? Gift : Sparkles);
-const theme = computed(() => isDaily.value ? {
-  iconWrap: 'bg-gradient-to-br from-amber-400 to-cyan-500',
-  icon: 'text-white',
-  accent: 'bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-500 bg-clip-text text-transparent',
-  centerBorder: 'border-amber-400',
-  centerText: 'text-amber-500',
-  resultBg: 'bg-gradient-to-r from-amber-500/10 to-cyan-500/10',
-  resultBorder: 'border-amber-400/30',
-  resultText: 'text-amber-500',
-  victoryCard: 'border-amber-400/40',
-  victoryIcon: 'bg-gradient-to-br from-amber-400 via-orange-500 to-cyan-600',
-  victoryGlow: 'bg-gradient-to-br from-amber-500/10 to-cyan-500/10',
-  congrats: 'bg-gradient-to-r from-amber-400 to-cyan-500 bg-clip-text text-transparent'
-} : {
-  iconWrap: 'bg-primary-500/10',
-  icon: 'text-primary-600',
-  accent: 'text-primary-600',
-  centerBorder: 'border-primary-500',
-  centerText: 'text-primary-600',
-  resultBg: 'bg-primary-500/10',
-  resultBorder: 'border-primary-500/20',
-  resultText: 'text-primary-600',
-  victoryCard: 'border-white/10',
-  victoryIcon: 'bg-primary-600',
-  victoryGlow: 'bg-primary-500/5',
-  congrats: 'text-primary-500'
+// ── Cuándo se puede girar ────────────────────────────────────
+const now = useNow({ interval: 1000 });
+const nextAt = computed(() => (wheel.value === 'daily' ? roulette.dailyNextSpinAt : roulette.nextSpinAt));
+const msLeft = computed(() => (nextAt.value ? Math.max(0, new Date(nextAt.value) - now.value) : 0));
+const freeSpin = computed(() => msLeft.value === 0 && (wheel.value === 'daily' ? roulette.dailyCanSpin : roulette.canSpin));
+const ticketSpin = computed(() => wheel.value === 'quick' && !freeSpin.value && roulette.hasTicket);
+const extraSpin = computed(() => ({ price_gems: roulette.extraSpinCost }));
+const missing = computed(() => shortfallLabel(extraSpin.value, auth.user));
+const hint = computed(() => {
+  if (freeSpin.value) return i18n.t(wheel.value === 'daily' ? 'wheel_hint_daily' : 'wheel_hint_quick');
+  const next = i18n.t('wheel_next', { time: formatHoursLeft(msLeft.value) });
+  if (ticketSpin.value) return `${i18n.tn('wheel_tickets_left', roulette.ticketCount)} · ${next}`;
+  return wheel.value === 'quick' && missing.value ? `${missing.value} · ${next}` : next;
 });
-const confettiColors = computed(() => isDaily.value
-  ? ['#FFB020', '#FF6A32', '#61D9FF', '#1B68FF', '#FFFFFF']
-  : ['#1B68FF', '#61D9FF', '#FFB020']);
 
-// Keep in sync with ROULETTE_PRIZES / DAILY_PRIZES in backend/roulette.js — `size`
-// is the prize weight × 3.6 so the slices fill 360°. For the quick wheel the `id`
-// must match the backend id; the daily wheel uses id === array index.
-// Paleta Operative OS: azul→cian escala con el valor de monedas, naranja/rojo =
-// premios raros (urgencia), verde = gemas, ámbar = cofres, morado = épico.
-const quickRewards = [
-  { id: 0, name: '40 🪙', bgColor: '#1B68FF', size: 153 }, // 42.5 * 3.6
-  { id: 1, name: '75 🪙', bgColor: '#0E2452', size: 64.8 }, // 18 * 3.6
-  { id: 2, name: '120 🪙', bgColor: '#2F8CFF', size: 36 }, // 10 * 3.6
-  { id: 3, name: '200 🪙', bgColor: '#123A8F', size: 21.6 }, // 6 * 3.6
-  { id: 4, name: '350 🪙', bgColor: '#61D9FF', size: 10.8 }, // 3 * 3.6
-  { id: 5, name: '600 🪙', bgColor: '#FF4D61', size: 3.6 }, // 1 * 3.6
-  { id: 10, name: '2 💎', bgColor: '#45E991', size: 36 }, // 10 * 3.6
-  { id: 6, name: '🧪', bgColor: '#8B5CF6', size: 21.6 }, // 6 * 3.6
-  { id: 7, name: '🎁 L', bgColor: '#FFB020', size: 7.2 }, // 2 * 3.6
-  { id: 8, name: '🎁 B', bgColor: '#FF6A32', size: 3.6 }, // 1 * 3.6
-  { id: 9, name: '🎁 E', bgColor: '#9333EA', size: 1.8 } // 0.5 * 3.6
-];
-// La rueda diaria mantiene su lectura "premium" pero dentro del sistema:
-// ámbar para lo común/monedas, azules para pociones, naranja→rojo para lo raro.
-const dailyRewards = [
-  { id: 0, name: '🧪', bgColor: '#1B68FF', size: 144 }, // 40 * 3.6  Poción Común (azul)
-  { id: 1, name: '250 🪙', bgColor: '#FFB020', size: 79.2 }, // 22 * 3.6  (ámbar monedas)
-  { id: 2, name: '🧪 R', bgColor: '#2F8CFF', size: 54 }, // 15 * 3.6  Poción Rara (azul claro)
-  { id: 3, name: '5 💎', bgColor: '#45E991', size: 36 }, // 10 * 3.6  (verde gemas)
-  { id: 4, name: '🎁 L', bgColor: '#61D9FF', size: 21.6 }, // 6 * 3.6  Cofre Nivel (cian)
-  { id: 5, name: '🧪 E', bgColor: '#9333EA', size: 14.4 }, // 4 * 3.6  Poción Especial (morado épico)
-  { id: 6, name: '🎁 B', bgColor: '#FF6A32', size: 7.2 }, // 2 * 3.6  Cofre Boss (naranja)
-  { id: 7, name: '🧪 L', bgColor: '#FF4D61', size: 3.6 } // 1 * 3.6  Poción Legendaria (rojo)
-];
-const rewards = computed(() => isDaily.value ? dailyRewards : quickRewards);
+const refresh = (force) => (wheel.value === 'daily' ? roulette.checkDailyStatus(force) : roulette.checkStatus(force));
+watch(wheel, () => {
+  prize.value = null;
+  rotation.value = 0;
+  refresh();
+});
+watch(msLeft, (left, before) => { if (left === 0 && before > 0) refresh(true); });
+onMounted(() => refresh());
 
-// Helper to get cumulative angles
-const getCumulativeAngle = (index) => {
-  return rewards.value.slice(0, index).reduce((sum, r) => sum + r.size, 0);
-};
+// ── Girar ────────────────────────────────────────────────────
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// SVG Helpers
-const getSegmentPath = (index) => {
-  const startAngle = getCumulativeAngle(index);
-  const endAngle = startAngle + rewards.value[index].size;
-  const x1 = 50 + 50 * Math.cos((Math.PI * (startAngle - 90)) / 180);
-  const y1 = 50 + 50 * Math.sin((Math.PI * (startAngle - 90)) / 180);
-  const x2 = 50 + 50 * Math.cos((Math.PI * (endAngle - 90)) / 180);
-  const y2 = 50 + 50 * Math.sin((Math.PI * (endAngle - 90)) / 180);
-  return `M 50 50 L ${x1} ${y1} A 50 50 0 0 1 ${x2} ${y2} Z`;
-};
-
-const getTextCoords = (index) => {
-  const startAngle = getCumulativeAngle(index);
-  const centerXAngle = startAngle + (rewards.value[index].size / 2) - 90;
-  return {
-    x: 50 + 35 * Math.cos((Math.PI * centerXAngle) / 180),
-    y: 50 + 35 * Math.sin((Math.PI * centerXAngle) / 180)
-  };
-};
-
-const getPrizeText = (prize) => {
-  if (prize.type === 'coins') return i18n.t('wheel_prizemsg_coins', { value: prize.value });
-  if (prize.type === 'gems') {
-    const msg = i18n.t('wheel_prizemsg_gems', { value: prize.value });
-    if (msg && msg !== 'wheel_prizemsg_gems') return msg;
-    return `+${prize.value} ${i18n.locale === 'es' ? 'Gemas' : 'Gems'}`;
-  }
-  if (prize.type === 'consumable') return i18n.t('wheel_prizemsg_item', { name: prize.item ? prize.item.name : i18n.t('wheel_potion') });
-  if (prize.type === 'chest') return i18n.t('wheel_prizemsg_chest');
-  return i18n.t('wheel_try_tomorrow');
-};
-
-const spinWheel = async () => {
-  if (spinning.value || !canSpin.value) return;
-
+/** `path`: el giro gratis o con ticket ('spin'), el diario ('daily-spin') o el de gemas ('buy-and-spin'). */
+const spin = async (path) => {
   // Antes de pedirlo: con un ticket en el inventario, un doble clic gastaba dos giros.
+  if (spinning.value) return;
   spinning.value = true;
-  prizeResult.value = null;
+  prize.value = null;
   try {
-    const res = await axios.post(isDaily.value ? '/api/roulette/daily-spin' : '/api/roulette/spin');
-    const data = res.data;
+    const { data } = await axios.post(`/api/roulette/${path}`);
+    if (wheel.value === 'daily') roulette.setDailySpun();
+    else if (path === 'spin' && !roulette.nextSpinAt) roulette.setSpun();
 
-    if (isDaily.value) rouletteStore.setDailySpun();
-    else rouletteStore.setSpun();
-    emit('spun', rouletteStore.variant);
+    // Unas vueltas y a parar con el premio arriba, en un punto cualquiera de su hueco.
+    const slice = slices.value.find(({ id }) => id === data.prize.id);
+    const landing = slice.start + slice.size * (0.2 + Math.random() * 0.6);
+    rotation.value = (Math.ceil(rotation.value / 360) + 5 + Math.floor(Math.random() * 3)) * 360 + 360 - landing;
+    await wait(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SPIN_MS);
 
-    // Calculate rotation
-    const extraSpins = 5 + Math.floor(Math.random() * 5);
-    const targetId = data.prize.id;
-
-    // Map by the `id` field, not array position: in quickRewards the array order
-    // doesn't match the ids, so using the id as an index lands on the wrong segment.
-    const targetIndex = rewards.value.findIndex(r => r.id === targetId);
-
-    // Find the center of the target segment
-    const targetStartAngle = getCumulativeAngle(targetIndex);
-    const targetCenterAngle = targetStartAngle + (rewards.value[targetIndex].size / 2);
-    
-    // Rotation = (Current Full Rotations) + (Extra Full Spins) + (Adjustment to land on targetCenterAngle at the top pointer)
-    // The pointer is at top (0 deg). To land targetCenterAngle at top, we rotate by 360 - targetCenterAngle
-    const currentBase = Math.floor(rotation.value / 360) * 360;
-    const targetRotation = currentBase + (extraSpins * 360) + (360 - targetCenterAngle);
-    
-    rotation.value = targetRotation;
-
-    // Wait for transition
-    setTimeout(() => {
-      spinning.value = false;
-      prizeResult.value = { ...data.prize, msg: data.message };
-      showResultModal.value = true;
-      
-      // Update balances
-      authStore.user.reppy_coins = data.new_coins;
-      authStore.user.reppy_gems = data.new_gems;
-      // Refresh cooldown/ticket state from the server (authoritative nextSpinAt).
-      if (isDaily.value) rouletteStore.checkDailyStatus(true);
-      else rouletteStore.checkStatus(true);
-
-      if (data.prize.type !== 'nothing') {
-        confetti({
-          particleCount: 150,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: confettiColors.value
-        });
-        notificationStore.notify(i18n.t('wheel_congrats'), 'success');
-      } else {
-        notificationStore.notify(i18n.t('wheel_return_info'), 'info');
-      }
-    }, 4000);
-
+    prize.value = data.prize;
+    navigator.vibrate?.(20);
+    if (slice.size < 40) celebrate();
+    Object.assign(auth.user, { reppy_coins: data.new_coins, reppy_gems: data.new_gems });
+    if (data.prize.type === 'chest') auth.fetchProfile(true).catch(() => {});
+    if (data.prize.item) shop.fetchInventory(true);
+    badges.fetchBadges();
+    await refresh(true);
   } catch (error) {
+    notifications.notify(error.response?.data?.message || i18n.t('x_wheel_error'), 'error');
+    refresh(true);
+  } finally {
     spinning.value = false;
-    notificationStore.notify(error.response?.data?.message || i18n.t('x_wheel_error'), 'error');
   }
 };
-
-const spinAgainWithGems = async () => {
-  if (spinning.value || authStore.user.reppy_gems < rouletteStore.extraSpinCost) return;
-
-  try {
-    showResultModal.value = false;
-    spinning.value = true;
-    prizeResult.value = null;
-    
-    const res = await axios.post('/api/roulette/buy-and-spin');
-    const data = res.data;
-    
-    rouletteStore.setSpun();
-    rouletteStore.extraSpinCost = data.extraSpinCost;
-    emit('spun');
-
-    // Calculate rotation (copy from spinWheel)
-    const extraSpins = 5 + Math.floor(Math.random() * 5);
-    const targetId = data.prize.id;
-    const targetIndex = rewards.value.findIndex(r => r.id === targetId);
-    const targetStartAngle = getCumulativeAngle(targetIndex);
-    const targetCenterAngle = targetStartAngle + (rewards.value[targetIndex].size / 2);
-    const currentBase = Math.floor(rotation.value / 360) * 360;
-    const targetRotation = currentBase + (extraSpins * 360) + (360 - targetCenterAngle);
-    rotation.value = targetRotation;
-
-    setTimeout(() => {
-      spinning.value = false;
-      prizeResult.value = { ...data.prize, msg: data.message };
-      showResultModal.value = true;
-      
-      authStore.user.reppy_coins = data.new_coins;
-      authStore.user.reppy_gems = data.new_gems;
-      // Refresh cooldown/ticket state from the server (authoritative nextSpinAt).
-      rouletteStore.checkStatus(true);
-
-      if (data.prize.type !== 'nothing') {
-        confetti({
-          particleCount: 150,
-          spread: 70,
-          origin: { y: 0.6 },
-          colors: confettiColors.value
-        });
-        notificationStore.notify(i18n.t('wheel_congrats'), 'success');
-      }
-    }, 4000);
-
-  } catch (error) {
-    spinning.value = false;
-    notificationStore.notify(error.response?.data?.message || i18n.t('x_wheel_extra_error'), 'error');
-  }
-};
-
-// The component stays mounted (only its content is v-if'd), so refresh the
-// correct wheel's status each time the modal opens, and reset the visual state.
-watch(() => props.show, (open) => {
-  if (!open) return;
-  prizeResult.value = null;
-  showResultModal.value = false;
-  if (isDaily.value) rouletteStore.checkDailyStatus();
-  else rouletteStore.checkStatus();
-});
-
-onMounted(async () => {
-  if (isDaily.value) rouletteStore.checkDailyStatus();
-  else rouletteStore.checkStatus();
-  cooldownTimer = setInterval(() => { now.value = Date.now(); }, 1000);
-});
-
-onUnmounted(() => {
-  if (cooldownTimer) clearInterval(cooldownTimer);
-});
 </script>
 
 <style scoped>
-.clip-pointer {
-  clip-path: polygon(50% 100%, 0 0, 100% 0);
-}
+.wheel { position: relative; width: min(280px, 100%); margin: 20px auto 24px; }
+.wheel__disc { display: block; width: 100%; height: auto; transition: transform 4s cubic-bezier(0.1, 0, 0.2, 1); }
+.wheel__slice { stroke: var(--os-panel); stroke-width: 0.6; }
+.wheel__rim { fill: none; stroke: var(--os-line-strong); stroke-width: 1; }
+.wheel__value { fill: #fff; font: 600 5.5px var(--os-font-body); }
+.wheel__hub { position: absolute; inset: 0; display: grid; place-items: center; width: 52px; height: 52px; margin: auto; border: 1px solid var(--os-line-strong); border-radius: 9999px; background: var(--os-panel); color: var(--os-muted); }
+.wheel__pointer { position: absolute; top: -8px; left: 50%; width: 22px; height: 22px; transform: translateX(-50%); background: var(--os-text); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 
-.cubic-bezier-custom {
-  transition-timing-function: cubic-bezier(0.1, 0, 0.2, 1);
-}
+.wheel__odds { margin-top: 16px; border-top: 1px solid var(--os-line); }
+.wheel__odds summary { list-style: none; }
+.wheel__odds summary::-webkit-details-marker { display: none; }
+.wheel__odds[open] summary svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .wheel__disc { transition: none; } }
 </style>
-

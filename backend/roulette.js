@@ -18,7 +18,7 @@ const DAILY_COOLDOWN_HOURS = 24;
 // economy stays roughly flat despite the much higher spin frequency.
 // NOTE: weights must sum to 100 — the wheel UI maps each weight to a slice of
 // 360° (weight × 3.6), and pickPrize() walks a 0–100 cumulative range.
-const ROULETTE_PRIZES = [
+export const ROULETTE_PRIZES = [
   { id: 0, value: 40, weight: 42.5, type: 'coins' },
   { id: 1, value: 75, weight: 18, type: 'coins' },
   { id: 2, value: 120, weight: 10, type: 'coins' },
@@ -36,9 +36,8 @@ const ROULETTE_PRIZES = [
 // that the 4h wheel feels flat: here a potion is the *expected* outcome (~60%
 // of spins grant a consumable), so players actually try the buff loop. Rarity
 // dictates probability — common is near-guaranteed, legendary is the jackpot.
-// `id` doubles as the wheel's segment index (LuckyWheel maps by array position),
-// so keep these ids === array order.
-const DAILY_PRIZES = [
+// The wheel finds the slice by `id` (frontend/src/utils/wheels.js mirrors both tables).
+export const DAILY_PRIZES = [
   { id: 0, rarity: 'common', weight: 40, type: 'consumable', label: 'Poción Común' },
   { id: 1, value: 250, weight: 22, type: 'coins' },
   { id: 2, rarity: 'rare', weight: 15, type: 'consumable', label: 'Poción Rara' },
@@ -82,7 +81,7 @@ async function grantPrize(client, userId, result) {
     // Daily wheel awards potions of a specific rarity; the 4h wheel only ever
     // sets 'common', so this stays backwards-compatible.
     const rarity = result.rarity || 'common';
-    const itemRes = await client.query("SELECT id, name, description FROM items WHERE type = 'consumable' AND rarity = $1 ORDER BY RANDOM() LIMIT 1", [rarity]);
+    const itemRes = await client.query("SELECT id, name, description, type, rarity, svg_key, stats FROM items WHERE type = 'consumable' AND rarity = $1 ORDER BY RANDOM() LIMIT 1", [rarity]);
     if (itemRes.rows.length > 0) {
       const item = itemRes.rows[0];
       await client.query(

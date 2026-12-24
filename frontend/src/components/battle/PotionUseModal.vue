@@ -30,6 +30,6 @@ const drink = async (potion) => {
 };
 const spin = () => {
   emit('close');
-  roulette.openModal();
+  roulette.openModal('quick');
 };
 </script>
