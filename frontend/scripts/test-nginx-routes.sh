@@ -57,18 +57,38 @@ check /es/atleta/usuario-no-prerenderizado 200
 check /en/athlete/usuario-no-prerenderizado 200
 check /join 200
 check /social 200
+check /es/rutinas 200
+check /en/logros 200
 
 # Redirecciones SEO
 check / 301 /es
 check /en/contador-dominadas 301 /en/pull-up-counter
 check /es/pull-up-counter 301 /es/contador-dominadas
 check /en/reppy-vs-otras-apps-calistenia 301 /en/reppy-vs-calisthenics-apps
-check /es/free-rpg-pull-up-counter 301 /en/free-rpg-pull-up-counter
+check /en/alternativa-habitica-entrenar 301 /en/habitica-alternative-for-workouts
+check /es/free-rpg-pull-up-counter 301 /es/contador-dominadas
+check /en/free-rpg-pull-up-counter 301 /en/pull-up-counter
+check /es/app-dominadas 301 /es/contador-dominadas
+check /en/app-dominadas 301 /en/pull-up-counter
+check /en/dips-app 301 /en/dips-counter
+check /contador-dominadas 301 /es/contador-dominadas
+check '/pull-up-counter?utm_source=x' 301 '/en/pull-up-counter?utm_source=x'
+check /blog/pike-push-ups-guia-definitiva 301 /es/blog/pike-push-ups-guia-definitiva
 check /en/atleta/pepe 301 /en/athlete/pepe
 check /es/athlete/pepe 301 /es/atleta/pepe
 check /es/contador-dominadas/ 301 /es/contador-dominadas
 check /en/blog/Manual 301 /en/blog/calisthenics-beginner-manual
 check /en/blog/guia-recompensas-cofres-bosses 301 /en/blog/chests-bosses-rewards-guide
+
+# La carcasa de la SPA y el cuerpo del 404 no pueden ser una copia indexable de la portada
+for path in /es/dashboard /es/atleta/usuario-no-prerenderizado /en/esto-no-existe; do
+  html=$(curl -s "http://localhost:$PORT$path")
+  if [[ "$html" == *'name="robots" content="noindex'* ]]; then
+    echo "ok   $path lleva noindex"
+  else
+    echo "FAIL $path se sirve sin noindex"; fail=1
+  fi
+done
 
 # 404 reales (antes: 200 con la home ES)
 check /en/esto-no-existe 404

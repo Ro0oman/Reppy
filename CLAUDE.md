@@ -56,9 +56,17 @@ Dos archivos que **deben mantenerse sincronizados**:
 
 ## SEO / blog
 
-Pipeline en el `build` de `frontend`: doble fuente del blog (`backend/blogData.json` →
-`frontend/src/blogPosts.json` vía `sync-blog`), `vite-ssg` genera HTML, `scripts/fix-ssg-seo.js`
-sobrescribe metadatos. Ver `memory/reppy-seo-setup.md` para detalles.
+- **`frontend/src/data/seoMeta.js`** es la única fuente de páginas públicas, slugs por idioma,
+  títulos y descripciones. La usan el router, `fix-ssg-seo.js` (escribe el `<head>` estático),
+  `utils/seoHead.js` (el del cliente), el sitemap y `check-seo.mjs`. No escribir metadatos en otro sitio.
+- El contenido de las landings está en `src/data/{landings,comparisons}.js`; las pinta `LandingPage.vue`.
+  Página nueva = entrada en `seoMeta.js` + su contenido + los 301 de `nginx.conf` (el comprobador avisa).
+- Blog: se edita `backend/blogData.json`; `sync-blog` lo copia a `frontend/src/blogPosts.json`. Al cambiar
+  un artículo, poner `updated` (es el `<lastmod>`). `seoTitle` es el título corto para el buscador.
+- `npm run check:seo` (tras compilar; también en CI) revisa canonical, hreflang, sitemap, enlaces y 301.
+- IndexNow no avisa en el build: lo hace el contenedor cuando la versión nueva ya está publicada.
+
+Historial de decisiones: `memory/reppy-seo-setup.md`.
 
 ## Convenciones
 

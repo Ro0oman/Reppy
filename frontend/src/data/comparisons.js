@@ -1,18 +1,19 @@
-// Contenido de las páginas comparativas (/alternativa-habitica-entrenar y
-// /apps-fitness-rpg-comparativa). Bilingüe aquí y no en los locales porque son
-// textos largos de una sola página, como en ComparisonLanding.vue.
+// Contenido de las páginas comparativas. Cada clave es la de SEO_PAGES en
+// seoMeta.js (de ahí salen el slug, el título y la descripción). Bilingüe aquí y no en los
+// locales porque son textos largos de una sola página, como en landings.js.
 //
 // Datos de la competencia revisados el 2026-12-17 en sus fichas de App Store,
 // Google Play y Product Hunt. Si algo no consta en la ficha, se pone «no consta»:
-// nunca inventar una cifra o una función de otra app. Las FAQ se repiten en el
-// JSON-LD de scripts/fix-ssg-seo.js: si cambias una, cambia la otra.
+// nunca inventar una cifra o una función de otra app. Las FAQ van al
+// JSON-LD desde aquí mismo (scripts/fix-ssg-seo.js).
 
 export const REVIEWED = { es: 'Datos revisados en diciembre de 2026 en las fichas de App Store, Google Play y Product Hunt de cada app.', en: 'Data checked in December 2026 against each app’s App Store, Google Play and Product Hunt listings.' };
 
 // Valores de celda: true = sí, false = no, null = no consta, string = texto.
 export const comparisons = {
-  habitica: {
-    slugs: { es: 'alternativa-habitica-entrenar', en: 'habitica-alternative-for-workouts' },
+  vsHabitica: {
+    shots: ['log', 'gear', 'routines'],
+    related: ['vsRpg', 'vsApps', 'app'],
     es: {
       eyebrow: 'Comparativa',
       title: 'Una alternativa a Habitica pensada para entrenar',
@@ -69,15 +70,16 @@ export const comparisons = {
     },
   },
 
-  rpgApps: {
-    slugs: { es: 'apps-fitness-rpg-comparativa', en: 'rpg-fitness-apps-compared' },
+  vsRpg: {
+    shots: ['log', 'gear', 'routines'],
+    related: ['vsHabitica', 'vsApps', 'app'],
     es: {
       eyebrow: 'Comparativa',
       title: 'Apps de fitness con rol: Reppy frente a las demás',
       intro: 'Hay varias apps que convierten el entrenamiento en un juego de rol. Esta tabla compara las más conocidas con lo que dicen sus propias fichas, incluido dónde Reppy se queda corto.',
       columns: ['Reppy', 'Habitica', 'CaliQuest', 'RPGFitness', 'Workout Quest'],
       rows: [
-        ['Para qué es', ['Calistenia, y gimnasio vía Hevy', 'Hábitos y tareas en general', 'Habilidades de calistenia', 'Gimnasio y casa', 'Gimnasio, cardio y más']],
+        ['Para qué es', ['Calistenia y gimnasio', 'Hábitos y tareas en general', 'Habilidades de calistenia', 'Gimnasio y casa', 'Gimnasio, cardio y más']],
         ['Dónde se usa', ['Navegador, sin descarga', 'Web, iOS y Android', 'iOS y Android', 'iOS, Android y web', 'iOS']],
         ['Precio', ['Gratis, sin plan de pago', 'Gratis; suscripción opcional', 'Suscripción tras 2 semanas de prueba', 'Gratis; pase opcional', 'Con plan premium']],
         ['Registro de series y repeticiones', [true, false, 'Progresiones de habilidades', true, true]],
@@ -103,7 +105,7 @@ export const comparisons = {
       intro: 'Several apps turn training into a role-playing game. This table compares the best known ones using what their own listings say, including where Reppy falls short.',
       columns: ['Reppy', 'Habitica', 'CaliQuest', 'RPGFitness', 'Workout Quest'],
       rows: [
-        ['What it’s for', ['Calisthenics, and gym via Hevy', 'Habits and tasks in general', 'Calisthenics skills', 'Gym and home', 'Gym, cardio and more']],
+        ['What it’s for', ['Calisthenics and gym', 'Habits and tasks in general', 'Calisthenics skills', 'Gym and home', 'Gym, cardio and more']],
         ['Where it runs', ['Browser, no download', 'Web, iOS and Android', 'iOS and Android', 'iOS, Android and web', 'iOS']],
         ['Price', ['Free, no paid plan', 'Free; optional subscription', 'Subscription after a 2-week trial', 'Free; optional pass', 'Has a premium plan']],
         ['Logs sets and reps', [true, false, 'Skill progressions', true, true]],
@@ -124,11 +126,64 @@ export const comparisons = {
       ],
     },
   },
-};
-
-export const comparisonKeyForPath = (path) => {
-  for (const [key, c] of Object.entries(comparisons)) {
-    if (path.endsWith('/' + c.slugs.es) || path.endsWith('/' + c.slugs.en)) return key;
-  }
-  return null;
+  vsApps: {
+    shots: ['log', 'history', 'routines'],
+    related: ['vsHabitica', 'vsRpg', 'app'],
+    es: {
+      eyebrow: 'Comparativa',
+      title: 'Reppy frente a Freeletics, Madbarz y Hevy',
+      intro: 'Freeletics y Madbarz te dicen qué entrenar. Hevy apunta lo que haces en el gimnasio serie a serie. Reppy apunta lo que haces y lo convierte en un juego de rol. Esta tabla sirve para saber cuál te hace falta, aunque no sea Reppy.',
+      columns: ['Reppy', 'Freeletics', 'Madbarz', 'Hevy'],
+      rows: [
+        ['Para qué es', ['Llevar un diario de calistenia y gimnasio con un juego encima', 'Entrenos guiados con un entrenador con IA', 'Entrenos con tu peso corporal', 'Diario de gimnasio']],
+        ['Qué registra', ['Repeticiones, lastre y tiempo; total del día por ejercicio', 'Los entrenos de la app', 'Los entrenos de la app y los que creas', 'Cada serie, con peso, repeticiones, duración y RPE']],
+        ['Planes de entrenamiento', ['4 planes de iniciación y rutinas propias', 'Personalizados, con el Coach de pago', 'De 2 a 12 semanas, con Premium', 'Biblioteca gratis; plan a medida con Pro']],
+        ['Vídeos de los ejercicios', [false, true, true, true]],
+        ['Personaje, equipo y jefes', [true, null, null, null]],
+        ['Dónde se usa', ['Navegador, sin descarga', 'iOS y Android', 'iOS y Android', 'iOS, Android y web']],
+        ['Precio', ['Gratis, sin plan de pago', 'Gratis con 34 entrenos; el Coach es de suscripción', 'Gratis con parte de los entrenos; Premium de pago', 'Gratis y sin anuncios; Pro de pago']],
+        ['Código abierto', [true, null, null, null]],
+      ],
+      legend: '«No consta» quiere decir que su ficha no lo menciona, no que no lo tenga.',
+      sections: [
+        { title: 'Quédate con Freeletics si…', body: 'Quieres que alguien decida por ti. Su Coach adapta cada entreno a tu nivel y a lo que respondes después. Reppy no hace eso: tiene cuatro planes sencillos y el resto lo pones tú.' },
+        { title: 'Quédate con Madbarz si…', body: 'Buscas entrenos de peso corporal ya montados, por músculo o por duración, con un vídeo de cada ejercicio. Tiene retos semanales, un feed y ranking por puntos.' },
+        { title: 'Quédate con Hevy si…', body: 'Entrenas con pesas y quieres analizar cada serie: descansos, series al fallo, gráficas por ejercicio, reloj. Es mucho mejor diario de gimnasio que Reppy. Y no tienes que elegir: con Hevy Pro puedes conectarlo y tus entrenos también pegan al jefe.' },
+        { title: 'Quédate con Reppy si…', body: 'Ya sabes qué entrenar y lo que te cuesta es seguir haciéndolo. Apuntas la serie en un par de toques, tu personaje sube, te compras una espada y el jefe de la comunidad pierde vida. Gratis y desde el navegador.' },
+      ],
+      faqs: [
+        ['¿Hay una alternativa gratis a Freeletics para calistenia?', 'Para registrar tus entrenos, sí: Reppy es gratis entera. Lo que no tiene es un entrenador que te personalice el plan; en Freeletics esa parte también es de pago.'],
+        ['¿Reppy o Hevy para el gimnasio?', 'Hevy, si quieres el detalle de cada serie. Reppy guarda el total del día por ejercicio y le añade el juego. Puedes usar los dos si tienes Hevy Pro, que da la clave para conectarlos.'],
+        ['¿Alguna de estas apps funciona sin descargar nada?', 'Reppy funciona entera en el navegador. Hevy tiene web además de sus apps, y Freeletics y Madbarz se instalan en iOS o Android.'],
+      ],
+    },
+    en: {
+      eyebrow: 'Comparison',
+      title: 'Reppy vs Freeletics, Madbarz and Hevy',
+      intro: 'Freeletics and Madbarz tell you what to train. Hevy records what you do at the gym set by set. Reppy records what you do and turns it into a role-playing game. This table helps you work out which one you need, even if it isn’t Reppy.',
+      columns: ['Reppy', 'Freeletics', 'Madbarz', 'Hevy'],
+      rows: [
+        ['What it’s for', ['A calisthenics and gym log with a game on top', 'Guided workouts with an AI coach', 'Bodyweight workouts', 'Gym log']],
+        ['What it records', ['Reps, added weight and time; day’s total per exercise', 'The app’s workouts', 'The app’s workouts and the ones you create', 'Every set, with weight, reps, duration and RPE']],
+        ['Training plans', ['4 starter plans and your own routines', 'Personalized, with the paid Coach', '2 to 12 weeks, with Premium', 'Free library; tailored plan with Pro']],
+        ['Exercise videos', [false, true, true, true]],
+        ['Character, gear and bosses', [true, null, null, null]],
+        ['Where it runs', ['Browser, no download', 'iOS and Android', 'iOS and Android', 'iOS, Android and web']],
+        ['Price', ['Free, no paid plan', 'Free with 34 workouts; the Coach is a subscription', 'Free with some workouts; paid Premium', 'Free with no ads; paid Pro']],
+        ['Open source', [true, null, null, null]],
+      ],
+      legend: '“Not listed” means their listing doesn’t mention it, not that the app lacks it.',
+      sections: [
+        { title: 'Stick with Freeletics if…', body: 'You want someone to decide for you. Its Coach adapts each workout to your level and to the feedback you give afterwards. Reppy doesn’t do that: it has four simple plans and the rest is up to you.' },
+        { title: 'Stick with Madbarz if…', body: 'You want ready-made bodyweight workouts, by muscle or by length, with a video for each exercise. It has weekly challenges, a feed and a points ranking.' },
+        { title: 'Stick with Hevy if…', body: 'You lift and want to analyze every set: rest timers, sets to failure, charts per exercise, a watch app. It’s a far better gym log than Reppy. And you don’t have to choose: with Hevy Pro you can connect it and your workouts hit the boss too.' },
+        { title: 'Stick with Reppy if…', body: 'You already know what to train and the hard part is keeping it up. You log the set in a couple of taps, your character grows, you buy a sword and the community boss loses health. Free and in your browser.' },
+      ],
+      faqs: [
+        ['Is there a free Freeletics alternative for calisthenics?', 'For logging your workouts, yes: all of Reppy is free. What it doesn’t have is a coach that personalizes your plan; on Freeletics that part is paid too.'],
+        ['Reppy or Hevy for the gym?', 'Hevy, if you want the detail of every set. Reppy keeps the day’s total per exercise and adds the game. You can use both if you have Hevy Pro, which gives you the key to connect them.'],
+        ['Do any of these apps work without downloading anything?', 'Reppy runs entirely in the browser. Hevy has a website as well as its apps, and Freeletics and Madbarz are installed on iOS or Android.'],
+      ],
+    },
+  },
 };

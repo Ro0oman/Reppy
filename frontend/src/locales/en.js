@@ -1,15 +1,11 @@
 export default {
     // Landing
-    landing_title: 'Elite Training Platform',
-    hero_eyebrow: 'Elite Training Platform',
     btn_start: 'Get Started',
     rpg_version_tag: 'RPG version 1.0',
     rpg_version_title: 'The RPG awakening',
     rpg_version_desc: 'We have transformed your training into a complete odyssey. Dynamic attributes, tactical missions, and real-time duels.',
     
     // Landing Leaderboard
-    landing_lb_title: 'Hall of Fame',
-    landing_lb_subtitle: 'Daily top performers in the global circuit.',
 
     feat_heatmap_title: 'Tactical Heatmap',
     feat_heatmap_desc: 'Visualize your training consistency with a professional GitHub-inspired contribution graph.',
@@ -385,6 +381,7 @@ export default {
     // Exercise Names
     ex_imported_generic: 'Imported exercise',
     ex_pullups_std: 'Pullups (Standard)',
+    ex_legs: 'Legs',
     ex_pushups_std: 'Pushups (Standard)',
     ex_dips_std: 'Dips (Standard)',
     ex_weighted_pullups: 'Weighted Pullups',
@@ -476,19 +473,23 @@ export default {
 
     // FAQ
     faq_q1: 'Is Reppy free?',
-    faq_a1: 'Yes, Reppy is 100% free. You can sign up with Google and start tracking your calisthenics reps at no cost.',
+    faq_a1: 'Yes, all of it. There’s no paid plan and no ads, and the code is open source. Sign up with Google or with your email and start.',
     faq_q2: 'What exercises can I track?',
-    faq_a2: 'You can track standard calisthenics movements: Pullups, Pushups, Dips, Muscle Ups, and Weighted Pullups. Each deals a different amount of damage to bosses.',
+    faq_a2: 'Pull-ups, push-ups, dips, muscle-ups, weighted pull-ups, legs, inverted rows, planks, dead hangs, boxing or cycling. You create the missing ones, by reps or by time, and you can add weight to any of them.',
     faq_q3: 'How does the RPG system work?',
-    faq_a3: 'Every rep gives you Reppy Coins and XP in 6 attributes: Strength (STR), Dexterity (DEX), Endurance (END), Vigor (VIG), Wisdom (INT), and Faith (FTH). Spend coins on weapons, armor and gear to defeat bosses.',
-    faq_q4: 'What are Boss Fights?',
-    faq_a4: 'They are community events where everyone fights an epic boss. Every rep you track deals damage based on your 6 RPG stats. When defeated, everyone wins loot chests.',
+    faq_a3: 'What you train raises your character’s stats: Strength, Dexterity, Endurance and Vigor. Intelligence grows by reading the blog guides and Faith by damaging bosses. Every rep also pays coins to buy gear.',
+    faq_q4: 'How do the bosses work?',
+    faq_a4: 'There’s one active boss shared by the whole community. Every rep you log takes health off it based on your level, stats and gear, and when it falls, everyone who hit it gets a chest. There’s also a boss campaign to play on your own.',
     faq_q5: 'Can I see my training progress?',
-    faq_a5: 'Yes. Reppy includes a GitHub-style activity heatmap, streak stats, total volume, and daily progress targets.',
+    faq_a5: 'Yes: reps per week, a calendar of training days, volume, records, streak and a daily goal you choose. Each exercise also has its own history.',
     faq_q6: 'Can I compete with others?',
-    faq_a6: 'Yes. Global rankings are filtered by day, week, month, and all-time. You can also add friends for a private leaderboard.',
+    faq_a6: 'Yes. There’s a global leaderboard by exercise and period (today, week, month, year or all time) and another with just your friends.',
     faq_q8: 'Do I need to download anything?',
-    faq_a8: 'No. Reppy is a web app that works in your browser. Compatible with Chrome, Firefox, Safari, and Edge.',
+    faq_a8: 'No. Reppy is a website and works in Chrome, Firefox, Safari and Edge, on your phone and on your computer. It isn’t in the App Store or Google Play.',
+    faq_q9: 'Are the weapons and armor just cosmetic?',
+    faq_a9: 'No. Helmet, weapon, armor and boots add stats, and those stats change how much damage you deal to bosses. There are five rarities: common, rare, special, legendary and calisthenic.',
+    faq_q10: 'Does it work if I train at the gym?',
+    faq_a10: 'Yes. Create your exercises and log them with weight, or connect Hevy (it needs their Pro plan) and every workout imports on its own. Reppy keeps the day’s total per exercise; to analyze every set, Hevy does it better.',
     
     // Activity
     activity_shared: 'Shared successfully!',
@@ -662,179 +663,25 @@ export default {
     exercise_king: 'Exercise King',
     push_power: 'Push Power',
     full_ecosystem: 'Full Ecosystem',
-    pullup_guide_title: 'How to do your first pull-up: Master Guide',
-    pullup_guide_desc: 'Progression guides from zero to mastering the bar.',
     gamification_title: 'Gamification & Calisthenics: Why Reppy Works',
     gamification_desc: 'The science behind XP points and motivation in fitness.',
-    pullup_seo_title: 'Online Pull-up Counter',
-    pullup_seo_desc: 'Log your pull-ups and compete in the global ranking.',
-    pushup_seo_title: 'Free Push-up Counter',
-    pushup_seo_desc: 'Keep track of your push-ups and level up your attributes.',
-    rpg_protocol_title: 'Explore RPG Systems',
-    rpg_protocol_desc: 'Discover all of Reppy\'s gamification features.',
 
     // Exercise Landing - Pull-ups
-    el_pullup_eyebrow: 'Free Pull-up App',
-    el_pullup_h1: 'Online Pull-up Counter with RPG Progression',
-    el_pullup_subtext: 'Log your pull-ups, visualize consistency with heatmaps, and compete in the global calisthenics ranking.',
-    el_pullup_card_label: 'Pull-up stat',
-    el_pullup_card_title: 'Monthly Volume',
-    el_pullup_section1_h2: 'What is a pull-up counter for?',
-    el_pullup_section1_body: '<p>Having an exact record of how many pull-ups you do each day is the only real way to ensure <strong>progressive overload</strong>. Our automatic counter doesn\'t just save the number; it assigns it to your Strength and Power attributes.</p><p>Forget about mobile notes. With Reppy, you have a GitHub-style visual history that motivates you to leave no blank spots.</p>',
-    el_pullup_section2_h2: 'How to improve your pull-ups',
-    el_pullup_tip1_title: 'Weekly Volume',
-    el_pullup_tip1_body: 'Don\'t just look for a max in one set. Track the total weekly volume and try to increase it by 5% each month.',
-    el_pullup_tip2_title: 'Grip Variety',
-    el_pullup_tip2_body: 'Combine prone, supine, and neutral pull-ups. Reppy counts them all equally for your level progression.',
-    el_pullup_tip3_title: 'Consistency Over Intensity',
-    el_pullup_tip3_body: 'It\'s better to do 50 pull-ups 5 days a week than one single day of 200. The heatmap will help you see it.',
-    el_pullup_guide_h2: 'Complete Guide to Perfect Pull-ups',
-    el_pullup_article: `
-      <h3>The importance of tracking in calisthenics</h3>
-      <p>Many calisthenics athletes plateau because they don't know exactly how much volume they are handling. A serious <strong>pull-up counter</strong> is the first step out of stagnation. By logging every set, you can observe trends, detect overtraining, or realize you're not training frequently enough.</p>
-      
-      <h3>Technique and Quality</h3>
-      <p>Doing a pull-up isn't just about getting your chin over the bar. It's about scapular control, avoiding kipping, and completing the range of motion. At Reppy, we encourage quality. Every rep you add to the counter should be a "clean" rep.</p>
-      
-      <h3>Why choose Reppy for your pull-ups?</h3>
-      <p>Unlike other generic fitness apps, Reppy is designed by and for <strong>street workout</strong> practitioners. We understand that bodyweight progress is slow but very rewarding. That's why we've gamified the experience: every workout contributes to your global level, allowing you to unlock cosmetics and compete with other athletes worldwide.</p>
-    `,
 
     // Exercise Landing - Push-ups
-    el_pushup_eyebrow: 'Free Push-up App',
-    el_pushup_h1: 'Online Push-up Counter and Progress Tracker',
-    el_pushup_subtext: 'Keep track of your push-ups, level up your attributes, and maintain peak performance with advanced analytics.',
-    el_pushup_card_label: 'Push-up stat',
-    el_pushup_card_title: 'Total Endurance',
-    el_pushup_section1_h2: 'Why use a push-up counter?',
-    el_pushup_section1_body: '<p>Push-ups are the foundation of any push routine. Without a <strong>push-up counter</strong>, it\'s easy to lose count in high-volume sets or "lie" to yourself about real progress.</p><p>Logging your sets allows you to see if you\'re improving in endurance or if you need to move to harder variations to keep gaining strength.</p>',
-    el_pushup_section2_h2: 'How to do more push-ups',
-    el_pushup_tip1_title: 'High Frequency',
-    el_pushup_tip1_body: 'Being an exercise with less relative weight, you can train it more frequently. Reppy helps you maintain the daily streak.',
-    el_pushup_tip2_title: 'Push Variations',
-    el_pushup_tip2_body: 'Log anything from diamond push-ups to one-arm push-ups. All contribute to your Strength (STR) attribute.',
-    el_pushup_tip3_title: 'Core Control',
-    el_pushup_tip3_body: 'A push-up is a moving plank. Don\'t forget to keep your core tight to protect your back.',
-    el_pushup_guide_h2: 'Master Guide to Push-ups and Variations',
-    el_pushup_article: `
-      <h3>From beginner to expert</h3>
-      <p>Anyone can start using a <strong>push-up counter</strong>. If you can\'t do a standard push-up, log your inclines. The goal is for the number on your dashboard to go up day after day. Progression is the heart of calisthenics.</p>
-      
-      <h3>Gamified training</h3>
-      <p>Imagine every push-up is a hit to an enemy in an RPG. That\'s Reppy\'s philosophy. By turning physical effort into digital experience (XP) and coins, we reduce the mental friction of starting a workout. It\'s no longer "I have to train," it\'s "I have to level up."</p>
-    `,
     // Exercise Landing - Dips
-    el_dip_eyebrow: 'Free Dips App',
-    el_dip_subtext: 'Track your parallel bar dips, build tricep and chest strength, and compete in the global calisthenics ranking.',
-    el_dip_card_label: 'Dips stat',
-    el_dip_card_title: 'Monthly Volume',
-    el_dip_section1_h2: 'Why track your dips?',
-    el_dip_section1_body: '<p>Dips are the vertical push exercise of calisthenics. Without tracking, it\'s impossible to know if your weekly volume is increasing or if you\'ve been plateaued for weeks.</p><p>With Reppy, every dip converts to XP that improves your Strength and Power attributes. The heatmap visual history gives you the motivation to keep your streak alive.</p>',
-    el_dip_section2_h2: 'How to improve your dips',
-    el_dip_tip1_title: 'Full Range of Motion',
-    el_dip_tip1_body: 'Lower until your elbows reach 90°. Half of athletes skip full ROM. Reppy rewards quality reps.',
-    el_dip_tip2_title: 'Progressive Overload',
-    el_dip_tip2_body: 'Increase weekly volume by 5–10%. Reppy\'s tracking shows you whether you\'re making real progress.',
-    el_dip_tip3_title: 'Variations',
-    el_dip_tip3_body: 'Ring dips, weighted dips, or parallel bar dips. All count toward your Reppy level.',
-    el_dip_guide_h2: 'Complete Guide to Parallel Bar Dips',
-    el_dip_article: `
-      <h3>Dips: the calisthenics bench press</h3>
-      <p>If you want defined chest and triceps without machines, <strong>parallel bar dips</strong> are your primary tool. This push exercise works the lower chest, triceps, and anterior deltoid simultaneously.</p>
-
-      <h3>Progression and volume</h3>
-      <p>Many athletes do dips sporadically without tracking. That\'s a mistake. With a <strong>dips tracker</strong> like Reppy you can see if your monthly volume is rising, spot detraining weeks, or know when it\'s time to add weight.</p>
-
-      <h3>Why Reppy for your dips?</h3>
-      <p>Reppy converts every dip into XP, coins, and level progress. Dips also contribute to the community boss fight alongside pull-ups and push-ups, making every rep have real collective impact.</p>
-    `,
 
     // Muscle up counter landing
     chinups: 'Chin-ups',
-    el_muscleup_eyebrow: 'Free Muscle Up Counter',
-    el_muscleup_subtext: 'Log every muscle up, track your progress toward bar mastery, and compete in the global calisthenics ranking.',
-    el_muscleup_card_label: 'Muscle up stat',
-    el_muscleup_card_title: 'Monthly Volume',
-    el_muscleup_section1_h2: 'Why count your muscle ups?',
-    el_muscleup_section1_body: '<p>The muscle up is the gateway skill of street workout: one clean rep proves you own the pull-up, the dip, and the transition between them. Because volume is low, every single rep matters — and deserves to be recorded.</p><p>With Reppy each muscle up converts into XP that levels up your Strength and Power attributes, and your history shows exactly how you went from 1 shaky rep to clean sets.</p>',
-    el_muscleup_section2_h2: 'How to get more muscle ups',
-    el_muscleup_tip1_title: 'Own the Basics First',
-    el_muscleup_tip1_body: 'A solid base of 10+ clean pull-ups and 15+ dips makes the muscle up a technique problem, not a strength problem.',
-    el_muscleup_tip2_title: 'Explosive Pull',
-    el_muscleup_tip2_body: 'Pull the bar to your sternum, not your chin. High pull-ups and chest-to-bar reps build the speed the transition needs.',
-    el_muscleup_tip3_title: 'Drill the Transition',
-    el_muscleup_tip3_body: 'Slow negatives over the bar and band-assisted reps teach the wrist roll and lean that unlock your first clean rep.',
-    el_muscleup_guide_h2: 'Complete Muscle Up Guide',
-    el_muscleup_article: `
-      <h3>The muscle up: pull and push in one rep</h3>
-      <p>The <strong>muscle up</strong> chains an explosive pull-up, a transition over the bar, and a straight bar dip into a single movement. It works the lats, biceps, chest, triceps, and core — no other bodyweight exercise covers so much in one rep.</p>
-
-      <h3>Why counting matters more here</h3>
-      <p>Muscle up volume is naturally low: sessions of 5–15 total reps are normal. That makes a <strong>muscle up counter</strong> even more valuable — each logged rep is a real data point, and doubling from 3 to 6 clean reps is a massive strength jump you want on record.</p>
-
-      <h3>Why Reppy for your muscle ups?</h3>
-      <p>Reppy tracks muscle ups as their own exercise with their own ranking. Every rep earns XP toward your RPG attributes and counts in community boss fights, so even short skill sessions move your progression forward.</p>
-    `,
 
     // Chin-up counter landing
-    el_chinup_eyebrow: 'Free Chin-up Counter',
-    el_chinup_subtext: 'Count your chin-ups, build bicep and back strength, and compete in the global calisthenics ranking.',
-    el_chinup_card_label: 'Chin-up stat',
-    el_chinup_card_title: 'Monthly Volume',
-    el_chinup_section1_h2: 'Why track your chin-ups?',
-    el_chinup_section1_body: '<p>Chin-ups (supinated grip, palms facing you) are the most bicep-dominant pull on the bar and usually the first vertical pull beginners unlock. Tracking them separately from pull-ups shows you whether your grip strength is balanced or lagging.</p><p>With Reppy every chin-up converts into XP that levels up your Strength and Endurance attributes, and the streak heatmap keeps you honest week after week.</p>',
-    el_chinup_section2_h2: 'How to improve your chin-ups',
-    el_chinup_tip1_title: 'Full Range of Motion',
-    el_chinup_tip1_body: 'Start from a dead hang and finish with your chin clearly over the bar. Partial reps build partial strength.',
-    el_chinup_tip2_title: 'Grease the Groove',
-    el_chinup_tip2_body: 'Frequent easy sets through the day build volume without burnout — perfect for a doorway bar.',
-    el_chinup_tip3_title: 'Mix Your Grips',
-    el_chinup_tip3_body: 'Alternate chin-ups with pull-ups and neutral grip. Balanced pulling protects your elbows and grows your back evenly.',
-    el_chinup_guide_h2: 'Complete Chin-up Guide',
-    el_chinup_article: `
-      <h3>Chin-ups vs pull-ups: what changes</h3>
-      <p>The <strong>chin-up</strong> uses a supinated grip (palms toward you), which puts the biceps in their strongest line of pull. Most athletes get 1–2 more reps with chin-ups than pull-ups, making them the ideal entry point to vertical pulling — and a legitimate bicep builder without dumbbells.</p>
-
-      <h3>Programming your chin-ups</h3>
-      <p>Because chin-ups allow more volume than pull-ups, they respond brilliantly to frequency. Logging every set in a <strong>chin-up counter</strong> shows your weekly volume trend and tells you when to add weight or move to harder variations.</p>
-
-      <h3>Why Reppy for your chin-ups?</h3>
-      <p>Reppy logs your chin-ups alongside pull-ups and dips, turning every rep into XP, coins, and level progress. Compare yourself on the global leaderboard and let your reps deal damage in community boss fights.</p>
-    `,
 
     // SEO meta keys for counter landings
-    contador_fondos_seo_title: 'Free Online Dips Counter',
-    contador_fondos_seo_desc: 'Free dips counter with RPG progression, global ranking, and streak tracking.',
-    contador_muscleups_seo_title: 'Free Muscle Up Counter',
-    contador_muscleups_seo_desc: 'Log your muscle ups with RPG progression, global ranking, and streak tracking.',
-    contador_chinups_seo_title: 'Free Chin-up Counter',
-    contador_chinups_seo_desc: 'Count your chin-ups with RPG progression, global ranking, and streak tracking.',
 
     // SEO meta keys for new landing pages
-    app_dominadas_seo_title: 'Pull-up App for Android & iPhone',
-    app_dominadas_seo_desc: 'The best free pull-up app for Android and iPhone with RPG progression.',
-    app_flexiones_seo_title: 'Free Push-up Tracking App',
-    app_flexiones_seo_desc: 'Free push-up counting app with RPG progression and global ranking.',
-    app_fondos_seo_title: 'Dips Tracker App Free',
-    app_fondos_seo_desc: 'Track your dips and level up with gamified RPG progression.',
-    challenge_seo_title: '30-Day Calisthenics Challenge',
-    challenge_seo_desc: 'Take the 30-day calisthenics challenge with daily pull-ups, push-ups, and dips.',
-    vs_seo_title: 'Reppy vs Other Calisthenics Apps',
-    vs_seo_desc: 'Honest comparison between Reppy and other calisthenics and fitness apps.',
-    vs_habitica_seo_title: 'Habitica alternative for workouts',
-    vs_habitica_seo_desc: 'Reppy is like Habitica but for training: log sets and reps, hit bosses and equip weapons. Free, no download.',
-    vs_rpg_seo_title: 'RPG fitness apps compared',
-    vs_rpg_seo_desc: 'Reppy vs Habitica, CaliQuest, RPGFitness and Workout Quest: price, platform, gear and bosses.',
 
-    el_cta_h2: 'Ready to start counting?',
-    el_cta_btn: 'Create account now',
-    el_cta_footer: '100% Free · no cards · pure calisthenics',
-    el_back_home: 'Back to Reppy Home',
-    el_latest_blog: 'Latest from Blog: David Goggins Routine',
     
     // Blog List & 404
-    blog_list_title: 'Guides & Training News',
-    blog_list_subtitle: 'The latest calisthenics guides, mental routines, and Reppy community updates.',
     not_found_title: 'Page not found (404)',
     not_found_desc: 'The information you are looking for has been moved or deleted from the mainframe.',
     not_found_btn: 'Back to home',
@@ -941,12 +788,10 @@ export default {
     friend_add_failed: 'Failed to add friend',
 
     // Landing Page
-    landing_hero_title: 'Train today',
-    landing_hero_span: 'Improve tomorrow',
     landing_hero_subtitle: 'Log pull-ups, push-ups and dips, level up 6 stats and equip weapons and armor. Free, in your browser, no ads.',
 
     // Landing (rediseño dic 2026)
-    lp_eyebrow: 'Calisthenics RPG app, free',
+    lp_eyebrow: 'Free gamified workout tracker',
     lp_h1: 'The calisthenics app where every rep hits a boss',
     lp_cta_start: 'Start free',
     lp_cta_continue: 'Go train',
@@ -960,11 +805,11 @@ export default {
     lp_alt_time: 'Reppy: a workout with timed exercises, reps and added weight',
     lp_alt_routines: 'Reppy: calisthenics routines by level',
     lp_inside_title: 'Under the game, a real workout log',
-    lp_inside_sub: 'Sets, reps, weight and time, with your whole history saved.',
+    lp_inside_sub: 'Reps, weight and time, with your whole history saved.',
     lp_log_title: 'Log a set in two taps',
     lp_log_desc: 'Pick the exercise, set the number and log it. You can repeat your last set, undo it, add weight or log timed exercises like a plank or a boxing round.',
     lp_hist_title: 'Your progress, week by week',
-    lp_hist_desc: 'Reps per week, a calendar of training days, PRs and streak. If you train in the gym with Hevy, your workouts import on their own.',
+    lp_hist_desc: 'Reps per week, a calendar of training days, PRs and streak. If you use Hevy Pro at the gym, connect it and your workouts import on their own.',
     lp_routines_title: 'Routines for your first pull-up and beyond',
     lp_routines_desc: 'Plans by level, like “My first pull-up” or “First 20 push-ups”, or a routine of your own with any exercises you like.',
     lp_rpg_title: 'Your character grows with your training',
@@ -987,14 +832,14 @@ export default {
     lp_stage_hitters: '{n} athletes have hit it',
     lp_stage_live: 'Live',
     lp_sim_title: 'What one set does',
-    lp_sim_sub: 'Pick an exercise and a number of reps. The figures come from the same formulas the app uses.',
+    lp_sim_sub: 'Pick an exercise and a number of reps. These are the same values the app uses.',
     lp_sim_exercise: 'Exercise',
     lp_sim_reps: 'Reps',
     lp_sim_coins: 'Coins',
     lp_sim_hit: 'Base hit on the boss',
     lp_sim_per_rep: '×{m} per rep',
-    lp_sim_stat: 'Attribute it raises',
-    lp_sim_note: 'The real hit is bigger: your level, attributes and gear multiply it.',
+    lp_sim_stat: 'Stats it raises',
+    lp_sim_note: 'The real hit is bigger: your level, stats and gear multiply it, and every 20 kg (44 lb) of added weight is worth 1 more point per rep.',
     lp_ex_pullups: 'Pull-ups',
     lp_ex_pushups: 'Push-ups',
     lp_ex_dips: 'Dips',
@@ -1011,6 +856,14 @@ export default {
     lp_attr_name_int: 'Intelligence',
     lp_attr_name_fth: 'Faith',
     lp_toc: 'In this guide',
+    lpg_try: 'Try Reppy free',
+    lpg_note: 'No download, no ads',
+    lpg_facts_title: 'What each rep is worth in Reppy',
+    lpg_shots_title: 'What Reppy looks like',
+    lpg_guides_title: 'Guides to train it better',
+    lpg_related: 'Related pages',
+    lpg_yes: 'Yes',
+    lpg_unlisted: 'Not listed',
 
     plan_first_pullup_title: 'My first pull-up',
     plan_first_pullup_desc: '21 missions with grip, scapular work, rows, negatives, and assisted pull-ups.',
@@ -1249,6 +1102,8 @@ export default {
     blog_cat_gimnasio: 'Gym',
     blog_cat_guias: 'Guides',
     blog_page_of: 'Page {page} / {total}',
+    blog_all_title: 'All articles',
+    blog_more_title: 'Keep reading',
     title_dynamic_novice: 'Midgard Novice',
     title_dynamic_spartan: 'Spartan Warrior',
     title_dynamic_dragon_slayer: 'Dragon Slayer',
@@ -1298,23 +1153,11 @@ export default {
     onboarding_goal_free_desc: 'I already train, I just want reps, rankings, and RPG tracking.',
     btn_join_now: 'Join now',
     btn_continue_adventure: 'Continue adventure',
-    landing_stats_reps: 'Reps Tracked',
-    landing_stats_bosses: 'Bosses Slain',
-    landing_stats_cost: 'Free Forever',
-    landing_stats_score: 'User Score',
-    landing_bento_rpg_title: 'Integrated RPG system',
-    landing_bento_rpg_desc: 'Level up 6 RPG attributes (STR, DEX, END, VIG, INT, FTH) with every rep. Equip weapons, armor, helmets and boots that boost your stats and take them into the boss campaign.',
-    landing_bento_ranking_title: 'Global ranking',
-    landing_bento_ranking_desc: 'Compete for Top 1 on the global leaderboard.',
-    landing_bento_consistency_title: 'Consistency',
-    landing_bento_community_title: 'Community',
     landing_guia_title: 'A guide to progressing in calisthenics',
     landing_guia_subtitle: 'The basics of bodyweight training',
     landing_final_cta_title: 'Your next set could hit a boss',
     landing_final_cta_desc: 'Create your account, log your reps and watch your character grow.',
     btn_create_account_free: 'Create a free account',
-
-    // Landing Article
     landing_art_intro_title: 'What calisthenics is',
     landing_art_intro_p1: 'Calisthenics, also known as street workout, is an ancient discipline that focuses on using your own body weight to gain strength, agility, and muscle control. Unlike conventional weight training, calisthenics requires brutal intermuscular coordination and exceptional relative strength (strength per pound of weight).',
     landing_art_intro_p2: 'In recent years, the popularity of this sport has exploded thanks to its accessibility. All you need is a pull-up bar and willpower. However, this simplicity is a double-edged sword: it is very easy to get lost in the routine and not see results if strict records are not kept. This is where a calisthenics tracker like Reppy makes the difference.',
@@ -1330,14 +1173,16 @@ export default {
     landing_art_concl_title: 'In short',
     landing_art_concl_p1: 'The path to a strong and functional body has no shortcuts, but it does have tools that make it more bearable. Reppy is not just an application; it is your partner on the bars, your record of life, and your community. Whether you are a beginner looking for your first push-up or an expert looking for Top 1 in the muscle up rankings, we are here to count every one of your victories.',
     landing_art_concl_p2: 'Log what you do, watch it grow and come back tomorrow.',
-
-    // Landing Features
     landing_feat_heatmap_title: 'Activity calendar',
     landing_feat_heatmap_desc: 'Visualize your training consistency with a GitHub-style graph. See at a glance which days you trained pull-ups, push-ups or dips. Filter by exercise and full year.',
     landing_feat_rankings_title: 'Rankings',
     landing_feat_rankings_desc: 'Compete in the world ranking for pull-ups and calisthenics. Filter by today, week, month or all-time. Rise in position and prove who is the best.',
     landing_feat_social_title: 'Friends and comments',
     landing_feat_social_desc: 'Add friends, comment on workouts, and get notified when someone replies in posts you follow.',
+
+    // Landing Article
+
+    // Landing Features
     
     // Boss Fights
     landing_boss_title: 'Bosses the whole community fights',
@@ -1346,7 +1191,6 @@ export default {
     lp_boss_weak: 'Weak to',
     lp_boss_next_title: 'The next boss is on its way',
     lp_boss_next_desc: 'Every rep you log counts towards beating it. Join and start hitting from day one.',
-    landing_boss_how: 'How it works',
     landing_boss_step1_title: 'A boss appears',
     landing_boss_step1_desc: 'A boss with a lot of health that the whole community attacks at once.',
     landing_boss_step2_title: 'You log reps',
@@ -1356,7 +1200,6 @@ export default {
 
     // How to Use
     landing_how_title: 'How to start',
-    landing_how_subtitle: 'Three steps and you are logging your first set',
     landing_how_step1_title: 'Create your account',
     landing_how_step1_desc: 'With Google or with email. Nothing to download.',
     landing_how_step2_title: 'Log your reps',
@@ -1366,13 +1209,8 @@ export default {
 
     // FAQ & LB
     landing_faq_title: 'FAQ',
-    landing_lb_title_main: 'Ranking',
     landing_lb_subtitle_main: 'Who is training the most right now',
-    landing_lb_join: 'Join the ranking',
-    landing_footer_copy: 'Reppy © 2026',
-    landing_footer_free: 'Free Calisthenics App',
-    landing_footer_exercises: 'Pull-ups · Push-ups · Dips',
-    landing_footer_desc: 'Reppy is a calisthenics app with RPG progression, social feed, global bosses, and real-time notifications. Available in English and Spanish.',
+    landing_footer_desc: 'Reppy is a workout log that plays like an RPG: log reps, level up, gear up and fight bosses with the community. In English and Spanish.',
 
     // Additional Shop/UI
     shop_seasonal_title: 'Seasonal',
@@ -2102,19 +1940,12 @@ export default {
     shop_upgrade_badge: 'Upgrade',
     inv_already_active: 'Already active',
     latest_news: 'Latest news',
-    landing_lb_live: 'Live ranking',
     landing_lb_preparing: 'Preparing leaderboard...',
     faq_q7: 'Does it work on mobile?',
-    faq_a7: 'Yes. Reppy is optimized for mobile, with a responsive interface and a bottom navigation bar for quick access.',
+    faq_a7: 'Yes. You use it in your phone’s browser and can add it to your home screen to open it like an app.',
     find_operatives: 'Find athletes',
     ui_reward_unlocked: 'Reward unlocked!',
     ui_share: 'Share',
-    landing_badge_active: 'Reppy active',
-    landing_badge_ready: 'Ready to train',
-    landing_badge_top: 'Top of the day',
-    landing_badge_top_name: 'Shadow · Rank 1',
-    landing_badge_difficulty: 'Difficulty: elite',
-    landing_badge_boss: 'Battle: Lady Maria',
     onb_level_label: 'What is your level? (optional, sets your daily goal)',
     onb_level_beginner: 'Beginner',
     onb_level_intermediate: 'Intermediate',

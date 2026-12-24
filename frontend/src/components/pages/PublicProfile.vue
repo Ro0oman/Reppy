@@ -47,7 +47,7 @@
           <!-- Quick stats -->
           <div class="flex flex-wrap justify-center sm:justify-start gap-4 pt-3">
             <div class="text-center">
-              <p class="text-2xl font-black tabular-nums text-foreground">{{ profile.stats.totalReps.toLocaleString() }}</p>
+              <p class="text-2xl font-black tabular-nums text-foreground">{{ fmt(profile.stats.totalReps) }}</p>
               <p class="text-xs font-bold uppercase tracking-widest text-muted/70">{{ locale === 'es' ? 'Reps' : 'Reps' }}</p>
             </div>
             <div class="text-center">
@@ -126,7 +126,7 @@
               />
             </div>
             <p class="text-xs font-black tabular-nums text-muted/80 w-16 text-right shrink-0">
-              {{ ex.count.toLocaleString() }}
+              {{ fmt(ex.count) }}
             </p>
           </div>
         </div>
@@ -163,7 +163,6 @@
       </footer>
     </div>
 
-    <!-- JSON-LD injected server-side for SSG, also set client-side -->
   </div>
 </template>
 
@@ -175,6 +174,8 @@ import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import Heatmap from '@/components/training/Heatmap.vue';
 import { rarityColor, rarityLabel } from '@/utils/rarity';
+import { athleteMeta } from '@/data/seoMeta';
+import { applySeo } from '@/utils/seoHead';
 
 const props = defineProps({ username: { type: String, required: true } });
 
@@ -184,11 +185,15 @@ const authStore = useAuthStore();
 const i18n = useI18nStore();
 const locale = computed(() => i18n.locale);
 const isAuthenticated = computed(() => authStore.isAuthenticated);
+const fmt = (n) => new Intl.NumberFormat(locale.value === 'en' ? 'en-US' : 'es-ES', { useGrouping: 'always' }).format(n || 0);
 
-const profile = ref(null);
-const loading = ref(true);
+// Al prerenderizar, los datos los deja listos vite.config.js (scripts/athletes.js).
+const prerendered = import.meta.env.SSR ? globalThis.__SSG_ATHLETES__?.[props.username] : null;
+
+const profile = ref(prerendered?.profile ?? null);
+const loading = ref(!prerendered);
 const notFound = ref(false);
-const globalRank = ref(null);
+const globalRank = ref(prerendered?.rank ?? null);
 
 // Color y etiqueta salen de @/utils/rarity (importados abajo).
 
@@ -196,7 +201,11 @@ const EXERCISE_NAMES = {
   es: { pullups: 'Dominadas', pushups: 'Flexiones', dips: 'Fondos', muscleups: 'Muscle-Ups', weighted_pullups: 'Dom. con Lastre', squats: 'Sentadillas', situps: 'Abdominales' },
   en: { pullups: 'Pull-ups', pushups: 'Push-ups', dips: 'Dips', muscleups: 'Muscle-Ups', weighted_pullups: 'Weighted Pull-ups', squats: 'Squats', situps: 'Sit-ups' },
 };
-function exerciseName(slug) { return (EXERCISE_NAMES[locale.value] || EXERCISE_NAMES.es)[slug] || (slug ? slug.charAt(0).toUpperCase() + slug.slice(1) : '—'); }
+// Los demás, por `titles`: trae su clave i18n o, si es un ejercicio propio, su nombre.
+function exerciseName(slug) {
+  const title = profile.value?.titles?.[slug];
+  return EXERCISE_NAMES[locale.value]?.[slug] || (title ? i18n.t(title) : slug || '—');
+}
 
 const attributes = computed(() => {
   if (!profile.value) return [];
@@ -238,54 +247,20 @@ async function fetchProfile() {
 
     updateMeta();
   } catch (e) {
-    if (e?.response?.status === 404) notFound.value = true;
+    if (e?.response?.status === 404) {
+      notFound.value = true;
+      updateMeta();
+    }
   } finally {
     loading.value = false;
   }
 }
 
 function updateMeta() {
-  if (!profile.value) return;
-  const u = profile.value.user;
-  const s = profile.value.stats;
-  const isEs = locale.value === 'es';
-  const title = isEs
-    ? `${u.name} — Atleta Reppy Nv.${u.current_level} | ${s.totalReps.toLocaleString()} reps`
-    : `${u.name} — Reppy Athlete Lv.${u.current_level} | ${s.totalReps.toLocaleString()} reps`;
-  const description = isEs
-    ? `Perfil de ${u.name} en Reppy: ${s.totalReps.toLocaleString()} repeticiones totales, racha de ${s.streak} días, nivel ${u.current_level}. Ejercicio favorito: ${exerciseName(s.favExercise)}.`
-    : `${u.name}'s Reppy profile: ${s.totalReps.toLocaleString()} total reps, ${s.streak}-day streak, level ${u.current_level}. Favourite: ${exerciseName(s.favExercise)}.`;
-  const url = `https://reppy.romandev.app${route.path}`;
-
-  document.title = title;
-  const sm = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
-  sm('meta[name="description"]', 'content', description);
-  sm('meta[property="og:title"]', 'content', title);
-  sm('meta[property="og:description"]', 'content', description);
-  sm('meta[property="og:url"]', 'content', url);
-  if (u.avatar_url) sm('meta[property="og:image"]', 'content', u.avatar_url);
-  sm('meta[name="twitter:title"]', 'content', title);
-  sm('meta[name="twitter:description"]', 'content', description);
-  sm('link[rel="canonical"]', 'href', url);
-
-  // Person schema
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name: u.name,
-    url,
-    image: u.avatar_url || undefined,
-    description: description,
-    memberOf: { '@type': 'Organization', name: 'Reppy', url: 'https://reppy.romandev.app' },
-  };
-  let el = document.getElementById('athlete-jsonld');
-  if (!el) {
-    el = document.createElement('script');
-    el.id = 'athlete-jsonld';
-    el.type = 'application/ld+json';
-    document.head.appendChild(el);
-  }
-  el.textContent = JSON.stringify(schema);
+  const meta = profile.value
+    ? athleteMeta({ name: profile.value.user.name, level: profile.value.user.current_level, reps: profile.value.stats.totalReps }, locale.value)
+    : { title: 'Reppy', description: i18n.t('landing_hero_subtitle') };
+  applySeo({ path: route.path, ...meta, noindex: !profile.value });
 }
 
 onMounted(fetchProfile);

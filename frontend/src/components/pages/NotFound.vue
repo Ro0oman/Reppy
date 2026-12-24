@@ -34,8 +34,8 @@
       </div>
 
       <div class="pt-20">
-        <router-link to="/blog" class="text-[10px] font-black text-muted/20 hover:text-primary transition-all uppercase tracking-[0.4em]">
-          Read Mainframe Logs (Blog)
+        <router-link :to="`/${i18n.locale}/blog`" class="text-[10px] font-black text-muted/20 hover:text-primary transition-all uppercase tracking-[0.4em]">
+          Blog
         </router-link>
       </div>
     </div>

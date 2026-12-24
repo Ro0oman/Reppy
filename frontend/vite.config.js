@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import fs from 'fs'
 import path from 'path'
+import { SEO_PAGES, blogMeta, pathFor } from './src/data/seoMeta.js'
+import { loadAthletes } from './scripts/athletes.js'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001';
 
@@ -51,77 +53,19 @@ export default defineConfig({
     script: 'async',
     formatting: 'minify',
     async includedRoutes() {
-      const blogPosts = JSON.parse(fs.readFileSync('./src/blogPosts.json', 'utf8'));
+      const posts = JSON.parse(fs.readFileSync('./src/blogPosts.json', 'utf8'));
+      const athletes = await loadAthletes();
+      // PublicProfile.vue los lee de aquí al prerenderizar (mismo proceso de node).
+      globalThis.__SSG_ATHLETES__ = Object.fromEntries(athletes.map(a => [a.username, a]));
 
-      // Fetch top public athletes for SSG prerendering
-      let athleteUsernames = [];
-      try {
-        const res = await fetch(`${process.env.VITE_API_URL || 'http://localhost:5001'}/api/profile/top-public?limit=100`, { signal: AbortSignal.timeout(10000) });
-        if (res.ok) {
-          const users = await res.json();
-          // Exclude QA/test accounts so they aren't prerendered or sitemapped.
-          // Keep in sync with the same filter in scripts/generate-sitemap.js.
-          const isTestAthlete = (u) => {
-            const n = (u || '').toLowerCase();
-            return /^guided-test-\d+$/.test(n) || ['roman-test', 'test-user', 'tester', 'test'].includes(n);
-          };
-          athleteUsernames = users.map(u => u.username).filter(Boolean).filter(u => !isTestAthlete(u));
-        }
-      } catch (e) {
-        console.warn('[SSG] Could not fetch top athletes — skipping profile prerender:', e.message);
-      }
-
-      const routes = [
-        '/',
-        '/es',
-        '/en',
-        '/es/blog',
-        '/en/blog',
-        '/es/contador-dominadas',
-        '/en/pull-up-counter',
-        '/es/contador-flexiones',
-        '/en/push-up-counter',
-        '/es/app-calistenia',
-        '/en/calisthenics-app',
-        '/es/app-dominadas',
-        '/en/pull-up-app',
-        '/es/app-flexiones',
-        '/en/push-up-app',
-        '/es/app-fondos',
-        '/en/dips-app',
-        '/es/contador-fondos',
-        '/en/dips-counter',
-        '/es/contador-muscle-ups',
-        '/en/muscle-up-counter',
-        '/es/contador-dominadas-supinas',
-        '/en/chin-up-counter',
-        '/es/reto-calistenia-30-dias',
-        '/en/30-day-calisthenics-challenge',
-        '/es/reppy-vs-otras-apps-calistenia',
-        '/en/reppy-vs-calisthenics-apps',
-        '/es/alternativa-habitica-entrenar',
-        '/en/habitica-alternative-for-workouts',
-        '/es/apps-fitness-rpg-comparativa',
-        '/en/rpg-fitness-apps-compared',
-        '/en/free-rpg-pull-up-counter',
-        '/es/social',
-        '/en/social'
-      ];
-
-      // Blog routes (slug por idioma: /en usa slugEn si existe)
-      blogPosts.forEach(post => {
-        if (!post.slug) return;
-        routes.push(`/es/blog/${post.slug}`);
-        routes.push(`/en/blog/${post.slugEn || post.slug}`);
-      });
-
-      // Top athlete profile routes
-      athleteUsernames.forEach(username => {
-        routes.push(`/es/atleta/${username}`);
-        routes.push(`/en/athlete/${username}`);
-      });
-
-      return routes;
+      // La raíz (/) no se prerenderiza: nginx la redirige a /es o /en, y así
+      // dist/index.html se queda como carcasa vacía para las rutas de la app.
+      return ['es', 'en'].flatMap(lang => [
+        ...SEO_PAGES.map(page => pathFor(page.key, lang)),
+        `/${lang}/social`,
+        ...posts.filter(post => post.slug).map(post => blogMeta(post, lang).path),
+        ...athletes.map(a => `/${lang === 'en' ? 'en/athlete' : 'es/atleta'}/${a.username}`),
+      ]);
     },
     onFinished() {
       console.log('🚀 [SSG] Static Site Generation complete.')

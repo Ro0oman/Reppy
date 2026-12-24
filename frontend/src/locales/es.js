@@ -1,16 +1,12 @@
 export default {
     // Landing
     dash_active_effects: 'Efectos Activos',
-    landing_title: 'Plataforma de Entrenamiento de Élite',
-    hero_eyebrow: 'Plataforma de Entrenamiento de Élite',
     btn_start: 'Comenzar Ahora',
     rpg_version_tag: 'Versión RPG 1.0',
     rpg_version_title: 'El despertar RPG',
     rpg_version_desc: 'Hemos transformado tu entrenamiento en una odisea completa. Atributos dinámicos, misiones tácticas y duelos en tiempo real.',
 
     // Landing Leaderboard
-    landing_lb_title: 'Muro de la Fama',
-    landing_lb_subtitle: 'Los mejores del día en el circuito global.',
 
     feat_heatmap_desc: 'Visualiza la consistencia de tu entrenamiento con un gráfico de contribución profesional inspirado en GitHub.',
     feat_leaderboard_title: 'Rankings Globales',
@@ -486,21 +482,25 @@ export default {
 
     // FAQ
     faq_q1: '¿Reppy es gratis?',
-    faq_a1: 'Sí, Reppy es 100% gratuito. Puedes registrarte con Google y empezar a contar tus repeticiones de calistenia sin ningún coste.',
+    faq_a1: 'Sí, entera. No tiene plan de pago ni anuncios, y el código es abierto. Te registras con Google o con tu email y empiezas.',
     faq_q2: '¿Qué ejercicios puedo registrar?',
-    faq_a2: 'Puedes registrar movimientos estándar: Dominadas, Flexiones, Fondos, Muscle Ups y Dominadas Lastradas. Cada uno inflige un daño distinto a los bosses.',
+    faq_a2: 'Dominadas, flexiones, fondos, muscle-ups, dominadas con lastre, pierna, remo invertido, plancha, colgarse, boxeo o bicicleta. Los que falten los creas tú, por repeticiones o por tiempo, y a todos les puedes añadir peso.',
     faq_q3: '¿Cómo funciona el sistema RPG?',
-    faq_a3: 'Cada repe te da Reppy Coins y XP en 6 atributos: Fuerza (STR), Destreza (DEX), Resistencia (END), Vigor (VIG), Sabiduría (INT) y Fe (FTH). Gasta las monedas en armas, armaduras y equipo para derrotar bosses.',
-    faq_q4: '¿Qué son las Boss Fights?',
-    faq_a4: 'Eventos donde toda la comunidad lucha contra un boss épico. Cada repetición inflige daño basado en tus 6 stats RPG. Al ganar, todos obtienen cofres.',
+    faq_a3: 'Lo que entrenas sube los atributos de tu personaje: Fuerza, Destreza, Resistencia y Vigor. La Inteligencia sube al leer guías del blog y la Fe al dañar jefes. Cada repetición da además monedas para comprar equipo.',
+    faq_q4: '¿Cómo funcionan los jefes?',
+    faq_a4: 'Hay un jefe activo que comparte toda la comunidad. Cada repetición que registras le quita vida según tu nivel, tus atributos y tu equipo, y cuando cae, quienes le han pegado reciben un cofre. También hay una campaña de jefes para jugar por tu cuenta.',
     faq_q5: '¿Puedo ver mi progreso de entrenamiento?',
-    faq_a5: 'Sí. Reppy incluye un heatmap de actividad estilo GitHub, estadísticas de racha, volumen total y metas diarias personalizadas.',
+    faq_a5: 'Sí: repeticiones por semana, calendario de días entrenados, volumen, récords, racha y una meta diaria que eliges tú. Cada ejercicio tiene además su propio historial.',
     faq_q6: '¿Puedo competir con otros?',
-    faq_a6: 'Sí. Los rankings globales se filtran por día, semana, mes y total. También puedes añadir amigos para ver un ranking privado.',
+    faq_a6: 'Sí. Hay un ranking global por ejercicio y por periodo (hoy, semana, mes, año o total) y otro solo con tus amigos.',
     faq_q7: '¿Funciona en el móvil?',
-    faq_a7: 'Sí. Reppy está optimizado para móvil con una interfaz responsive y una barra de navegación inferior de acceso rápido.',
+    faq_a7: 'Sí. Se usa desde el navegador del móvil y puedes añadirla a la pantalla de inicio para abrirla como una app.',
     faq_q8: '¿Necesito descargar algo?',
-    faq_a8: 'No. Reppy es una web app que funciona en tu navegador. Compatible con Chrome, Firefox, Safari y Edge.',
+    faq_a8: 'No. Reppy es una web y funciona en Chrome, Firefox, Safari y Edge, en el móvil y en el ordenador. No está en App Store ni en Google Play.',
+    faq_q9: '¿Las armas y armaduras son solo cosméticas?',
+    faq_a9: 'No. Casco, arma, armadura y botas suman atributos, y esos atributos cambian cuánto daño haces a los jefes. Hay cinco rarezas: común, rara, especial, legendaria y calisténica.',
+    faq_q10: '¿Sirve si entreno en el gimnasio?',
+    faq_a10: 'Sí. Creas tus ejercicios y los apuntas con peso, o conectas Hevy (hace falta su plan Pro) y cada entreno se importa solo. Reppy guarda el total del día por ejercicio; si quieres analizar cada serie, Hevy lo hace mejor.',
 
     // Articles
     article_guide_tag: 'Guía de Entrenamiento',
@@ -673,179 +673,25 @@ export default {
     exercise_king: 'Ejercicio Rey',
     push_power: 'Fuerza de Empuje',
     full_ecosystem: 'Ecosistema Completo',
-    pullup_guide_title: 'Cómo hacer tu primera dominada: Guía Maestra',
-    pullup_guide_desc: 'Guías de progresión desde cero hasta dominar la barra.',
     gamification_title: 'Gamificación y Calistenia: Por qué funciona Reppy',
     gamification_desc: 'La ciencia detrás de los puntos de experiencia y la motivación en el fitness.',
-    pullup_seo_title: 'Contador de Dominadas Online',
-    pullup_seo_desc: 'Registra tus pull-ups y compite en el ranking mundial.',
-    pushup_seo_title: 'Contador de Flexiones Gratis',
-    pushup_seo_desc: 'Lleva la cuenta de tus push-ups y sube de nivel tus atributos.',
-    rpg_protocol_title: 'Explorar Sistemas RPG',
-    rpg_protocol_desc: 'Descubre todas las funciones de gamificación de Reppy.',
 
     // Exercise Landing - Dominadas
-    el_pullup_eyebrow: 'App de Dominadas Gratuita',
-    el_pullup_h1: 'Contador de Dominadas Online con Progresión RPG',
-    el_pullup_subtext: 'Registra tus pull-ups, visualiza tu consistencia con heatmaps y compite en el ranking global de calistenia.',
-    el_pullup_card_label: 'Estadística pull-up',
-    el_pullup_card_title: 'Volumen Mensual',
-    el_pullup_section1_h2: '¿Para qué sirve un contador de dominadas?',
-    el_pullup_section1_body: '<p>Tener un registro exacto de cuántas dominadas haces cada día es la única forma real de asegurar una <strong>sobrecarga progresiva</strong>. Nuestro contador automático no solo guarda el número, sino que lo asigna a tus atributos de Fuerza y Potencia.</p><p>Olvídate de las notas del móvil. Con Reppy tienes un historial visual estilo GitHub que te motiva a no dejar huecos en blanco.</p>',
-    el_pullup_section2_h2: 'Cómo mejorar tus dominadas',
-    el_pullup_tip1_title: 'Volumen Semanal',
-    el_pullup_tip1_body: 'No busques solo el máximo en un set. Registra el volumen total semanal y trata de aumentarlo un 5% cada mes.',
-    el_pullup_tip2_title: 'Variedad de Agarre',
-    el_pullup_tip2_body: 'Combina dominadas pronas, supinas y neutras. Reppy cuenta todas por igual para tu progresión de nivel.',
-    el_pullup_tip3_title: 'Constancia sobre Intensidad',
-    el_pullup_tip3_body: 'Es mejor hacer 50 dominadas 5 días a la semana que un solo día de 200. El heatmap te ayudará a verlo.',
-    el_pullup_guide_h2: 'Guía Completa para Dominadas Perfectas',
-    el_pullup_article: `
-      <h3>La importancia del seguimiento en calistenia</h3>
-      <p>Muchos atletas de calistenia se estancan porque no saben exactamente cuánto volumen están manejando. Un <strong>contador de dominadas</strong> serio es el primer paso para salir del estancamiento. Al registrar cada serie, puedes observar tendencias, detectar sobreentrenamiento o, por el contrario, darte cuenta de que no estás entrenando con la frecuencia suficiente.</p>
-      
-      <h3>Técnica y Calidad</h3>
-      <p>Hacer una dominada no es solo subir la barbilla por encima de la barra. Se trata de control escapular, evitar el balanceo (kipping) y completar el rango de movimiento. En Reppy, fomentamos la calidad. Cada repetición que añades al contador debería ser una repetición "limpia".</p>
-      
-      <h3>¿Por qué elegir Reppy para tus pull-ups?</h3>
-      <p>A diferencia de otras aplicaciones de fitness genéricas, Reppy está diseñado por y para personas que practican <strong>street workout</strong>. Entendemos que el progreso en el peso corporal es lento pero muy gratificante. Por eso hemos gamificado la experiencia: cada entrenamiento contribuye a tu nivel global, permitiéndote desbloquear cosméticos y competir con otros atletas de todo el mundo.</p>
-    `,
 
     // Exercise Landing - Flexiones
-    el_pushup_eyebrow: 'App de Flexiones Gratuita',
-    el_pushup_h1: 'Contador de Flexiones Online y Tracker de Progresión',
-    el_pushup_subtext: 'Lleva la cuenta de tus push-ups, sube de nivel tus atributos y mantén tu rendimiento al máximo con analíticas avanzadas.',
-    el_pushup_card_label: 'Estadística push-up',
-    el_pushup_card_title: 'Resistencia Total',
-    el_pushup_section1_h2: '¿Por qué usar un contador de flexiones?',
-    el_pushup_section1_body: '<p>Las flexiones son el ejercicio base de cualquier rutina de empuje. Sin un <strong>contador de flexiones</strong>, es fácil perder la cuenta en series de alto volumen o "mentirse" a uno mismo sobre el progreso real.</p><p>Registrar tus series te permite ver si estás mejorando en resistencia (endurance) o si necesitas pasar a variantes más difíciles para seguir ganando fuerza.</p>',
-    el_pushup_section2_h2: 'Cómo hacer más flexiones',
-    el_pushup_tip1_title: 'Frecuencia Alta',
-    el_pushup_tip1_body: 'Al ser un ejercicio con menos peso relativo, puedes entrenarlo con más frecuencia. Reppy te ayuda a mantener la racha diaria.',
-    el_pushup_tip2_title: 'Variantes de Empuje',
-    el_pushup_tip2_body: 'Registra desde flexiones diamante hasta flexiones a una mano. Todas contribuyen a tu atributo de Fuerza (STR).',
-    el_pushup_tip3_title: 'Control del Core',
-    el_pushup_tip3_body: 'Una flexión es una plancha en movimiento. No olvides mantener el abdomen tenso para proteger tu espalda.',
-    el_pushup_guide_h2: 'Guía Maestra de Flexiones y Variantes',
-    el_pushup_article: `
-      <h3>Del principiante al experto</h3>
-      <p>Cualquiera puede empezar a usar un <strong>contador de flexiones</strong>. Si no puedes hacer una flexión estándar, registra tus inclinadas. El objetivo es que el número en tu dashboard suba día a tras día. La progresión es el corazón de la calistenia.</p>
-      
-      <h3>Entrenamiento gamificado</h3>
-      <p>Imagina que cada flexión es un golpe a un enemigo en un RPG. Esa es la filosofía de Reppy. Al convertir el esfuerzo físico en experiencia digital (XP) y monedas, reducimos la fricción mental de empezar un entrenamiento. Ya no es "tengo que entrenar", es "tengo que subir de nivel".</p>
-    `,
     // Exercise Landing - Fondos
-    el_dip_eyebrow: 'App de Fondos Gratuita',
-    el_dip_subtext: 'Registra tus fondos en paralelas, desarrolla fuerza de tríceps y pecho, y compite en el ranking global de calistenia.',
-    el_dip_card_label: 'Estadística fondos',
-    el_dip_card_title: 'Volumen Mensual',
-    el_dip_section1_h2: '¿Por qué registrar tus fondos en paralelas?',
-    el_dip_section1_body: '<p>Los fondos son el ejercicio de empuje vertical por excelencia en calistenia. Sin un registro, es imposible saber si tu volumen semanal aumenta o si llevas semanas estancado.</p><p>Con Reppy, cada fondo se convierte en puntos de experiencia que mejoran tus atributos de Fuerza y Potencia. El historial visual en heatmap te da la motivación para mantener la racha.</p>',
-    el_dip_section2_h2: 'Cómo mejorar tus fondos',
-    el_dip_tip1_title: 'Rango Completo',
-    el_dip_tip1_body: 'Baja hasta que los codos formen 90°. La mitad de los atletas no completa el rango. Reppy te premia por la calidad.',
-    el_dip_tip2_title: 'Sobrecarga Progresiva',
-    el_dip_tip2_body: 'Aumenta el volumen semanal un 5–10%. El registro en Reppy te muestra si estás progresando de verdad.',
-    el_dip_tip3_title: 'Variantes',
-    el_dip_tip3_body: 'Fondos en anillas, con lastre o en paralelas altas. Todas cuentan para tu nivel en Reppy.',
-    el_dip_guide_h2: 'Guía Completa de Fondos en Paralelas',
-    el_dip_article: `
-      <h3>Fondos: el press de banca de la calistenia</h3>
-      <p>Si quieres pecho y tríceps definidos sin máquinas, los <strong>fondos en paralelas</strong> son tu herramienta principal. Este ejercicio de empuje trabaja pectoral inferior, tríceps y deltoides anterior de forma simultánea.</p>
-
-      <h3>Progresión y volumen</h3>
-      <p>Muchos atletas hacen fondos de forma espontánea sin llevar la cuenta. Eso es un error. Con un <strong>tracker de fondos</strong> como Reppy puedes ver si tu volumen mensual sube, si tienes semanas de desentrenamiento o si es hora de añadir lastre.</p>
-
-      <h3>¿Por qué Reppy para tus fondos?</h3>
-      <p>Reppy convierte cada fondo en XP, monedas y progreso de nivel. Además, los fondos contribuyen al jefe comunitario junto con dominadas y flexiones, haciendo que cada repetición tenga un impacto colectivo real.</p>
-    `,
 
     // Landing contador de muscle ups
     chinups: 'Dominadas Supinas',
-    el_muscleup_eyebrow: 'Contador de Muscle Ups Gratis',
-    el_muscleup_subtext: 'Registra cada muscle up, sigue tu progreso hacia el dominio de la barra y compite en el ranking global de calistenia.',
-    el_muscleup_card_label: 'Stat muscle up',
-    el_muscleup_card_title: 'Volumen Mensual',
-    el_muscleup_section1_h2: '¿Por qué contar tus muscle ups?',
-    el_muscleup_section1_body: '<p>El muscle up es la habilidad de entrada del street workout: una repetición limpia demuestra que dominas la dominada, el fondo y la transición entre ambos. Como el volumen es bajo, cada repetición cuenta — y merece quedar registrada.</p><p>Con Reppy cada muscle up se convierte en XP que sube tus atributos de Fuerza y Poder, y tu historial muestra exactamente cómo pasaste de 1 rep temblorosa a series limpias.</p>',
-    el_muscleup_section2_h2: 'Cómo conseguir más muscle ups',
-    el_muscleup_tip1_title: 'Domina la Base Primero',
-    el_muscleup_tip1_body: 'Con 10+ dominadas y 15+ fondos limpios, el muscle up se convierte en un problema de técnica, no de fuerza.',
-    el_muscleup_tip2_title: 'Tirón Explosivo',
-    el_muscleup_tip2_body: 'Tira de la barra hasta el esternón, no hasta la barbilla. Las dominadas altas y chest-to-bar construyen la velocidad que pide la transición.',
-    el_muscleup_tip3_title: 'Entrena la Transición',
-    el_muscleup_tip3_body: 'Negativas lentas por encima de la barra y reps con banda enseñan el giro de muñeca y la inclinación que desbloquean tu primera rep limpia.',
-    el_muscleup_guide_h2: 'Guía Completa del Muscle Up',
-    el_muscleup_article: `
-      <h3>El muscle up: tirón y empuje en una sola rep</h3>
-      <p>El <strong>muscle up</strong> encadena una dominada explosiva, una transición por encima de la barra y un fondo en barra recta en un solo movimiento. Trabaja dorsales, bíceps, pecho, tríceps y core — ningún otro ejercicio de peso corporal cubre tanto en una repetición.</p>
-
-      <h3>Por qué contar importa aún más aquí</h3>
-      <p>El volumen de muscle ups es naturalmente bajo: sesiones de 5-15 reps totales son normales. Eso hace que un <strong>contador de muscle ups</strong> sea aún más valioso — cada rep registrada es un dato real, y pasar de 3 a 6 reps limpias es un salto de fuerza enorme que quieres tener registrado.</p>
-
-      <h3>¿Por qué Reppy para tus muscle ups?</h3>
-      <p>Reppy registra los muscle ups como ejercicio propio con su propio ranking. Cada rep genera XP para tus atributos RPG y cuenta en los boss fights comunitarios, así que hasta las sesiones cortas de skill hacen avanzar tu progresión.</p>
-    `,
 
     // Landing contador de dominadas supinas (chin-ups)
-    el_chinup_eyebrow: 'Contador de Dominadas Supinas Gratis',
-    el_chinup_subtext: 'Cuenta tus dominadas supinas, gana fuerza de bíceps y espalda, y compite en el ranking global de calistenia.',
-    el_chinup_card_label: 'Stat chin-up',
-    el_chinup_card_title: 'Volumen Mensual',
-    el_chinup_section1_h2: '¿Por qué registrar tus dominadas supinas?',
-    el_chinup_section1_body: '<p>Las dominadas supinas o chin-ups (agarre con palmas hacia ti) son el tirón vertical más dominante de bíceps y normalmente el primero que desbloquean los principiantes. Registrarlas por separado de las dominadas pronas te muestra si tu fuerza de agarre está equilibrada o cojea.</p><p>Con Reppy cada dominada supina se convierte en XP que sube tus atributos de Fuerza y Resistencia, y el heatmap de racha te mantiene constante semana tras semana.</p>',
-    el_chinup_section2_h2: 'Cómo mejorar tus dominadas supinas',
-    el_chinup_tip1_title: 'Rango Completo',
-    el_chinup_tip1_body: 'Empieza desde cuelgue muerto y termina con la barbilla claramente por encima de la barra. Las reps parciales construyen fuerza parcial.',
-    el_chinup_tip2_title: 'Grease the Groove',
-    el_chinup_tip2_body: 'Series fáciles y frecuentes a lo largo del día acumulan volumen sin quemarte — perfecto para una barra de puerta.',
-    el_chinup_tip3_title: 'Varía el Agarre',
-    el_chinup_tip3_body: 'Alterna supinas con pronas y agarre neutro. Un tirón equilibrado protege tus codos y desarrolla la espalda de forma uniforme.',
-    el_chinup_guide_h2: 'Guía Completa de Dominadas Supinas',
-    el_chinup_article: `
-      <h3>Chin-ups vs dominadas pronas: qué cambia</h3>
-      <p>La <strong>dominada supina</strong> usa agarre con palmas hacia ti, lo que coloca al bíceps en su línea de tirón más fuerte. La mayoría de atletas saca 1-2 reps más en supino que en prono, lo que la convierte en la puerta de entrada ideal al tirón vertical — y en un constructor de bíceps legítimo sin mancuernas.</p>
-
-      <h3>Cómo programar tus dominadas supinas</h3>
-      <p>Como las supinas permiten más volumen que las pronas, responden de maravilla a la frecuencia. Registrar cada serie en un <strong>contador de dominadas supinas</strong> muestra tu tendencia de volumen semanal y te dice cuándo añadir lastre o pasar a variantes más duras.</p>
-
-      <h3>¿Por qué Reppy para tus dominadas supinas?</h3>
-      <p>Reppy registra tus dominadas supinas junto con pronas y fondos, convirtiendo cada rep en XP, monedas y progreso de nivel. Compárate en el ranking global y deja que tus reps hagan daño en los boss fights comunitarios.</p>
-    `,
 
     // SEO meta keys para landings de contadores
-    contador_fondos_seo_title: 'Contador de Fondos Online',
-    contador_fondos_seo_desc: 'Contador de fondos gratis con progresion RPG, ranking global y racha.',
-    contador_muscleups_seo_title: 'Contador de Muscle Ups Online',
-    contador_muscleups_seo_desc: 'Registra tus muscle ups con progresion RPG, ranking global y racha.',
-    contador_chinups_seo_title: 'Contador de Dominadas Supinas',
-    contador_chinups_seo_desc: 'Cuenta tus dominadas supinas con progresion RPG, ranking global y racha.',
 
     // SEO meta keys for new landing pages
-    app_dominadas_seo_title: 'App de Dominadas Android e iPhone',
-    app_dominadas_seo_desc: 'La mejor app de dominadas gratuita para Android e iPhone con progresion RPG.',
-    app_flexiones_seo_title: 'App de Flexiones Gratis',
-    app_flexiones_seo_desc: 'App gratuita para contar flexiones con progresion RPG y ranking global.',
-    app_fondos_seo_title: 'App de Fondos en Paralelas',
-    app_fondos_seo_desc: 'Registra tus fondos y sube de nivel con progresion RPG gamificada.',
-    challenge_seo_title: 'Reto Calistenia 30 Días',
-    challenge_seo_desc: 'Acepta el reto de calistenia de 30 dias con dominadas, flexiones y fondos diarios.',
-    vs_seo_title: 'Reppy vs Otras Apps de Calistenia',
-    vs_seo_desc: 'Comparativa honesta entre Reppy y otras apps de calistenia y fitness.',
-    vs_habitica_seo_title: 'Alternativa a Habitica para entrenar',
-    vs_habitica_seo_desc: 'Reppy es como Habitica pero para entrenar: registra series y repeticiones, pega a jefes y equípate armas. Gratis y sin descarga.',
-    vs_rpg_seo_title: 'Apps de fitness con rol comparadas',
-    vs_rpg_seo_desc: 'Reppy frente a Habitica, CaliQuest, RPGFitness y Workout Quest: precio, plataforma, equipo y jefes.',
 
-    el_cta_h2: '¿Listo para empezar a contar?',
-    el_cta_btn: 'Crear cuenta ahora',
-    el_cta_footer: '100% Gratis · sin tarjetas · calistenia pura',
-    el_back_home: 'Volver al Inicio de Reppy',
-    el_latest_blog: 'Último del Blog: Rutina David Goggins',
     
     // Blog List & 404
-    blog_list_title: 'Guías y Noticias de Entrenamiento',
-    blog_list_subtitle: 'Las últimas guías de calistenia, consejos mentales y actualizaciones de la comunidad Reppy.',
     not_found_title: 'Página no encontrada (404)',
     not_found_desc: 'Lo que buscas ha sido movido o eliminado del mainframe.',
     not_found_btn: 'Volver al inicio',
@@ -980,12 +826,10 @@ export default {
     friend_add_failed: 'Error al añadir amigo',
 
     // Landing Page
-    landing_hero_title: 'Entrena hoy',
-    landing_hero_span: 'Mejora mañana',
     landing_hero_subtitle: 'Registra dominadas, flexiones y fondos, sube 6 atributos y equípate armas y armaduras. Gratis, en el navegador y sin anuncios.',
 
     // Landing (rediseño dic 2026)
-    lp_eyebrow: 'App de calistenia con rol, gratis',
+    lp_eyebrow: 'Entrenamiento gamificado y gratis',
     lp_h1: 'La app de calistenia donde cada repetición pega a un jefe',
     lp_cta_start: 'Empezar gratis',
     lp_cta_continue: 'Ir a entrenar',
@@ -999,11 +843,11 @@ export default {
     lp_alt_time: 'Reppy: entreno con ejercicios por tiempo, repeticiones y lastre',
     lp_alt_routines: 'Reppy: rutinas de calistenia por niveles',
     lp_inside_title: 'Debajo del juego, un diario de entrenamiento de verdad',
-    lp_inside_sub: 'Series, repeticiones, peso y tiempo, con todo tu historial guardado.',
+    lp_inside_sub: 'Repeticiones, peso y tiempo, con todo tu historial guardado.',
     lp_log_title: 'Apunta una serie en dos toques',
     lp_log_desc: 'Elige el ejercicio, ajusta el número y registra. Puedes repetir la última serie, deshacerla, añadir lastre o apuntar ejercicios por tiempo, como la plancha o un asalto de boxeo.',
     lp_hist_title: 'Tu progreso, semana a semana',
-    lp_hist_desc: 'Repeticiones por semana, calendario de días entrenados, récords y racha. Si entrenas en el gimnasio con Hevy, tus entrenos se importan solos.',
+    lp_hist_desc: 'Repeticiones por semana, calendario de días entrenados, récords y racha. Si en el gimnasio usas Hevy Pro, conéctalo y tus entrenos se importan solos.',
     lp_routines_title: 'Rutinas para tu primera dominada y más',
     lp_routines_desc: 'Planes por niveles, como «Mi primera dominada» o «Primeras 20 flexiones», o una rutina tuya con los ejercicios que quieras.',
     lp_rpg_title: 'Tu personaje crece con lo que entrenas',
@@ -1026,14 +870,14 @@ export default {
     lp_stage_hitters: '{n} atletas le han pegado',
     lp_stage_live: 'En directo',
     lp_sim_title: 'Qué hace una serie',
-    lp_sim_sub: 'Elige un ejercicio y cuántas repeticiones. Las cifras salen de las mismas fórmulas que usa la app.',
+    lp_sim_sub: 'Elige un ejercicio y cuántas repeticiones. Son los mismos valores que usa la app.',
     lp_sim_exercise: 'Ejercicio',
     lp_sim_reps: 'Repeticiones',
     lp_sim_coins: 'Monedas',
     lp_sim_hit: 'Golpe base al jefe',
     lp_sim_per_rep: '×{m} por repetición',
-    lp_sim_stat: 'Atributo que sube',
-    lp_sim_note: 'El golpe real es mayor: tu nivel, tus atributos y tu equipo lo multiplican.',
+    lp_sim_stat: 'Atributos que suben',
+    lp_sim_note: 'El golpe real es mayor: tu nivel, tus atributos y tu equipo lo multiplican, y cada 20 kg de lastre suman 1 punto por repetición.',
     lp_ex_pullups: 'Dominadas',
     lp_ex_pushups: 'Flexiones',
     lp_ex_dips: 'Fondos',
@@ -1050,6 +894,14 @@ export default {
     lp_attr_name_int: 'Inteligencia',
     lp_attr_name_fth: 'Fe',
     lp_toc: 'En esta guía',
+    lpg_try: 'Probar Reppy gratis',
+    lpg_note: 'Sin descarga y sin anuncios',
+    lpg_facts_title: 'Lo que vale cada repetición en Reppy',
+    lpg_shots_title: 'Así es Reppy por dentro',
+    lpg_guides_title: 'Guías para entrenarlo mejor',
+    lpg_related: 'Páginas relacionadas',
+    lpg_yes: 'Sí',
+    lpg_unlisted: 'No consta',
 
     plan_first_pullup_title: 'Mi primera dominada',
     plan_first_pullup_desc: '21 misiones con agarre, escapulas, remos, negativas y dominadas asistidas.',
@@ -1288,6 +1140,8 @@ export default {
     blog_cat_gimnasio: 'Gimnasio',
     blog_cat_guias: 'Guías',
     blog_page_of: 'Página {page} / {total}',
+    blog_all_title: 'Todos los artículos',
+    blog_more_title: 'Sigue leyendo',
     title_dynamic_novice: 'Novato de Midgard',
     title_dynamic_spartan: 'Guerrero Espartano',
     title_dynamic_dragon_slayer: 'Asesino de Dragones',
@@ -1337,23 +1191,11 @@ export default {
     onboarding_goal_free_desc: 'Yo ya entreno, solo quiero registrar mis repeticiones, el ranking y el progreso.',
     btn_join_now: 'Unirse ahora',
     btn_continue_adventure: 'Continuar aventura',
-    landing_stats_reps: 'Repeticiones',
-    landing_stats_bosses: 'Bosses Derrotados',
-    landing_stats_cost: 'Sin Coste',
-    landing_stats_score: 'Puntuación',
-    landing_bento_rpg_title: 'Sistema RPG integrado',
-    landing_bento_rpg_desc: 'Sube de nivel tus 6 atributos RPG (STR, DEX, END, VIG, INT, FTH) con cada repetición. Equípate armas, armaduras, cascos y botas que suben tus stats y llévalos a la campaña de bosses.',
-    landing_bento_ranking_title: 'Ranking mundial',
-    landing_bento_ranking_desc: 'Compite por el Top 1 en la clasificación global.',
-    landing_bento_consistency_title: 'Consistencia',
-    landing_bento_community_title: 'Comunidad',
     landing_guia_title: 'Guía para progresar en calistenia',
     landing_guia_subtitle: 'Lo básico del entrenamiento con tu peso corporal',
     landing_final_cta_title: 'Tu próxima serie puede pegar a un jefe',
     landing_final_cta_desc: 'Crea tu cuenta, registra tus repeticiones y mira cómo sube tu personaje.',
     btn_create_account_free: 'Crear cuenta gratis',
-
-    // Landing Article
     landing_art_intro_title: 'Qué es la calistenia',
     landing_art_intro_p1: 'La calistenia, también conocida como street workout, es una disciplina milenaria que se centra en el uso exclusivo del propio peso corporal para ganar fuerza, agilidad y control muscular. A diferencia del entrenamiento con pesas convencional, la calistenia requiere una coordinación intermuscular brutal y una fuerza relativa excepcional.',
     landing_art_intro_p2: 'En los últimos años, la popularidad de este deporte ha explotado gracias a su accesibilidad. Todo lo que necesitas es una barra de dominadas y voluntad. Sin embargo, esta simplicidad es un arma de doble filo: es muy fácil perderse en la rutina y no ver resultados si no se lleva un registro estricto. Aquí es donde un tracker de calistenia como Reppy marca la diferencia.',
@@ -1369,14 +1211,16 @@ export default {
     landing_art_concl_title: 'En resumen',
     landing_art_concl_p1: 'El camino hacia un cuerpo fuerte y funcional no tiene atajos, pero sí herramientas que lo hacen más llevadero. Reppy no es solo una aplicación; es tu compañero de barras, tu registro de vida y tu comunidad. Ya seas un principiante buscando su primera flexión o un experto buscando el Top 1 en el ranking de muscle ups, estamos aquí para contar cada una de tus victorias.',
     landing_art_concl_p2: 'Registra lo que haces, mira cómo sube y vuelve mañana.',
-
-    // Landing Features
     landing_feat_heatmap_title: 'Calendario de actividad',
     landing_feat_heatmap_desc: 'Visualiza tu consistencia de entrenamiento con un gráfico estilo GitHub. Ve de un vistazo qué días entrenaste dominadas, flexiones o fondos. Filtra por ejercicio y año completo.',
     landing_feat_rankings_title: 'Rankings',
     landing_feat_rankings_desc: 'Compite en el ranking mundial de dominadas y calistenia. Filtra por hoy, semana, mes o total. Sube de posición y demuestra quién es el mejor.',
     landing_feat_social_title: 'Amigos y comentarios',
     landing_feat_social_desc: 'Añade amigos, comenta entrenamientos y recibe notificaciones cuando te respondan en publicaciones que sigues.',
+
+    // Landing Article
+
+    // Landing Features
     
     // Boss Fights
     landing_boss_title: 'Jefes que derrota toda la comunidad',
@@ -1385,7 +1229,6 @@ export default {
     lp_boss_weak: 'Débil a',
     lp_boss_next_title: 'El siguiente jefe ya está en camino',
     lp_boss_next_desc: 'Cada repetición que registras cuenta para derrotarlo. Únete y pega desde el primer día.',
-    landing_boss_how: 'Cómo funciona',
     landing_boss_step1_title: 'Aparece un jefe',
     landing_boss_step1_desc: 'Un jefe con mucha vida que toda la comunidad ataca a la vez.',
     landing_boss_step2_title: 'Registras repeticiones',
@@ -1395,7 +1238,6 @@ export default {
 
     // How to Use
     landing_how_title: 'Cómo empezar',
-    landing_how_subtitle: 'Tres pasos y estás registrando tu primera serie',
     landing_how_step1_title: 'Crea tu cuenta',
     landing_how_step1_desc: 'Con tu cuenta de Google o con email. Sin descargar nada.',
     landing_how_step2_title: 'Registra tus repeticiones',
@@ -1405,15 +1247,9 @@ export default {
 
     // FAQ & LB
     landing_faq_title: 'Preguntas frecuentes',
-    landing_lb_title_main: 'Ranking',
     landing_lb_subtitle_main: 'Quién está entrenando más ahora mismo',
-    landing_lb_live: 'Ranking en vivo',
     landing_lb_preparing: 'Preparando Ranking...',
-    landing_lb_join: 'Unirse al ranking',
-    landing_footer_copy: 'Reppy © 2026',
-    landing_footer_free: 'App de Calistenia Gratuita',
-    landing_footer_exercises: 'Dominadas · Flexiones · Fondos',
-    landing_footer_desc: 'Reppy es una app de calistenia con RPG, feed social, bosses globales y notificaciones en tiempo real. Disponible en espanol e ingles.',
+    landing_footer_desc: 'Reppy es un diario de entrenamiento con forma de juego de rol: registras repeticiones, subes de nivel, te equipas y peleas contra jefes con la comunidad. En español y en inglés.',
 
     // Additional Shop/UI
     shop_seasonal_title: 'Temporada',
@@ -2170,12 +2006,6 @@ export default {
     feat_evolution_title: 'Evolución',
     login: 'Iniciar sesión',
     ui_link_copied: 'Enlace copiado',
-    landing_badge_active: 'Reppy activo',
-    landing_badge_ready: 'Listo para entrenar',
-    landing_badge_top: 'Mejor del día',
-    landing_badge_top_name: 'Shadow · Rango 1',
-    landing_badge_difficulty: 'Dificultad: élite',
-    landing_badge_boss: 'Combate: Lady Maria',
     onb_level_label: '¿Qué nivel tienes? (opcional, fija tu meta diaria)',
     onb_level_beginner: 'Principiante',
     onb_level_intermediate: 'Intermedio',

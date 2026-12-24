@@ -5,21 +5,9 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
 
-    <!-- ═══════════════════════════════════════════════════════════════
-         PRIMARY META TAGS — Core SEO
-    ═══════════════════════════════════════════════════════════════ -->
-    <title>Contador de Dominadas Gratis · App Calistenia RPG | Reppy</title>
-    <meta name="title" content="Contador de Dominadas Gratis · App Calistenia RPG | Reppy" />
-    <meta name="description" content="Registra dominadas, flexiones y fondos. Sube de nivel, gana Reppy Coins, derrota bosses y compite en rankings globales. App de calistenia gratis, sin anuncios." />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="bingbot" content="index, follow" />
-
-    <!-- Canonical & Language -->
-    <link rel="canonical" href="https://reppy.romandev.app/es" />
-    <link rel="alternate" hreflang="es" href="https://reppy.romandev.app/es" />
-    <link rel="alternate" hreflang="en" href="https://reppy.romandev.app/en" />
-    <link rel="alternate" hreflang="x-default" href="https://reppy.romandev.app/es" />
+    <!-- Título, descripción, canonical, hreflang, Open Graph y JSON-LD: los escribe
+         scripts/fix-ssg-seo.js en cada página a partir de src/data/seoMeta.js. -->
+    <title>Reppy</title>
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 
     <!-- ═══════════════════════════════════════════════════════════════
@@ -36,114 +24,6 @@
     <meta name="apple-mobile-web-app-title" content="Reppy" />
     <meta name="application-name" content="Reppy" />
     <meta name="msapplication-TileColor" content="#2f80ed" />
-
-    <!-- ═══════════════════════════════════════════════════════════════
-         OPEN GRAPH / FACEBOOK
-    ═══════════════════════════════════════════════════════════════ -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Reppy - Fitness RPG" />
-    <meta property="og:url" content="https://reppy.romandev.app/es" />
-    <meta property="og:title" content="Contador de Dominadas Gratis · App Calistenia RPG | Reppy" />
-    <meta property="og:description" content="Registra dominadas, flexiones y fondos. Sube de nivel, gana Reppy Coins, derrota bosses y compite en rankings globales. App de calistenia gratis, sin anuncios." />
-    <meta property="og:image" content="https://reppy.romandev.app/og-image.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Reppy - App de Calistenia Gamificada con sistema RPG para contar dominadas y flexiones" />
-    <meta property="og:locale" content="es_ES" />
-    <meta property="og:locale:alternate" content="en_US" />
-
-    <!-- ═══════════════════════════════════════════════════════════════
-         TWITTER / X CARD
-    ═══════════════════════════════════════════════════════════════ -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://reppy.romandev.app/es" />
-    <meta name="twitter:title" content="Contador de Dominadas Gratis · App Calistenia RPG | Reppy" />
-    <meta name="twitter:description" content="Registra dominadas, flexiones y fondos. Sube de nivel, gana Reppy Coins, derrota bosses y compite en rankings globales. App de calistenia gratis, sin anuncios." />
-    <meta name="twitter:image" content="https://reppy.romandev.app/og-image.png" />
-    <meta name="twitter:image:alt" content="Reppy - App de calistenia gamificada para contar dominadas y flexiones" />
-
-    <!-- ═══════════════════════════════════════════════════════════════
-         STRUCTURED DATA — JSON-LD (WebApplication + FAQPage)
-    ═══════════════════════════════════════════════════════════════ -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "WebApplication",
-          "name": "Reppy",
-          "alternateName": ["Reppy App", "Reppy Fitness", "Reppy Calistenia"],
-          "url": "https://reppy.romandev.app/es",
-          "description": "Convierte tu esfuerzo físico en progreso RPG. Registra dominadas, flexiones y fondos para subir niveles, ganar Reppy Coins y derrotar bosses épicos con la comunidad.",
-          "applicationCategory": "HealthApplication",
-          "applicationSubCategory": "Fitness Tracker",
-          "operatingSystem": "Web Browser",
-          "browserRequirements": "Requires JavaScript. Works on Chrome, Firefox, Safari, Edge.",
-          "offers": {
-            "@type": "Offer",
-            "price": "0",
-            "priceCurrency": "EUR"
-          },
-          "featureList": [
-            "Contador de dominadas (pull-ups)",
-            "Contador de flexiones (push-ups)",
-            "Contador de fondos (dips)",
-            "Contador de muscle ups",
-            "Dominadas con lastre (weighted pull-ups)",
-            "Heatmap de actividad estilo GitHub",
-            "Rankings y leaderboard global",
-            "Sistema RPG con 6 atributos (STR, DEX, END, VIG, INT, FTH)",
-            "Armas, armaduras, cascos y botas con stats y rarezas",
-            "Campaña de bosses",
-            "Rutinas personalizadas",
-            "Monedas, cofres y tienda de equipo",
-            "Boss fights comunitarios",
-            "Perfiles sociales públicos",
-            "Racha de entrenamiento (streak)",
-            "Progreso diario con metas",
-            "Login con Google",
-            "Disponible en español e inglés"
-          ],
-          "screenshot": [
-            "https://reppy.romandev.app/img/screenshots/reppy-inventario-armas-armaduras.webp",
-            "https://reppy.romandev.app/img/screenshots/reppy-registro-repeticiones.webp",
-            "https://reppy.romandev.app/img/screenshots/reppy-rutinas-calistenia.webp"
-          ],
-          "softwareVersion": "2.0",
-          "inLanguage": ["es", "en"],
-          "author": {
-            "@type": "Organization",
-            "name": "Reppy Ecosystem",
-            "url": "https://reppy.romandev.app/es"
-          },
-          "datePublished": "2025-01-01",
-          "dateModified": "2026-06-13"
-        },
-        {
-          "@type": "Organization",
-          "@id": "https://reppy.romandev.app/#organization",
-          "name": "Reppy",
-          "url": "https://reppy.romandev.app/es",
-          "logo": {
-            "@type": "ImageObject",
-            "url": "https://reppy.romandev.app/og-image.png",
-            "width": 1200,
-            "height": 630
-          }
-        },
-        {
-          "@type": "WebSite",
-          "name": "Reppy",
-          "url": "https://reppy.romandev.app/es",
-          "potentialAction": {
-            "@type": "SearchAction",
-            "target": "https://reppy.romandev.app/es?q={search_term_string}",
-            "query-input": "required name=search_term_string"
-          }
-        }
-      ]
-    }
-    </script>
 
     <!-- ═══════════════════════════════════════════════════════════════
          GOOGLE ANALYTICS

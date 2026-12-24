@@ -333,6 +333,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { Github, Star, ClipboardList, LayoutDashboard, Users, Swords, Package, X, Coins, Gem, Bell, User, Dices, Gift, Volume2, VolumeX, Book, ShoppingBag, Target, LogIn, Plus, Shield } from 'lucide-vue-next';
 import { useAuthStore } from './stores/auth';
 import { useI18nStore } from './stores/i18n';
+import { alternatePath } from '@/utils/seoHead';
 import { useNotificationsStore } from './stores/notifications';
 import { useNotificationStore } from './stores/notification';
 import { useAudio } from './composables/useAudio';
@@ -488,13 +489,9 @@ const openLiveModal = () => {
 
 const switchLocale = () => {
   const nextLang = i18n.locale === 'es' ? 'en' : 'es';
-  const params = { ...route.params, lang: nextLang };
-
-  if (route.name) {
-    router.push({ name: route.name, params, query: route.query, hash: route.hash });
-  } else {
-    router.push(`/${nextLang}`);
-  }
+  // El slug cambia con el idioma (contador-dominadas ↔ pull-up-counter), así que
+  // vamos a la URL que la propia página declara como su versión en ese idioma.
+  router.push({ path: alternatePath(nextLang) || `/${nextLang}`, query: route.query });
 };
 
 const openProfile = (id) => {
