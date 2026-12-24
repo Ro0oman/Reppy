@@ -1,7 +1,7 @@
 <template>
   <!-- Landing pública (rediseño dic 2026, estilo grafito). Estructura alrededor de lo que solo
        tiene Reppy: el jefe en directo, lo que hace una serie y la ficha del personaje.
-       Sin cifras inventadas. El SEO de / vive en scripts/fix-ssg-seo.js. -->
+       Sin cifras inventadas. El título y la descripción viven en src/data/seoMeta.js. -->
   <div class="lp w-full bg-background text-foreground">
 
     <!-- Hero: texto + el jefe de la comunidad en directo, con el registro rápido delante -->
@@ -67,7 +67,7 @@
       </div>
     </section>
 
-    <!-- Qué hace una serie: simulador con las fórmulas reales (rewards.js y damage.js) -->
+    <!-- Qué hace una serie: simulador con los multiplicadores reales de la tabla exercises -->
     <section class="w-full border-y border-border bg-surface/40" id="funcionalidades">
       <div class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 py-20 md:px-8 md:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <header class="space-y-3">
@@ -100,7 +100,7 @@
             <div class="space-y-1 pr-3 sm:pr-5">
               <dt class="text-sm text-muted">{{ i18n.t('lp_sim_hit') }}</dt>
               <dd class="font-mono text-xl font-medium sm:text-2xl tabular-nums text-foreground">{{ fmt(simResult.hit) }}</dd>
-              <dd class="text-xs text-muted">{{ i18n.t('lp_sim_per_rep', { m: simResult.mult }) }}</dd>
+              <dd class="text-xs text-muted">{{ i18n.t('lp_sim_per_rep', { m: fmt(simResult.mult) }) }}</dd>
             </div>
             <div class="space-y-1 px-3 sm:px-5">
               <dt class="text-sm text-muted">{{ i18n.t('lp_sim_coins') }}</dt>
@@ -307,7 +307,7 @@
       </div>
     </section>
 
-    <!-- FAQ (coincide con el FAQPage JSON-LD que se inyecta abajo) -->
+    <!-- FAQ (la misma que el FAQPage JSON-LD de scripts/fix-ssg-seo.js: sale de los locales) -->
     <section class="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 px-5 py-16 md:px-8 md:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16" id="preguntas-frecuentes">
       <h2 class="text-3xl font-semibold tracking-[-0.02em] md:text-[40px]">{{ i18n.t('landing_faq_title') }}</h2>
       <div class="divide-y divide-border border-y border-border">
@@ -368,14 +368,14 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, defineAsyncComponent, computed } from 'vue';
+import { ref, reactive, onMounted, defineAsyncComponent, computed } from 'vue';
 import axios from 'axios';
 import { Activity, ArrowRight, Check, ChevronDown, Github, Trophy, Users } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
 import { blogPosts } from '@/blogIndex';
 import { postSlugFor } from '@/blogSlugs';
-import { comparisons } from '@/data/comparisons';
+import { labelFor, pathFor } from '@/data/seoMeta';
 
 const Leaderboard = defineAsyncComponent(() => import('@/components/social/Leaderboard.vue'));
 
@@ -414,22 +414,23 @@ const STAGE_FALLBACK = { name: 'Calamity Ganon', image: '/images/bosses/calamity
 const stage = reactive({ ...STAGE_FALLBACK, hp: null, total: null, pct: null, hitters: 0 });
 const onStageImgError = () => { stage.image = STAGE_FALLBACK.image; };
 
-// Simulador de una serie. Monedas y atributo: backend/utils/rewards.js.
-// Golpe base = reps × multiplicador del ejercicio (backend/utils/damage.js), antes de
-// nivel, atributos y equipo, que solo lo multiplican hacia arriba.
+// Simulador de una serie. Golpe y monedas: difficulty_multiplier y coin_multiplier de la
+// tabla `exercises` (son los que usa backend/reps.js; los de damage.js son solo el
+// valor de reserva). Atributos: backend/utils/stats.js. El golpe es el base, antes
+// de nivel, atributos y equipo, que solo lo multiplican hacia arriba.
 const exercises = [
-  { id: 'pullups', label: 'lp_ex_pullups', coins: 1, mult: 3, stats: ['STR'] },
-  { id: 'pushups', label: 'lp_ex_pushups', coins: 1, mult: 2, stats: ['END'] },
-  { id: 'dips', label: 'lp_ex_dips', coins: 2, mult: 4, stats: ['STR'] },
-  { id: 'weighted_pullups', label: 'lp_ex_weighted', coins: 3, mult: 8, stats: ['DEX'] },
-  { id: 'muscleups', label: 'lp_ex_muscleups', coins: 5, mult: 10, stats: ['DEX', 'STR'] },
+  { id: 'pullups', label: 'lp_ex_pullups', coins: 1, mult: 1, stats: ['STR', 'END'] },
+  { id: 'pushups', label: 'lp_ex_pushups', coins: 1, mult: 1, stats: ['STR', 'END'] },
+  { id: 'dips', label: 'lp_ex_dips', coins: 2, mult: 1.2, stats: ['STR', 'END'] },
+  { id: 'weighted_pullups', label: 'lp_ex_weighted', coins: 3, mult: 1.5, stats: ['STR', 'END', 'DEX'] },
+  { id: 'muscleups', label: 'lp_ex_muscleups', coins: 5, mult: 2, stats: ['STR', 'END', 'DEX'] },
 ];
 const simEx = ref('pullups');
 const simReps = ref(10);
 const simResult = computed(() => {
   const ex = exercises.find(e => e.id === simEx.value) || exercises[0];
   const reps = Math.max(1, Math.min(30, Number(simReps.value) || 1));
-  return { hit: reps * ex.mult, mult: ex.mult, coins: reps * ex.coins, stats: ex.stats };
+  return { hit: Math.round(reps * ex.mult * 10) / 10, mult: ex.mult, coins: reps * ex.coins, stats: ex.stats };
 });
 
 // Ficha de ejemplo (valores ilustrativos, la etiqueta lo dice) y radar hexagonal.
@@ -473,31 +474,20 @@ const latestPosts = computed(() => {
     .slice(0, 3);
 });
 
+// Todas las páginas públicas, para que ninguna se quede sin enlaces.
+const FOOTER = {
+  apps: ['app', 'pullups', 'pushups', 'dips', 'muscleups', 'chinups', 'challenge', 'blog'],
+  compare: ['vsHabitica', 'vsRpg', 'vsApps'],
+};
 const footerCols = computed(() => {
-  const l = lang.value;
-  const es = l === 'es';
+  const col = (group) => FOOTER[group].map(key => ({ to: pathFor(key, lang.value), label: labelFor(key, lang.value) }));
   return [
-    {
-      title: i18n.t('lp_footer_apps'),
-      links: [
-        { to: `/${l}/${es ? 'app-calistenia' : 'calisthenics-app'}`, label: es ? 'App de calistenia' : 'Calisthenics app' },
-        { to: `/${l}/${es ? 'contador-dominadas' : 'pull-up-counter'}`, label: es ? 'Contador de dominadas' : 'Pull-up counter' },
-        { to: `/${l}/${es ? 'contador-flexiones' : 'push-up-counter'}`, label: es ? 'Contador de flexiones' : 'Push-up counter' },
-        { to: `/${l}/${es ? 'reto-calistenia-30-dias' : '30-day-calisthenics-challenge'}`, label: es ? 'Reto de 30 días' : '30-day challenge' },
-        { to: `/${l}/blog`, label: 'Blog' },
-      ],
-    },
-    {
-      title: i18n.t('lp_footer_compare'),
-      links: [
-        ...Object.values(comparisons).map(c => ({ to: `/${l}/${c.slugs[l]}`, label: c[l].title })),
-        { to: `/${l}/${es ? 'reppy-vs-otras-apps-calistenia' : 'reppy-vs-calisthenics-apps'}`, label: es ? 'Reppy frente a Freeletics y Madbarz' : 'Reppy vs Freeletics and Madbarz' },
-      ],
-    },
+    { title: i18n.t('lp_footer_apps'), links: col('apps') },
+    { title: i18n.t('lp_footer_compare'), links: col('compare') },
   ];
 });
 
-const faqs = computed(() => [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ q: i18n.t(`faq_q${n}`), a: i18n.t(`faq_a${n}`) })));
+const faqs = computed(() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ q: i18n.t(`faq_q${n}`), a: i18n.t(`faq_a${n}`) })));
 
 onMounted(() => {
   axios.get('/api/boss/active').then(({ data }) => {
@@ -523,28 +513,6 @@ onMounted(() => {
   }, { rootMargin: '200px' });
   if (leaderboardTrigger.value) observer.observe(leaderboardTrigger.value);
 
-  // FAQPage JSON-LD solo de esta página (no en index.html), para que no se
-  // filtre a otras rutas y Search Console no lo marque como duplicado.
-  const faqSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: faqs.value.map(({ q, a }) => ({
-      '@type': 'Question',
-      name: q,
-      acceptedAnswer: { '@type': 'Answer', text: a }
-    }))
-  };
-  document.getElementById('rpg-pullup-jsonld')?.remove();
-  document.getElementById('landing-faq-jsonld')?.remove();
-  const script = document.createElement('script');
-  script.id = 'landing-faq-jsonld';
-  script.type = 'application/ld+json';
-  script.textContent = JSON.stringify(faqSchema);
-  document.head.appendChild(script);
-});
-
-onUnmounted(() => {
-  document.getElementById('landing-faq-jsonld')?.remove();
 });
 </script>
 

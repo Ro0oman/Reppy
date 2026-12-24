@@ -165,6 +165,12 @@ app.use(helmet({
   },
 }));
 app.use(morgan('dev'));
+// Google puede leer las respuestas públicas (las necesita para pintar los perfiles,
+// ver robots.txt), pero un JSON no es una página que indexar.
+app.use((req, res, next) => {
+  res.set('X-Robots-Tag', 'noindex');
+  next();
+});
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ limit: '5mb', extended: true }));
 
@@ -303,65 +309,9 @@ app.use('/', apiRouter);
 
 // --- DYNAMIC SEO BLOG ROUTES (within apiRouter) ---
 
-// 1. Dynamic Sitemap API
-apiRouter.get('/sitemap', (req, res) => {
-  const BASE_URL = 'https://reppy.romandev.app';
-  const today = new Date();
-  
-  // Only include published posts
-  const publishedPosts = blogData.filter(post => new Date(post.date) <= today);
-  
-  let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
-  xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n`;
-
-  const languages = ['es', 'en'];
-
-  // Static Routes
-  const staticRoutes = [
-    { path: '', priority: '1.0', changefreq: 'daily' },
-    { path: '/contador-dominadas', priority: '0.9', changefreq: 'weekly' },
-    { path: '/contador-flexiones', priority: '0.9', changefreq: 'weekly' },
-    { path: '/app-calistenia', priority: '0.8', changefreq: 'weekly' },
-    { path: '/social', priority: '0.8', changefreq: 'hourly' },
-    { path: '/blog', priority: '0.8', changefreq: 'daily' },
-  ];
-
-  staticRoutes.forEach(route => {
-    languages.forEach(lang => {
-      xml += `  <url>\n`;
-      xml += `    <loc>${BASE_URL}/${lang}${route.path}</loc>\n`;
-      xml += `    <lastmod>${today.toISOString()}</lastmod>\n`;
-      xml += `    <changefreq>${route.changefreq}</changefreq>\n`;
-      xml += `    <priority>${route.priority}</priority>\n`;
-      languages.forEach(altLang => {
-        xml += `    <xhtml:link rel="alternate" hreflang="${altLang}" href="${BASE_URL}/${altLang}${route.path}"/>\n`;
-      });
-      xml += `    <xhtml:link rel="alternate" hreflang="x-default" href="${BASE_URL}/es${route.path}"/>\n`;
-      xml += `  </url>\n`;
-    });
-  });
-
-  // Dynamic Blog Posts
-  publishedPosts.forEach(post => {
-    languages.forEach(lang => {
-      xml += `  <url>\n`;
-      xml += `    <loc>${BASE_URL}/${lang}/blog/${post.slug}</loc>\n`;
-      xml += `    <lastmod>${new Date(post.date).toISOString()}</lastmod>\n`;
-      xml += `    <changefreq>monthly</changefreq>\n`;
-      xml += `    <priority>0.7</priority>\n`;
-      languages.forEach(altLang => {
-        xml += `    <xhtml:link rel="alternate" hreflang="${altLang}" href="${BASE_URL}/${altLang}/blog/${post.slug}"/>\n`;
-      });
-      xml += `    <xhtml:link rel="alternate" hreflang="x-default" href="${BASE_URL}/es/blog/${post.slug}"/>\n`;
-      xml += `  </url>\n`;
-    });
-  });
-
-  xml += `</urlset>`;
-
-  res.header('Content-Type', 'application/xml');
-  res.send(xml);
-});
+// 1. El sitemap lo genera el build del frontend (scripts/generate-sitemap.js). Aquí
+// había otro con URLs que ya no existen: se redirige al bueno.
+apiRouter.get('/sitemap', (req, res) => res.redirect(301, '/sitemap.xml'));
 
 // 2. Legacy Redirects (SEO preservation)
 apiRouter.get('/blog/:slug', (req, res, next) => {

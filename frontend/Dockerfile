@@ -24,4 +24,8 @@ RUN npm run build
 FROM nginx:alpine
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+# Aviso a IndexNow (Bing) de las páginas que cambian, cuando el contenedor ya sirve.
+COPY --from=build /app/frontend/node_modules/.cache/indexnow.json /etc/reppy/indexnow.json
+COPY frontend/scripts/indexnow-ping.sh /docker-entrypoint.d/90-indexnow-ping.sh
+RUN chmod +x /docker-entrypoint.d/90-indexnow-ping.sh
 EXPOSE 80

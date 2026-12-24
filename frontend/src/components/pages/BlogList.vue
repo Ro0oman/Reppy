@@ -126,6 +126,21 @@
         </button>
       </div>
 
+      <!-- Índice completo: el paginador son botones y un buscador no los pulsa -->
+      <nav class="space-y-10" :aria-label="i18n.t('blog_all_title')">
+        <h2 class="text-3xl font-bold tracking-tight md:text-4xl">{{ i18n.t('blog_all_title') }}</h2>
+        <div class="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+          <section v-for="group in postsByCategory" :key="group.category" class="space-y-3">
+            <h3 class="text-sm font-semibold text-primary">{{ categoryLabel(group.category) }}</h3>
+            <ul class="space-y-2">
+              <li v-for="p in group.posts" :key="p.slug">
+                <router-link :to="blogMeta(p, i18n.locale).path" class="leading-snug text-muted transition-colors hover:text-foreground">{{ blogMeta(p, i18n.locale).heading }}</router-link>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </nav>
+
     </main>
 
     <!-- Final conversion section -->
@@ -137,8 +152,8 @@
           </h2>
           <p class="text-xl text-muted font-medium max-w-xl mx-auto">
             {{ i18n.locale === 'es' 
-                ? 'Únete a miles de atletas y convierte cada sesión en una misión legendaria.' 
-                : 'Join thousands of athletes and turn every session into a legendary mission.' 
+                ? 'Registra tu próxima sesión en Reppy: cada repetición sube a tu personaje y pega al jefe de la comunidad.' 
+                : 'Log your next session in Reppy: every rep levels up your character and hits the community boss.' 
             }}
           </p>
         </div>
@@ -157,7 +172,7 @@
     <div v-if="!authStore.isAuthenticated" 
          class="md:hidden fixed bottom-6 left-4 right-4 z-[100] animate-in slide-in-from-bottom-20 duration-1000 delay-1000">
        <button @click="router.push(`/${i18n.locale}/login`)" class="w-full btn-reppy !py-5 shadow-[0_20px_50px_hsl(var(--primary) / 0.4)]">
-         🚀 {{ i18n.locale === 'es' ? 'EMPIEZA GRATIS' : 'START FREE' }}
+         {{ i18n.t('start_free') }}
        </button>
     </div>
 
@@ -173,9 +188,10 @@ import { ref, computed, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { blogPosts } from '@/blogIndex';
 import { postSlugFor } from '@/blogSlugs';
+import { blogMeta } from '@/data/seoMeta';
 import { useI18nStore } from '@/stores/i18n';
 import { useAuthStore } from '@/stores/auth';
-import { ChevronLeft, ChevronRight, Loader2, CheckCircle2, ArrowRight, ArrowLeft, Rocket } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-vue-next';
 
 const router = useRouter();
 const i18n = useI18nStore();
@@ -207,6 +223,12 @@ const sortedPosts = computed(() => {
       if (!a.isPillar && b.isPillar) return 1;
       return new Date(b.date) - new Date(a.date);
     });
+});
+
+const postsByCategory = computed(() => {
+  const groups = new Map();
+  for (const p of sortedPosts.value) groups.set(p.category, [...(groups.get(p.category) || []), p]);
+  return [...groups].map(([category, posts]) => ({ category, posts })).sort((a, b) => b.posts.length - a.posts.length);
 });
 
 const featuredPost = computed(() => sortedPosts.value[0]);

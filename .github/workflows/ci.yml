@@ -66,11 +66,19 @@ jobs:
         run: npm run check:i18n
       - name: SSG build
         working-directory: frontend
-        # Run the build pieces that don't need network (skip indexnow ping) or
-        # native canvas (skip og-images): sync blog data, then vite-ssg build.
+        # Las piezas del build que no necesitan red (sin perfiles de atletas, que
+        # salen de la API de producción) ni canvas nativo (sin og-images).
+        env:
+          SSG_ATHLETES: '0'
         run: |
           npm run sync-blog
+          npm run blog-index
+          npm run sitemap
           npx vite-ssg build
+          node scripts/fix-ssg-seo.js
+      - name: SEO (canonical, hreflang, sitemap, enlaces internos, 301)
+        working-directory: frontend
+        run: npm run check:seo
       - name: nginx routes (200 / 301 / 404, sin soft 404)
         working-directory: frontend
         run: bash scripts/test-nginx-routes.sh
