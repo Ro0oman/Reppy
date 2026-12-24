@@ -187,3 +187,21 @@ motivo, gradientes y glows a cero fuera de los dos momentos.
    ¿Alguna es real? Las que no, fuera.
 4. Hero de la landing: ¿escena generada (necesitaría conectar fal/Replicate/OpenAI images) o
    fotograma de los vídeos de jefe que ya tienes?
+
+---
+
+## 6. Estado (diciembre 2026)
+
+Las ocho partes están hechas, en las dos pieles que se quedaron («Grafito» y «Ceniza y brasa», claro y
+oscuro). Las clases compartidas están en `src/operative-os.css` y las piezas en `components/os/`.
+
+| Patrón | Antes | Ahora |
+| --- | --- | --- |
+| `font-black` | 713 | 0 |
+| `uppercase` | 668 | 7 |
+| `transition-all` | 293 | 0 |
+| Cursivas | 108 | 0 |
+| `hover:scale` | 35 | 0 |
+| Resplandores `shadow-[0_0…` | 69 | 1 |
+
+Lo que queda está sobre todo en componentes que ya no usa nadie y que falta decidir si se borran.

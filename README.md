@@ -1,73 +1,46 @@
-# Reppy - Calisthenics RPG Platform
+# Reppy
 
-Reppy is a calisthenics tracker with RPG progression, social feed, global boss fights, PvP duels, and web notifications.
+App de calistenia con rol: registras repeticiones, subes de nivel, te equipas y peleas contra jefes con
+el resto de la comunidad. Gratis, en el navegador: [reppy.romandev.app](https://reppy.romandev.app)
 
-Live app: [https://reppy-weld.vercel.app/](https://reppy-weld.vercel.app/)
+- Siete atributos que suben según lo que entrenas, con equipo, pociones y habilidades.
+- Jefes de la comunidad con vida compartida, y una campaña para jugar a tu ritmo.
+- Duelos en directo, retos de 24 horas, ranking y feed.
+- Entrenos guiados y rutinas propias. Conexión con Hevy.
 
-## Features
+## Con qué está hecha
 
-- RPG stats and leveling: STR, DEX, END, VIG, INT, FTH, CHA.
-- Social feed with likes, comments, and comment-thread subscriptions.
-- Real-time notifications (in-app + push).
-- Community boss fights with shared HP and rewards.
-- PvP duels with configurable rules.
-- Heatmap, ranking system, inventory, and cosmetics shop.
+- **`frontend/`**: Vue 3, Vite, vite-ssg, Pinia y Tailwind.
+- **`backend/`**: Node 22, Express 5 y PostgreSQL, con SQL sin ORM. Pusher para el directo y Web Push para los avisos.
 
-## Tech Stack
+## Arrancar en local
 
-- Frontend: Vue 3, Vite, Tailwind, Pinia, Axios.
-- Backend: Node.js, Express, PostgreSQL.
-- Realtime/Push: Pusher + Web Push.
-
-## Local Setup
-
-### Backend
+Hacen falta Node 22 y PostgreSQL.
 
 ```bash
-cd backend
 npm install
+cp backend/.env.example backend/.env              # DATABASE_URL y JWT_SECRET son obligatorias
+cp frontend/.env.example frontend/.env.local
+npm run seed:dev -w backend                       # personas y datos de ejemplo, solo en una base local
+npm run dev -w backend                            # API en el puerto 5001
+npm run dev -w frontend                           # web en el 5173
 ```
 
-Create `backend/.env`:
+El esquema (`backend/schema.sql`) se aplica solo al arrancar. Entra con `demo@reppy.local` / `reppy-demo`.
+En Windows, `dev.bat` levanta las dos partes.
 
-```env
-PORT=5001
-DATABASE_URL=your_postgres_url
-GOOGLE_CLIENT_ID=your_google_client_id
-JWT_SECRET=your_jwt_secret
-VAPID_PUBLIC_KEY=your_vapid_public_key
-VAPID_PRIVATE_KEY=your_vapid_private_key
-```
-
-Start backend:
+## Comprobaciones
 
 ```bash
-npm run dev
+npm test -w backend                               # las de integración necesitan DATABASE_URL a una base de pruebas
+npm run check:i18n -w frontend
+cd frontend && npx vite-ssg build                 # compila sin tocar nada de fuera
 ```
 
-### Frontend
+`npm run build` es el de producción: además avisa a los buscadores (IndexNow). No lo uses para probar.
 
-```bash
-cd frontend
-npm install
-```
+## Más
 
-Create `frontend/.env.local`:
-
-```env
-VITE_API_URL=http://localhost:5001
-VITE_PUSHER_KEY=your_pusher_key
-VITE_PUSHER_CLUSTER=eu
-```
-
-Start frontend:
-
-```bash
-npm run dev
-```
-
-## Notes
-
-- Build in some Windows setups may fail with `spawn EPERM` from Vite/Rolldown.
-- Backend currently has no automated test suite (`npm test` is placeholder).
-- Product metrics spec for Activation/D1/D7/D30: `NORTH_STAR_METRICS.md`.
+- `CLAUDE.md`: guía del código y convenciones.
+- `docs/`: decisiones, auditorías y planes. Métricas en `docs/NORTH_STAR_METRICS.md`.
+- Iconos de [game-icons.net](https://game-icons.net), con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
