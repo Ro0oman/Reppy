@@ -1243,7 +1243,7 @@ export default {
     reward_xp: '{n} XP',
     goal_howto_reps_one: 'Log one rep of any exercise.',
     goal_howto_damage_one: 'Deal damage to the boss. Every rep counts.',
-    goal_howto_streak_one: 'Train today.',
+    goal_howto_streak_one: 'Keep your streak alive.',
     goal_howto_xp_str_one: 'Earn strength XP with volume and added weight.',
     goal_howto_xp_pwr_one: 'Earn dexterity XP with muscle-ups and weighted pull-ups.',
     goal_howto_xp_agi_one: 'Earn dexterity XP with muscle-ups and weighted pull-ups.',

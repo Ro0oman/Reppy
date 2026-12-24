@@ -1171,6 +1171,10 @@ UPDATE training_plan_blocks b SET exercise_type = 'scapular_pushups'
   WHERE d.id = b.plan_day_id AND p.owner_user_id IS NULL
     AND b.title = 'Push-up escapular' AND b.exercise_type = 'scapular_pulls';
 
+-- El ticket da un giro de la ruleta de cada 4 horas; su descripción hablaba de la diaria.
+UPDATE items SET description = 'Un giro extra en la ruleta de cada 4 horas.'
+  WHERE name = 'Ticket de Ruleta' AND description = 'Permite realizar un giro extra en la ruleta diaria.';
+
 -- El email se compara sin mayúsculas al entrar y al registrarse.
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
 -- Los seguidores se buscan por la segunda columna; el UNIQUE solo sirve para la primera.

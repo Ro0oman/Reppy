@@ -38,7 +38,7 @@ export const useSocketStore = defineStore('socket', {
   actions: {
     /** Conecta si hace falta. La promesa se cumple cuando la conexión está lista o se sabe que no lo estará. */
     async init() {
-      if (pusher) return;
+      if (pusher || !import.meta.env.VITE_PUSHER_KEY) return; // sin clave (en local) no hay tiempo real
       connecting ??= this.connect().finally(() => { connecting = null; });
       await connecting;
     },
@@ -57,7 +57,7 @@ export const useSocketStore = defineStore('socket', {
       }
       if (myGeneration !== generation) return;
 
-      pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY || 'dummy_key', {
+      pusher = new Pusher(import.meta.env.VITE_PUSHER_KEY, {
         cluster: import.meta.env.VITE_PUSHER_CLUSTER || 'mt1',
         forceTLS: true,
         channelAuthorization: {

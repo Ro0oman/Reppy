@@ -73,10 +73,9 @@ export default defineConfig({
         console.warn('[SSG] Could not fetch top athletes — skipping profile prerender:', e.message);
       }
 
-      const routes = [
-        '/',
-        ...PAGE_PATHS,
-      ];
+      // Sin la raíz: nginx la manda a /es o /en, y así dist/index.html se queda como plantilla vacía,
+      // que es lo que reciben las páginas de la app mientras cargan (.boot en index.html).
+      const routes = [...PAGE_PATHS];
 
       // Blog routes (slug por idioma: /en usa slugEn si existe)
       blogPosts.forEach(post => {

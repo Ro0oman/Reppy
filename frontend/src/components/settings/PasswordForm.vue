@@ -49,7 +49,9 @@ const change = async () => {
     notificationStore.notify(i18n.t('set_password_changed'), 'success');
     close();
   } catch (error) {
-    notificationStore.notify(i18n.t(error.response?.data?.code || 'ERR_SERVER'), 'error');
+    // Equivocarse de contraseña no es un fallo de la app: ahí no se ofrecen los registros.
+    const code = error.response?.data?.code;
+    notificationStore.notify(i18n.t(code || 'ERR_SERVER'), 'error', 5000, !code);
   } finally {
     saving.value = false;
   }

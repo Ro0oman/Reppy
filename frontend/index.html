@@ -3,6 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <script>
+      // Antes de pintar nada: el tema y el estilo guardados (stores/theme.js). Y quien ya tiene la
+      // sesión abierta va directo a su panel, así que no se le enseña la portada.
+      try {
+        const root = document.documentElement;
+        const theme = localStorage.getItem('reppy_theme');
+        if (localStorage.getItem('reppy_ui_style') === 'brasa') root.dataset.uiStyle = 'brasa';
+        if (theme === 'light' || (theme === 'system' && !matchMedia('(prefers-color-scheme: dark)').matches)) root.classList.remove('dark');
+        if (localStorage.getItem('token') && /^\/(es|en)\/?$/.test(location.pathname)) root.classList.add('booting');
+      } catch { /* sin almacenamiento: el tema de siempre */ }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
 
     <!-- ═══════════════════════════════════════════════════════════════
@@ -175,6 +186,8 @@
   <body>
 
     <div id="app"></div>
+    <!-- Lo que se ve mientras carga la app (.boot en style.css). -->
+    <div class="boot" aria-hidden="true"><span class="boot__logo">R</span></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -26,6 +26,17 @@ html, body {
   }
 }
 
+/* El logo mientras carga la app (index.html). Tarda un poco en salir: si carga rápido, ni se ve. */
+.boot { display: none; position: fixed; inset: 0; place-items: center; background: hsl(var(--background)); }
+#app:empty + .boot, .booting #app:not([data-v-app]) + .boot { display: grid; }
+.booting #app:not([data-v-app]) { display: none; }
+.boot__logo {
+  display: grid; height: 64px; width: 64px; place-items: center; border-radius: 14px;
+  background: var(--os-blue); color: #fff; font: 600 1.75rem var(--os-font-display, sans-serif);
+  animation: boot-in 0.3s 0.25s both;
+}
+@keyframes boot-in { from { opacity: 0; } }
+
 /* Carriles deslizables sin barra visible */
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

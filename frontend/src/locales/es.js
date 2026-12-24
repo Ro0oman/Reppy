@@ -1249,7 +1249,7 @@ export default {
     reward_xp: '{n} XP',
     goal_howto_reps_one: 'Registra una repetición de cualquier ejercicio.',
     goal_howto_damage_one: 'Haz daño al jefe. Cada repetición cuenta.',
-    goal_howto_streak_one: 'Entrena hoy.',
+    goal_howto_streak_one: 'Mantén viva tu racha.',
     goal_howto_xp_str_one: 'Consigue XP de fuerza con volumen y lastre.',
     goal_howto_xp_pwr_one: 'Consigue XP de destreza con muscle ups y dominadas lastradas.',
     goal_howto_xp_agi_one: 'Consigue XP de destreza con muscle ups y dominadas lastradas.',
