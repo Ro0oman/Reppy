@@ -12,6 +12,8 @@ Monorepo con npm workspaces (`package.json` raíz → `frontend`, `backend`).
 - **`backend/`** — Express 5 (ESM, `"type": "module"`) + PostgreSQL (`pg`, SQL crudo, sin ORM).
   Auth JWT. Realtime con Pusher. Push con `web-push`. Cron con `node-cron`.
 - **`docs/`** — roadmap de rediseño y notas.
+- **`docs/pendientes.md`** — qué queda por hacer. Si Roman pregunta qué hay pendiente, responder con esa
+  lista; al terminar algo, quitarlo de ahí.
 
 ### Arrancar en local
 - `dev.bat` (Windows) levanta backend (`nodemon`, puerto 5001) y frontend (`vite`) en dos terminales.

@@ -1,8 +1,8 @@
 # Discovery — Migración de la BD de Supabase a self-hosted (Fase 1)
 
 > **Actualización (dic 2026).** Los avatares y banners subidos ya no van en `users`: están en la tabla
-> `user_images` (la migración se hace sola al arrancar). **No ejecutar `scripts/migrate_avatars.js`**, aunque
-> se recomiende más abajo: cambia el avatar de todo el mundo por uno de serie. El esquema sale solo de
+> `user_images` (la migración se hace sola al arrancar). `scripts/migrate_avatars.js`, que se
+> recomienda más abajo, se ha borrado: cambiaba el avatar de todo el mundo por uno de serie. El esquema sale solo de
 > `backend/schema.sql`, y `/api/db/init` admite el secreto únicamente en la cabecera `x-init-secret`.
 
 > **Estado**: Fase 1 (DISCOVERY) — solo lectura, sin cambios de código ni de infra.
