@@ -14,7 +14,10 @@
  *   { type:'damage', amount }
  *   { type:'clear_node', node }
  *   { type:'stat_check', stat, min_level }   ← evaluated at accept time
- *   { type:'streak', days }                  ← evaluated lazily (see below)
+ *
+ * Cada parada del mapa se pelea una sola vez por vuelta. Por eso `kill` sin plazo cuenta
+ * también lo derrotado antes de aceptar la misión: si no, las que piden enemigos de camino
+ * al personaje no se podrían completar nunca. Los pactos con plazo empiezan de cero.
  */
 import { query, withTransaction } from '../db.js';
 import { onProgress } from './progressEvents.js';
@@ -29,7 +32,31 @@ const EVENT_BY_OBJECTIVE = {
 };
 
 export function objectiveTarget(obj) {
-  return Math.max(1, Number(obj?.count ?? obj?.amount ?? obj?.days ?? 1));
+  return Math.max(1, Number(obj?.count ?? obj?.amount ?? 1));
+}
+
+const countsWholeRun = (quest) => quest.objective?.type === 'kill' && !quest.time_limit_hours;
+
+/** Por cada misión de matar: enemigos que valen ya derrotados en la vuelta y los que quedan. */
+async function countEnemies(db, runId) {
+  const { rows } = await db.query(
+    `SELECT q.id, COALESCE(SUM(p.kills), 0)::int AS killed,
+            SUM(COALESCE((n.pack->>'count')::int, 1) - COALESCE(p.kills, 0))::int AS enemies_left
+     FROM campaign_runs r
+     JOIN npcs np ON np.campaign_id = r.campaign_id
+     JOIN npc_quests q ON q.npc_id = np.id
+     JOIN campaign_zones z ON z.campaign_id = r.campaign_id
+      AND (q.objective->>'zone' IS NULL OR z.slug = q.objective->>'zone')
+     JOIN campaign_nodes n ON n.zone_id = z.id
+     JOIN enemy_types e ON e.id = n.enemy_type_id
+      AND (q.objective->>'family' IS NULL OR e.family = q.objective->>'family')
+      AND (q.objective->>'tier' IS NULL OR e.tier = (q.objective->>'tier')::int)
+     LEFT JOIN user_node_progress p ON p.node_id = n.id AND p.run_id = r.id
+     WHERE r.id = $1 AND q.objective->>'type' = 'kill'
+     GROUP BY q.id`,
+    [runId]
+  );
+  return Object.fromEntries(rows.map(({ id, ...counts }) => [id, counts]));
 }
 
 // Returns how much to add to current_value for this event (0 = no match).
@@ -62,7 +89,7 @@ function objectiveIncrement(obj, type, value, context) {
  */
 export async function advanceNpcQuests(userId, events) {
   const { rows: quests } = await query(
-    `SELECT unq.id, q.objective, q.name
+    `SELECT unq.id, unq.run_id, unq.quest_id, unq.current_value, q.objective, q.time_limit_hours, q.name
      FROM user_npc_quests unq
      JOIN npc_quests q ON q.id = unq.quest_id
      WHERE unq.status = 'accepted'
@@ -71,20 +98,24 @@ export async function advanceNpcQuests(userId, events) {
     [userId]
   );
 
+  const enemies = quests.some(countsWholeRun) ? await countEnemies({ query }, quests[0].run_id) : {};
+
   for (const quest of quests) {
     const objective = quest.objective || {};
     const target = objectiveTarget(objective);
-    const progress = events.reduce(
+    const wholeRun = countsWholeRun(quest);
+    const added = wholeRun ? 0 : events.reduce(
       (sum, { type, value = 1, context = {} }) => sum + objectiveIncrement(objective, type, value, context), 0);
-    if (progress <= 0) continue;
+    const atLeast = wholeRun ? enemies[quest.quest_id]?.killed || 0 : 0;
+    if (added <= 0 && atLeast <= (quest.current_value || 0)) continue;
 
     const { rows: [updated] } = await query(
       `UPDATE user_npc_quests
-       SET current_value = LEAST($1::bigint, COALESCE(current_value, 0) + $2::bigint),
-           status = CASE WHEN COALESCE(current_value, 0) + $2::bigint >= $1::bigint THEN 'completed' ELSE status END
-       WHERE id = $3 AND status = 'accepted' AND (deadline_at IS NULL OR deadline_at > NOW())
+       SET current_value = LEAST($1::bigint, GREATEST(COALESCE(current_value, 0) + $2::bigint, $3::bigint)),
+           status = CASE WHEN GREATEST(COALESCE(current_value, 0) + $2::bigint, $3::bigint) >= $1::bigint THEN 'completed' ELSE status END
+       WHERE id = $4 AND status = 'accepted' AND (deadline_at IS NULL OR deadline_at > NOW())
        RETURNING status`,
-      [target, Math.round(progress), quest.id]
+      [target, Math.round(added), atLeast, quest.id]
     );
     if (updated?.status === 'completed') {
       createNotification(
@@ -98,112 +129,75 @@ export async function advanceNpcQuests(userId, events) {
 onProgress(advanceNpcQuests);
 
 /**
- * Load an NPC (in the run's campaign) plus its quests, each annotated with the
- * player's state for this run: available | accepted | completed | claimed |
- * failed | locked (prereq/path/stat not met).
+ * Todas las misiones de los personajes de la campaña con su estado en esta vuelta:
+ * available | accepted | completed | claimed | failed | locked (le falta la anterior de la
+ * cadena, la senda o nivel en un atributo, o ya no quedan enemigos para cumplir el pacto).
  */
-export async function getNpcWithQuests(client, run, npcSlug, user) {
-  const npcRes = await client.query(
-    `SELECT id, slug, name, faction, art, dialogue FROM npcs
-     WHERE slug = $1 AND campaign_id = $2`,
-    [npcSlug, run.campaign_id]
-  );
-  const npc = npcRes.rows[0];
-  if (!npc) return null;
-
-  const questsRes = await client.query(
+export async function loadQuests(client, run, user) {
+  const { rows } = await client.query(
     `SELECT q.id, q.slug, q.chain_slug, q.chain_step, q.name, q.description, q.objective,
             q.time_limit_hours, q.path_required, q.rewards, q.penalty, q.requires_quest_slug,
-            unq.status AS user_status, unq.current_value, unq.deadline_at
+            np.slug AS npc_slug, unq.status AS user_status, unq.current_value, unq.deadline_at
      FROM npc_quests q
+     JOIN npcs np ON np.id = q.npc_id
      LEFT JOIN user_npc_quests unq ON unq.quest_id = q.id AND unq.run_id = $1
-     WHERE q.npc_id = $2
+     WHERE np.campaign_id = $2
      ORDER BY q.chain_step ASC, q.id ASC`,
-    [run.id, npc.id]
+    [run.id, run.campaign_id]
   );
+  const claimed = new Set(rows.filter((q) => q.user_status === 'claimed').map((q) => q.slug));
+  const enemies = await countEnemies(client, run.id);
 
-  // Set of quest slugs the user has already claimed (for prereq resolution).
-  const claimedRes = await client.query(
-    `SELECT q.slug FROM user_npc_quests unq
-     JOIN npc_quests q ON q.id = unq.quest_id
-     WHERE unq.run_id = $1 AND unq.status = 'claimed'`,
-    [run.id]
-  );
-  const claimed = new Set(claimedRes.rows.map((r) => r.slug));
-
-  const quests = questsRes.rows.map((q) => {
-    let state = q.user_status || 'available';
-    if (!q.user_status) {
-      // Not started: decide if it's offerable or locked.
-      const pathOk = !q.path_required || run.path === q.path_required;
-      const prereqOk = !q.requires_quest_slug || claimed.has(q.requires_quest_slug);
-      const statOk = !(q.objective?.type === 'stat_check')
-        || (Number(user[`${q.objective.stat}_lvl`]) || 1) >= (q.objective.min_level || 0);
-      state = (pathOk && prereqOk && statOk) ? 'available' : 'locked';
-    }
+  return rows.map(({ user_status: status, path_required: path, current_value: value, ...quest }) => {
+    const { objective } = quest;
+    const target = objectiveTarget(objective || {});
+    const { killed = 0, enemies_left = 0 } = enemies[quest.id] || {};
+    const offered = (!path || run.path === path)
+      && (!quest.requires_quest_slug || claimed.has(quest.requires_quest_slug))
+      && (objective?.type !== 'stat_check' || (Number(user[`${objective.stat}_lvl`]) || 1) >= (objective.min_level || 0))
+      && (objective?.type !== 'kill' || countsWholeRun(quest) || enemies_left >= target);
     return {
-      id: q.id, slug: q.slug, chain_slug: q.chain_slug, chain_step: q.chain_step,
-      name: q.name, description: q.description, objective: q.objective,
-      time_limit_hours: q.time_limit_hours, rewards: q.rewards,
-      target: objectiveTarget(q.objective || {}),
-      current_value: q.current_value || 0,
-      deadline_at: q.deadline_at,
-      state,
+      ...quest,
+      killed,
+      enemies_left,
+      target,
+      current_value: value || 0,
+      state: status || (offered ? 'available' : 'locked'),
     };
   });
-
-  return { npc: { slug: npc.slug, name: npc.name, faction: npc.faction, art: npc.art, dialogue: npc.dialogue }, quests };
 }
 
-/** Accept a quest (atomic). Validates path/prereq/stat before creating the row. */
+/** Un personaje de la campaña con lo que dice y sus misiones. */
+export async function getNpcWithQuests(client, run, npcSlug, user) {
+  const { rows: [npc] } = await client.query(
+    'SELECT slug, name, faction, art, dialogue FROM npcs WHERE slug = $1 AND campaign_id = $2',
+    [npcSlug, run.campaign_id]
+  );
+  if (!npc) return null;
+  const quests = await loadQuests(client, run, user);
+  return { npc, quests: quests.filter((quest) => quest.npc_slug === npcSlug) };
+}
+
+/** Acepta una misión de las que se ofrecen. Puede quedar completada en el acto. */
 export async function acceptQuest(client, run, questId, user) {
-  const qRes = await client.query(
-    `SELECT q.*, np.campaign_id
-     FROM npc_quests q JOIN npcs np ON np.id = q.npc_id
-     WHERE q.id = $1`,
-    [questId]
-  );
-  const q = qRes.rows[0];
-  if (!q || q.campaign_id !== run.campaign_id) return { status: 404, body: { message: 'Misión no encontrada' } };
+  const quest = (await loadQuests(client, run, user)).find(({ id }) => id === questId);
+  if (!quest) return { status: 404, body: { message: 'Misión no encontrada' } };
+  if (quest.state === 'locked') return { status: 403, body: { message: 'Aún no puedes aceptar esta misión' } };
 
-  // Gates.
-  if (q.path_required && run.path !== q.path_required) {
-    return { status: 403, body: { message: 'Tu senda no permite esta misión' } };
-  }
-  if (q.requires_quest_slug) {
-    const prereq = await client.query(
-      `SELECT 1 FROM user_npc_quests unq JOIN npc_quests pq ON pq.id = unq.quest_id
-       WHERE unq.run_id = $1 AND pq.slug = $2 AND unq.status = 'claimed'`,
-      [run.id, q.requires_quest_slug]
-    );
-    if (prereq.rowCount === 0) return { status: 403, body: { message: 'Aún no puedes aceptar esta misión' } };
-  }
+  let done = 0;
+  if (quest.objective?.type === 'stat_check') done = quest.target; // solo se ofrece con el nivel
+  else if (countsWholeRun(quest)) done = Math.min(quest.target, quest.killed);
+  const status = done >= quest.target ? 'completed' : 'accepted';
 
-  const obj = q.objective || {};
-  const isStatCheck = obj.type === 'stat_check';
-  if (isStatCheck) {
-    const lvl = Number(user[`${obj.stat}_lvl`]) || 1;
-    if (lvl < (obj.min_level || 0)) {
-      return { status: 403, body: { message: `Requiere ${String(obj.stat).toUpperCase()} nivel ${obj.min_level}` } };
-    }
-  }
-
-  // stat_check completes on accept; timed pacts get a deadline.
-  const initialStatus = isStatCheck ? 'completed' : 'accepted';
-  const deadline = q.time_limit_hours
-    ? `CURRENT_TIMESTAMP + INTERVAL '${parseInt(q.time_limit_hours, 10)} hours'`
-    : 'NULL';
-
-  const ins = await client.query(
+  const { rowCount } = await client.query(
     `INSERT INTO user_npc_quests (run_id, quest_id, status, current_value, deadline_at)
-     VALUES ($1, $2, $3, $4, ${deadline})
-     ON CONFLICT (run_id, quest_id) DO NOTHING
-     RETURNING status`,
-    [run.id, questId, initialStatus, isStatCheck ? objectiveTarget(obj) : 0]
+     VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP + make_interval(hours => $5::int))
+     ON CONFLICT (run_id, quest_id) DO NOTHING`,
+    [run.id, questId, status, done, quest.time_limit_hours]
   );
-  if (ins.rowCount === 0) return { status: 400, body: { message: 'Ya aceptaste esta misión' } };
+  if (rowCount === 0) return { status: 400, body: { message: 'Ya aceptaste esta misión' } };
 
-  return { status: 200, body: { message: 'Misión aceptada', quest_id: questId, status: initialStatus } };
+  return { status: 200, body: { message: 'Misión aceptada', quest_id: questId, status } };
 }
 
 /** Claim a completed quest (atomic claim gate + payout). */

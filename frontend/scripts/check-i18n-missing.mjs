@@ -32,9 +32,9 @@ const firstArgument = (text, from) => {
 };
 
 /** Literales que pueden ser la clave: no los que se comparan (`tipo === 'coins' ? …`), los de otra
- *  llamada ni los trozos de una clave que se construye con `+`. */
+ *  llamada ni los trozos de una clave que se construye con `+` o con una plantilla. */
 const literals = (argument) => {
-  const outer = argument.replace(/\([^()]*\)/g, '()');
+  const outer = argument.replace(/`[^`]*`/g, '``').replace(/\([^()]*\)/g, '()');
   return [...outer.matchAll(/([=!]==?\s*|\+\s*)?(['"])([\w.-]+)\2(\s*\+)?/g)].filter(m => !m[1] && !m[4]).map(m => m[3]);
 };
 

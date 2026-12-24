@@ -8,7 +8,7 @@ import {
   markNpcNodeVisited, describeEngaged,
 } from './utils/campaignEngine.js';
 import { prestigeEligibility, prestigeCoinMultiplier, GEAR_TYPES, CONSUMABLE_TYPES, GEMS_PER_PRESTIGE } from './utils/prestigeRules.js';
-import { getNpcWithQuests, acceptQuest, claimQuest } from './utils/campaignQuests.js';
+import { getNpcWithQuests, loadQuests, acceptQuest, claimQuest } from './utils/campaignQuests.js';
 
 const router = express.Router();
 
@@ -104,7 +104,7 @@ router.get('/map', authenticate, async (req, res) => {
         else status = 'locked';
         return {
           id: n.id, slug: n.slug, type: n.type, zone_id: n.zone_id,
-          map_x: n.map_x, map_y: n.map_y, pack: n.pack || {}, requires: n.requires || {},
+          map_x: n.map_x, map_y: n.map_y, pack: n.pack || {}, requires: n.requires || {}, rewards: n.rewards || {},
           enemy: n.enemy_slug && {
             slug: n.enemy_slug, family: n.enemy_family, tier: n.enemy_tier, name: n.enemy_name, art: n.enemy_art,
           },
@@ -116,9 +116,13 @@ router.get('/map', authenticate, async (req, res) => {
 
       return {
         run: { id: run.id, campaign_slug: run.campaign_slug, path: run.path, prestige_level: run.prestige_level, completed: !!run.completed_at },
+        // Lo que da y lo que quita cada senda, para contarlo antes de elegir.
+        paths: run.campaign_config?.path || {},
         zones: zonesRes.rows,
         nodes,
         edges: edgesRes.rows,
+        // Las que se pueden aceptar, están en marcha o tienen premio por recoger.
+        quests: (await loadQuests(client, run, user)).filter((q) => ['available', 'accepted', 'completed'].includes(q.state)),
       };
     });
 
@@ -222,18 +226,26 @@ router.get('/bestiary', authenticate, async (req, res) => {
       `SELECT e.slug, e.family, e.tier, e.name, e.description, e.art,
               e.weakness_stat, e.resist_stat,
               COALESCE(b.kills, 0) AS kills,
-              (b.user_id IS NOT NULL) AS discovered
+              (b.user_id IS NOT NULL) AS discovered,
+              home.zone
        FROM enemy_types e
        LEFT JOIN user_bestiary b ON b.enemy_type_id = e.id AND b.user_id = $1
+       LEFT JOIN LATERAL (
+         -- Dónde se encuentra por primera vez.
+         SELECT json_build_object('slug', z.slug, 'name', z.name, 'path', z.path_required) AS zone, z.act, z.order_index, n.map_x
+         FROM campaign_nodes n JOIN campaign_zones z ON z.id = n.zone_id
+         WHERE n.enemy_type_id = e.id
+         ORDER BY z.act, z.order_index, n.map_x LIMIT 1
+       ) home ON TRUE
        WHERE e.campaign_id = $2
-       ORDER BY e.tier ASC, e.family ASC, e.slug ASC`,
+       ORDER BY home.act NULLS LAST, home.order_index, home.map_x, e.slug`,
       [req.user.id, campaignId]
     );
 
     const enemies = rows.rows.map((r) =>
       r.discovered
         ? r
-        : { slug: r.slug, family: r.family, tier: r.tier, discovered: false, kills: 0, name: null, description: null }
+        : { slug: r.slug, family: r.family, tier: r.tier, zone: r.zone, discovered: false, kills: 0, name: null, description: null }
     );
     res.json({
       total: rows.rows.length,

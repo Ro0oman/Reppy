@@ -7,12 +7,11 @@ export const useCampaignStore = defineStore('campaign', {
   state: () => ({
     run: null,
     engaged: null,      // { node, enemy, progress, rates, weakness_bonus } — the single active target
-    map: null,          // { run, zones, nodes, edges }
+    map: null,          // { run, paths, zones, nodes, edges, quests }
     bestiary: null,     // { total, discovered, enemies: [...] }
     prestigeStatus: null, // requisitos + lo que se perdería (GET /prestige-status)
     loadingStatus: false,
     loadingMap: false,
-    loadingBestiary: false,
     engaging: false,
   }),
 
@@ -40,15 +39,18 @@ export const useCampaignStore = defineStore('campaign', {
       }
     },
 
+    /** Devuelve si se ha podido cargar. */
     async fetchMap(force = false) {
-      if (this.loadingMap && !force) return;
+      if (this.loadingMap && !force) return true;
       this.loadingMap = true;
       try {
         const { data } = await axios.get('/api/campaign/map');
         this.map = data;
         this.run = data.run;
+        return true;
       } catch (e) {
         console.error('[campaign] fetchMap failed', e);
+        return false;
       } finally {
         this.loadingMap = false;
       }
@@ -113,16 +115,15 @@ export const useCampaignStore = defineStore('campaign', {
       }
     },
 
-    async fetchBestiary(force = false) {
-      if (this.loadingBestiary && !force) return;
-      this.loadingBestiary = true;
+    /** Devuelve si se ha podido cargar. */
+    async fetchBestiary() {
       try {
         const { data } = await axios.get('/api/campaign/bestiary');
         this.bestiary = data;
+        return true;
       } catch (e) {
         console.error('[campaign] fetchBestiary failed', e);
-      } finally {
-        this.loadingBestiary = false;
+        return false;
       }
     },
 

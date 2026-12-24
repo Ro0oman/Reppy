@@ -2,6 +2,7 @@
 // Solo corre contra una BD en localhost.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { HAS_DB, startApi } from './helpers/api.mjs';
 
 const opts = { skip: !HAS_DB, timeout: 30000 };
@@ -40,10 +41,11 @@ const fighter = async (name) => {
     [runId, nodeId]);
   return { id, runId };
 };
-const quest = async (runId, objective, { deadline = null, penalty = {} } = {}) => {
-  const { id } = await one(
-    'INSERT INTO npc_quests (npc_id, slug, objective, penalty) VALUES ($1, $2, $3, $4) RETURNING id',
-    [npcId, `q_${run}_${Math.random().toString(36).slice(2)}`, objective, penalty]);
+const offer = async (objective, { penalty = {}, hours = null } = {}) => (await one(
+  'INSERT INTO npc_quests (npc_id, slug, objective, penalty, time_limit_hours) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+  [npcId, `q_${run}_${Math.random().toString(36).slice(2)}`, objective, penalty, hours])).id;
+const quest = async (runId, objective, { deadline = null, penalty } = {}) => {
+  const id = await offer(objective, { penalty });
   return (await one(
     `INSERT INTO user_npc_quests (run_id, quest_id, status, deadline_at) VALUES ($1, $2, 'accepted', $3) RETURNING id`,
     [runId, id, deadline])).id;
@@ -108,4 +110,53 @@ test('un pacto vencido no avanza y su castigo se aplica una sola vez', opts, asy
   assert.equal(user.reppy_coins, before - 300);
   assert.equal(Number(user.damage_multiplier), 0.75);
   assert.equal((await questState(pact)).status, 'failed');
+});
+
+test('una misión de matar cuenta lo que ya se había derrotado en la vuelta', opts, async () => {
+  const { id, runId } = await fighter('madrugador');
+  await log(id);
+  await log(id, 10, 'dips');
+  const goblins = await offer({ type: 'kill', family: 'goblin', count: 3 });
+  assert.equal((await api.call('POST', `/campaign/quests/${goblins}/accept`, { as: id })).json.status, 'accepted');
+  const state = () => one('SELECT status, current_value FROM user_npc_quests WHERE run_id = $1 AND quest_id = $2', [runId, goblins]);
+  assert.deepEqual(await state(), { status: 'accepted', current_value: 2 });
+  await log(id, 10, 'dips');
+  assert.deepEqual(await state(), { status: 'completed', current_value: 3 });
+
+  // Con todos ya derrotados, aceptarla basta para poder cobrarla.
+  const all = await offer({ type: 'kill', count: 3 });
+  assert.equal((await api.call('POST', `/campaign/quests/${all}/accept`, { as: id })).json.status, 'completed');
+  assert.equal((await api.call('POST', `/campaign/quests/${all}/claim`, { as: id })).status, 200);
+});
+
+test('una misión aceptada antes de este arreglo se pone al día con la siguiente serie', opts, async () => {
+  const { id, runId } = await fighter('atascado');
+  await log(id);
+  await log(id, 10, 'dips');
+  const stuck = await quest(runId, { type: 'kill', family: 'goblin', count: 2 });
+  await api.query("UPDATE user_node_progress SET status = 'available' WHERE run_id = $1", [runId]);
+  await log(id);
+  assert.deepEqual(await questState(stuck), { status: 'completed', current_value: 2 });
+});
+
+test('un pacto con plazo no se ofrece si ya no quedan enemigos para cumplirlo', opts, async () => {
+  const { id, runId } = await fighter('tardon');
+  const pact = await offer({ type: 'kill', family: 'goblin', count: 3 }, { hours: 48, penalty: { coins: 100 } });
+  const state = async () => (await api.call('GET', `/campaign/npcs/npc_${run}`, { as: id })).json.quests.find((q) => q.id === pact).state;
+  assert.equal(await state(), 'available');
+  await log(id);
+  assert.equal(await state(), 'locked');
+  assert.equal((await api.call('POST', `/campaign/quests/${pact}/accept`, { as: id })).status, 403);
+  assert.equal(await one('SELECT 1 FROM user_npc_quests WHERE run_id = $1 AND quest_id = $2', [runId, pact]), undefined);
+});
+
+test('en la campaña hay enemigos de sobra para cada misión de matar', () => {
+  const { zones, quests, enemy_types: types } = JSON.parse(readFileSync(new URL('../data/campaigns/main-campaign.json', import.meta.url)));
+  const enemies = zones.flatMap((zone) => zone.nodes.filter((node) => node.enemy)
+    .map((node) => ({ zone: zone.slug, count: node.pack?.count || 1, ...types.find((type) => type.slug === node.enemy) })));
+  for (const { slug, objective } of quests.filter((q) => q.objective.type === 'kill')) {
+    const there = enemies.filter((e) => ['family', 'zone', 'tier'].every((key) => !objective[key] || e[key] === objective[key]))
+      .reduce((sum, e) => sum + e.count, 0);
+    assert.ok(there >= objective.count, `${slug} pide ${objective.count} y solo hay ${there}`);
+  }
 });

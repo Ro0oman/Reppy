@@ -11,10 +11,11 @@ import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import pool, { query, withTransaction } from '../db.js';
 import { syncBossHealth } from '../utils/boss.js';
-import { getActiveRun, ensureActiveRun } from '../utils/campaignEngine.js';
+import { ensureActiveRun, engageNode } from '../utils/campaignEngine.js';
 import { getLocalDateString } from '../utils/date.js';
 import { applySchema } from '../utils/schema.js';
 import { recalculateUserStats } from '../utils/stats.js';
+import { getUserWithGear } from '../utils/user.js';
 
 const { hostname } = new URL(process.env.DATABASE_URL || 'postgres://sin-definir');
 if (!['localhost', '127.0.0.1'].includes(hostname)) {
@@ -254,18 +255,29 @@ async function compete() {
             ('demo', 'demo_leo', 'damage', 5000, 6120, 4310, 'finished', 'demo', 200, 1, NOW() - INTERVAL '4 days', NOW() - INTERVAL '3 days', NOW() - INTERVAL '3 days')`);
 }
 
-/** Primeros nodos de la campaña superados, para que el mapa no salga vacío. */
+/** Nora va por la segunda zona: lo anterior superado, una pelea a medias y una misión por cobrar. */
 async function startCampaign() {
-  await withTransaction((client) => ensureActiveRun(client, 'demo'));
-  const run = await getActiveRun({ query }, 'demo');
+  const run = await withTransaction((client) => ensureActiveRun(client, 'demo'));
   if (!run) return;
   await query(
     `INSERT INTO user_node_progress (run_id, node_id, status, kills, cleared_at)
-     SELECT $1, id, 'cleared', 3, NOW() - INTERVAL '2 days' FROM campaign_nodes WHERE slug = ANY($2) ON CONFLICT DO NOTHING`,
-    [run.id, ['forest-entrance', 'wolf-den', 'spider-nest', 'elara-camp']]);
+     SELECT $1, id, 'cleared', CASE WHEN enemy_type_id IS NULL THEN 0 ELSE COALESCE((pack->>'count')::int, 1) END, NOW() - INTERVAL '2 days'
+     FROM campaign_nodes WHERE slug = ANY($2) ON CONFLICT DO NOTHING`,
+    [run.id, ['forest-entrance', 'wolf-den', 'spider-nest', 'elara-camp', 'bandit-ambush', 'shaman-grove', 'troll-bridge']]);
   await query(
     `INSERT INTO user_bestiary (user_id, enemy_type_id, kills)
-     SELECT 'demo', id, 3 FROM enemy_types WHERE slug IN ('forest-goblin', 'dire-wolf') ON CONFLICT DO NOTHING`);
+     SELECT 'demo', n.enemy_type_id, SUM(p.kills) FROM user_node_progress p JOIN campaign_nodes n ON n.id = p.node_id
+     WHERE p.run_id = $1 AND n.enemy_type_id IS NOT NULL GROUP BY n.enemy_type_id ON CONFLICT DO NOTHING`, [run.id]);
+  await query(
+    `INSERT INTO user_npc_quests (run_id, quest_id, status, current_value)
+     SELECT $1, id, CASE slug WHEN 'elara-clear-bandits' THEN 'claimed' ELSE 'completed' END, (objective->>'count')::int
+     FROM npc_quests WHERE slug IN ('elara-clear-bandits', 'elara-wolf-cull') ON CONFLICT DO NOTHING`, [run.id]);
+
+  const { rows: [warlord] } = await query("SELECT id FROM campaign_nodes WHERE slug = 'warlord-camp'");
+  const user = await getUserWithGear('demo');
+  const { status, body } = await withTransaction((client) => engageNode(client, 'demo', warlord.id, user));
+  if (status !== 200) throw new Error(body.message);
+  await query('UPDATE user_node_progress SET enemy_current_hp = enemy_total_hp * 0.62 WHERE run_id = $1 AND node_id = $2', [run.id, warlord.id]);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -292,8 +304,8 @@ for (const person of PEOPLE) {
 }
 await socialize();
 await compete();
-await startCampaign();
 for (const { id } of PEOPLE) await recalculateUserStats(id);
+await startCampaign(); // después de tener nivel: sin él no se abren sus paradas
 // Los puntos de nivel y los avisos que acaba de crear el recálculo no son de ahora.
 await query("DELETE FROM notifications WHERE user_id = ANY($1) AND created_at > NOW() - INTERVAL '5 minutes'", [PEOPLE.map(({ id }) => id)]);
 await syncBossHealth();

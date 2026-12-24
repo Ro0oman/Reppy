@@ -392,8 +392,8 @@
     {
       "slug": "aldric-valor", "npc": "sir-aldric", "chain_slug": "aldric-honor", "chain_step": 2, "path_required": "light",
       "name": { "es": "Valor ante la caída", "en": "Valor Against the Fallen" },
-      "description": { "es": "Derrota a 5 caballeros corruptos en la Ciudadela.", "en": "Defeat 5 corrupted knights in the Citadel." },
-      "objective": { "type": "kill", "family": "knight", "zone": "act3-citadel", "count": 5 },
+      "description": { "es": "Derrota a los 4 caballeros corruptos de la Ciudadela.", "en": "Defeat the 4 corrupted knights in the Citadel." },
+      "objective": { "type": "kill", "family": "knight", "zone": "act3-citadel", "count": 4 },
       "rewards": { "coins": 1300, "gems": 10, "xp": 260, "buff": { "multiplier": 1.3, "hours": 24 } },
       "penalty": {}, "requires_quest_slug": "aldric-vigil"
     },

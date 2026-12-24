@@ -1,91 +1,88 @@
 <template>
-  <div class="battle-view relative min-h-screen">
-    <div class="bg-dungeon fixed inset-0 -z-10"></div>
+  <div class="os-page">
+    <PageHead :title="i18n.t('ach_title')" :subtitle="list.length ? i18n.t('ach_count', { done: done.length, total: list.length }) : ''"
+      :back="{ name: 'profile', params: { lang: i18n.locale } }" />
 
-    <div class="mx-auto w-full max-w-md space-y-3 px-3 pb-24 pt-3 lg:max-w-3xl lg:px-6">
-      <RpgTopBar />
+    <EmptyState v-if="failed" :icon="CloudOff" :title="i18n.t('ach_load_failed')">
+      <button type="button" class="os-command os-command--secondary" @click="load">{{ i18n.t('x_retry') }}</button>
+    </EmptyState>
+    <div v-else-if="!list.length" class="space-y-3" :aria-label="i18n.t('ach_loading')"><div v-for="n in 6" :key="n" class="h-20 animate-pulse rounded-xl bg-[var(--os-panel)]"></div></div>
 
-      <header class="text-center">
-        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
-          {{ i18n.t('ach_title') }}
-        </h1>
-        <p v-if="list.length" class="mt-0.5 text-xs font-semibold text-white/40">
-          {{ i18n.t('ach_count', { done: doneCount, total: list.length }) }}
-        </p>
-      </header>
-
-      <p v-if="loading && !list.length" class="py-16 text-center text-sm text-white/50">{{ i18n.t('ach_loading') }}</p>
-
-      <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div v-for="a in list" :key="a.key"
-          :class="['relative overflow-hidden rounded-2xl border p-3 transition', a.unlocked_at ? 'border-white/15 bg-black/45' : 'border-white/5 bg-black/20']">
-          <div class="flex items-start gap-3">
-            <div :class="['tier-medal mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full', `tier-${a.tier}`, a.unlocked_at ? '' : 'opacity-30 grayscale']">
-              <Trophy class="h-5 w-5 text-white" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <p :class="['truncate text-sm font-bold', a.unlocked_at ? 'text-white' : 'text-white/45']">{{ i18n.t('ach_name_' + a.key) }}</p>
-              <p class="text-xs text-white/50">{{ i18n.t('ach_desc_' + a.metric, { n: fmt(a.target) }) }}</p>
-              <div v-if="!a.unlocked_at" class="mt-1.5">
-                <div class="h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div class="h-full rounded-full bg-orange-400/80" :style="{ width: pct(a) + '%' }"></div>
-                </div>
-                <p class="mt-0.5 text-xs tabular-nums text-white/35">{{ fmt(a.progress) }} / {{ fmt(a.target) }}</p>
-              </div>
-              <p v-else class="mt-1 text-xs text-emerald-300/80">{{ i18n.t('ach_unlocked_on', { date: dateOf(a.unlocked_at) }) }}</p>
-              <p v-if="a.title" :class="['mt-1 text-xs font-bold', a.unlocked_at ? '' : 'opacity-40']">
-                🏷️ {{ i18n.t('ach_reward_title', { name: '' }) }}<span :class="a.title.css_value">{{ a.title.name }}</span>
-              </p>
-            </div>
-          </div>
+    <template v-for="group in groups" v-else :key="group.title">
+      <section v-if="group.items.length">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 class="os-section">{{ i18n.t(group.title) }}</h2>
+          <button v-if="group.more" type="button" class="os-command os-command--sm os-command--quiet -my-2" :aria-expanded="showAll" @click="showAll = !showAll">
+            {{ showAll ? i18n.t('ach_less') : i18n.t('ach_all', { n: pending.length }) }}
+          </button>
         </div>
-      </div>
-    </div>
+        <ul class="os-card os-rows px-4">
+          <li v-for="item in group.items" :key="item.key" class="flex items-start gap-3 py-3.5">
+            <span class="os-tile medal" :class="`medal--${item.tier}`"><component :is="ICONS[item.metric] || Trophy" class="h-5 w-5" /></span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium text-foreground">{{ i18n.t(`ach_name_${item.key}`) }}</p>
+              <p class="text-sm text-muted">{{ i18n.tn(`ach_desc_${item.metric}`, item.target) }}</p>
+              <div v-if="!item.unlocked_at" class="mt-2 flex items-center gap-3">
+                <div class="os-minibar flex-1"><i :style="{ width: `${percent(item)}%` }"></i></div>
+                <span class="os-num shrink-0 text-xs text-muted">{{ i18n.n(item.progress, 0) }} / {{ i18n.n(item.target, 0) }}</span>
+              </div>
+              <p v-if="item.title" class="mt-1.5 flex items-center gap-1.5 text-sm text-muted"><Tag class="h-3.5 w-3.5 shrink-0" />{{ i18n.t(item.unlocked_at ? 'ach_title_won' : 'ach_title_reward', { name: item.title.name }) }}</p>
+            </div>
+            <time v-if="item.unlocked_at" :datetime="item.unlocked_at" class="shrink-0 pt-0.5 text-sm text-muted">{{ dateOf(item.unlocked_at) }}</time>
+          </li>
+        </ul>
+      </section>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import axios from 'axios';
-import { Trophy } from 'lucide-vue-next';
-import RpgTopBar from '@/components/battle/RpgTopBar.vue';
+import { CalendarDays, CloudOff, Dumbbell, Flame, PawPrint, RotateCcw, Swords, Tag, TrendingUp, Trophy, Users } from 'lucide-vue-next';
+import EmptyState from '@/components/os/EmptyState.vue';
+import PageHead from '@/components/os/PageHead.vue';
 import { useI18nStore } from '@/stores/i18n';
 
+// Los logros: el siguiente de cada tipo, del más cercano al más lejano, y luego los conseguidos.
 const i18n = useI18nStore();
 const list = ref([]);
-const loading = ref(true);
-const doneCount = computed(() => list.value.filter((a) => a.unlocked_at).length);
-const fmt = (n) => Number(n).toLocaleString(i18n.locale === 'en' ? 'en' : 'es');
-const pct = (a) => Math.round((a.progress / a.target) * 100);
-const dateOf = (iso) => new Date(iso).toLocaleDateString(i18n.locale === 'en' ? 'en' : 'es');
+const failed = ref(false);
+const showAll = ref(false);
 
-onMounted(async () => {
+const ICONS = { total_reps: Dumbbell, level: TrendingUp, prestige: RotateCcw, kills: Swords, species: PawPrint, training_days: CalendarDays, best_streak: Flame, friends: Users };
+
+const percent = ({ progress, target }) => Math.min(100, (progress / target) * 100);
+const done = computed(() => list.value.filter((item) => item.unlocked_at).sort((a, b) => new Date(b.unlocked_at) - new Date(a.unlocked_at) || b.tier - a.tier));
+const pending = computed(() => list.value.filter((item) => !item.unlocked_at).sort((a, b) => percent(b) - percent(a)));
+const groups = computed(() => {
+  const next = pending.value.filter((item) => !pending.value.some((other) => other.metric === item.metric && other.target < item.target));
+  return [
+    { title: 'ach_next', items: showAll.value ? pending.value : next, more: pending.value.length > next.length },
+    { title: 'ach_done', items: done.value },
+  ];
+});
+const dateOf = (iso) => new Date(iso).toLocaleDateString(i18n.locale === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+
+const load = async () => {
   try {
     const { data } = await axios.get('/api/achievements');
-    // Primero los desbloqueados (recientes arriba), luego los más cercanos a cumplirse.
-    list.value = [...data.achievements].sort((a, b) => {
-      if (!!a.unlocked_at !== !!b.unlocked_at) return a.unlocked_at ? -1 : 1;
-      if (a.unlocked_at) return new Date(b.unlocked_at) - new Date(a.unlocked_at);
-      return pct(b) - pct(a);
-    });
-  } catch (e) {
-    console.error('[achievements] load failed', e);
-  } finally {
-    loading.value = false;
+    list.value = data.achievements;
+    failed.value = false;
+  } catch (error) {
+    console.error('[achievements] load failed', error);
+    failed.value = true;
   }
-});
+};
+onMounted(load);
 </script>
 
 <style scoped>
-.bg-dungeon {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(124, 45, 18, 0.45), transparent 60%),
-    linear-gradient(180deg, #14100c 0%, #0a0705 60%, #050303 100%);
-}
-.tier-medal { background: #7c4a20; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15); }
-.tier-1 { background: #a8672a; }
-.tier-2 { background: #8a9199; }
-.tier-3 { background: #d4a017; }
-.tier-4 { background: #c0262d; }
-.tier-5 { background: conic-gradient(from 0deg, #a78bfa, #38bdf8, #34d399, #fbbf24, #f472b6, #a78bfa); }
+/* El borde dice la categoría: bronce, plata, oro, carmesí o prismático. */
+.medal { border: 2px solid var(--metal); }
+.medal--1 { --metal: #a8672a; }
+.medal--2 { --metal: #8a9199; }
+.medal--3 { --metal: #d4a017; }
+.medal--4 { --metal: #c0262d; }
+.medal--5 { --metal: #8b7cf6; }
 </style>

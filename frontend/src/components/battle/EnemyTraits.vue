@@ -23,8 +23,8 @@ import { getRecentExercises } from '@/utils/lastLog';
 // A qué es débil el enemigo de campaña y qué resiste, con los ejercicios de la persona que cuentan.
 const props = defineProps({
   enemy: { type: Object, required: true },
-  // Cuánto multiplica ya el nivel de la persona en el atributo al que es débil.
-  weaknessBonus: { type: Number, default: 1 },
+  // Cuánto multiplica ya el nivel de la persona en el atributo al que es débil; sin él, no se cuenta.
+  weaknessBonus: { type: Number, default: null },
 });
 const i18n = useI18nStore();
 const auth = useAuthStore();
@@ -47,9 +47,9 @@ const traits = computed(() => {
       id: 'weak', icon: Crosshair, good: true, title: i18n.t('enemy_weak_to', { stat: statLabel(weak) }),
       lines: [
         names && i18n.t('enemy_weak_exercises', { names, n: i18n.n(1.4) }),
-        props.weaknessBonus > 1
+        props.weaknessBonus !== null && (props.weaknessBonus > 1
           ? i18n.t('enemy_weak_level', { stat: statLabel(weak), n: i18n.n(props.weaknessBonus, 2) })
-          : i18n.t('enemy_weak_level_none', { stat: statLabel(weak) }),
+          : i18n.t('enemy_weak_level_none', { stat: statLabel(weak) })),
       ].filter(Boolean),
     });
   }

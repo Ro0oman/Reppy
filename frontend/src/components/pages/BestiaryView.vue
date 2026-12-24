@@ -1,87 +1,92 @@
 <template>
-  <div class="battle-view relative min-h-screen">
-    <div class="bg-dungeon fixed inset-0 -z-10"></div>
+  <div class="os-page">
+    <PageHead :title="i18n.t('bestiary_title')" :subtitle="bestiary ? i18n.t('bestiary_count', { done: bestiary.discovered, total: bestiary.total }) : ''"
+      :back="{ name: 'campaign-map', params: { lang: i18n.locale } }" />
 
-    <div class="mx-auto w-full max-w-md space-y-3 px-3 pb-24 pt-3 lg:max-w-3xl lg:px-6">
-      <RpgTopBar />
-
-      <button type="button" @click="goToMap"
-        class="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-3 py-1.5 text-xs font-bold text-white/70 transition active:scale-95 hover:bg-white/5">
-        <ArrowLeft class="h-3.5 w-3.5" /> {{ i18n.t('campaign_back_to_map') }}
-      </button>
-
-      <header class="text-center">
-        <h1 class="bg-gradient-to-b from-amber-200 to-orange-500 bg-clip-text text-2xl font-bold tracking-tight text-transparent">
-          {{ i18n.t('bestiary_title') }}
-        </h1>
-        <p v-if="bestiary" class="mt-0.5 text-xs font-semibold text-white/40">
-          {{ bestiary.discovered }} / {{ bestiary.total }} {{ i18n.t('bestiary_discovered') }}
-        </p>
-      </header>
-
-      <div v-if="loading && !bestiary" class="flex justify-center py-16">
-        <div class="h-8 w-8 animate-spin rounded-full border-2 border-orange-400/40 border-t-orange-400"></div>
-      </div>
-
-      <div v-else class="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        <div v-for="e in enemies" :key="e.slug"
-          :class="['relative overflow-hidden rounded-2xl border p-3 text-center transition',
-                   e.discovered ? 'border-orange-500/25 bg-black/40' : 'border-white/5 bg-black/20']">
-          <div class="mb-1 text-4xl" :class="e.discovered ? '' : 'opacity-30 grayscale'">
-            {{ familyEmoji(e.family) }}
-          </div>
-          <p class="truncate text-sm font-bold" :class="e.discovered ? 'text-white/90' : 'text-white/30'">
-            {{ e.discovered ? tName(e.name) : '???' }}
-          </p>
-          <p class="text-xs text-white/35">
-            {{ i18n.t('campaign_tier') }} {{ e.tier }} · {{ e.family }}
-          </p>
-          <div v-if="e.discovered" class="mt-1 flex items-center justify-center gap-2 text-xs">
-            <span v-if="e.weakness_stat" class="rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-bold text-emerald-300">
-              ▼ {{ e.weakness_stat.toUpperCase() }}
-            </span>
-            <span class="font-bold tabular-nums text-white/50">×{{ e.kills }}</span>
-          </div>
-          <p v-else class="mt-1 text-xs text-white/25">{{ i18n.t('bestiary_undiscovered') }}</p>
-        </div>
-      </div>
+    <EmptyState v-if="failed && !bestiary" :icon="CloudOff" :title="i18n.t('bestiary_load_failed')">
+      <button type="button" class="os-command os-command--secondary" @click="load">{{ i18n.t('x_retry') }}</button>
+    </EmptyState>
+    <div v-else-if="!bestiary" class="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+      <div v-for="n in 12" :key="n" class="aspect-[3/4] animate-pulse rounded-xl bg-[var(--os-panel)]"></div>
     </div>
+
+    <section v-for="zone in zones" v-else :key="zone.slug">
+      <div class="mb-3 flex items-baseline justify-between gap-3">
+        <h2 class="os-section">{{ i18n.pick(zone.name) }}</h2>
+        <p class="shrink-0 text-sm text-muted">{{ i18n.t('campaign_kills_short', { n: zone.found, total: zone.enemies.length }) }}</p>
+      </div>
+      <p v-if="zone.path" class="-mt-2 mb-3 text-sm text-muted">{{ i18n.t('bestiary_path', { path: i18n.t(`campaign_path_${zone.path}`) }) }}</p>
+      <ul class="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+        <li v-for="enemy in zone.enemies" :key="enemy.slug" class="flex">
+          <component :is="enemy.discovered ? 'button' : 'div'" :type="enemy.discovered ? 'button' : undefined" class="os-card beast" @click="enemy.discovered && (open = enemy)">
+            <span class="beast__face" :class="{ 'beast__face--hidden': !enemy.discovered }">
+              <img v-if="artOf(enemy).image" :src="artOf(enemy).image" alt="" loading="lazy" class="h-full w-full object-cover" :style="{ objectPosition: artOf(enemy).focus }" />
+              <img v-else :src="artOf(enemy).icon" alt="" width="56" height="56" loading="lazy" />
+            </span>
+            <span class="block px-2.5 pb-2.5 pt-2 text-sm leading-snug">
+              <span class="block font-medium" :class="enemy.discovered ? 'text-foreground' : 'text-muted'">{{ enemy.discovered ? i18n.pick(enemy.name) : i18n.t('bestiary_undiscovered') }}</span>
+              <span class="block text-muted">{{ enemy.discovered ? i18n.tn('bestiary_kills', enemy.kills) : i18n.t(`enemy_family_${enemy.family}`) }}</span>
+            </span>
+          </component>
+        </li>
+      </ul>
+    </section>
+
+    <OsSheet :open="!!open" :title="open ? i18n.pick(open.name) : ''" :subtitle="open ? i18n.t(`enemy_family_${open.family}`) : ''" @close="open = null">
+      <template v-if="open">
+        <span class="os-arena beast__face beast__face--large">
+          <img v-if="artOf(open).image" :src="artOf(open).image" alt="" class="h-full w-full object-cover" :style="{ objectPosition: artOf(open).focus }" />
+          <img v-else :src="artOf(open).icon" alt="" width="112" height="112" />
+        </span>
+        <p v-if="i18n.pick(open.description)" class="mt-4 text-foreground">{{ i18n.pick(open.description) }}</p>
+        <dl class="os-rows my-4 text-sm">
+          <div class="flex justify-between gap-3 py-2.5"><dt class="text-muted">{{ i18n.t('bestiary_defeated') }}</dt><dd class="os-num text-foreground">{{ i18n.n(open.kills, 0) }}</dd></div>
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <dt class="text-muted">{{ i18n.t('bestiary_danger') }}</dt>
+            <dd class="flex gap-1" role="img" :aria-label="`${open.tier} / 5`"><i v-for="n in 5" :key="n" class="h-2 w-4 rounded-full" :class="n <= open.tier ? 'bg-[var(--os-danger)]' : 'bg-[var(--os-panel-raised)]'"></i></dd>
+          </div>
+          <div v-if="open.zone" class="flex justify-between gap-3 py-2.5"><dt class="text-muted">{{ i18n.t('bestiary_lives') }}</dt><dd class="text-right text-foreground">{{ i18n.pick(open.zone.name) }}</dd></div>
+        </dl>
+        <EnemyTraits :enemy="open" />
+      </template>
+    </OsSheet>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { ArrowLeft } from 'lucide-vue-next';
-import RpgTopBar from '@/components/battle/RpgTopBar.vue';
+import { computed, onMounted, ref } from 'vue';
+import { CloudOff } from 'lucide-vue-next';
+import EnemyTraits from '@/components/battle/EnemyTraits.vue';
+import EmptyState from '@/components/os/EmptyState.vue';
+import OsSheet from '@/components/os/OsSheet.vue';
+import PageHead from '@/components/os/PageHead.vue';
 import { useCampaignStore } from '@/stores/campaign';
 import { useI18nStore } from '@/stores/i18n';
+import { enemyArt as artOf } from '@/utils/enemyArt';
 
-const router = useRouter();
+// Todos los enemigos de la campaña, por zonas: los que aún no se han derrotado salen en sombra.
 const campaign = useCampaignStore();
 const i18n = useI18nStore();
 
-const loading = computed(() => campaign.loadingBestiary);
+const open = ref(null);
+const failed = ref(false);
 const bestiary = computed(() => campaign.bestiary);
-const enemies = computed(() => bestiary.value?.enemies || []);
+const load = async () => { failed.value = !(await campaign.fetchBestiary()); };
 
-const tName = (v) => (v && typeof v === 'object') ? (v[i18n.locale] || v.es || v.en || '') : (v || '');
+const zones = computed(() => {
+  const bySlug = {};
+  for (const enemy of bestiary.value.enemies) (bySlug[enemy.zone?.slug || ''] ||= []).push(enemy);
+  return Object.entries(bySlug).map(([slug, enemies]) => ({ slug, ...enemies[0].zone, enemies, found: enemies.filter((enemy) => enemy.discovered).length }));
+});
 
-const FAMILY_EMOJI = {
-  goblin: '👺', skeleton: '💀', zombie: '🧟', spider: '🕷️',
-  bandit: '🗡️', demon: '😈', knight: '🛡️', minion: '👹',
-};
-const familyEmoji = (f) => FAMILY_EMOJI[f] || '👾';
-
-const goToMap = () => router.push({ name: 'campaign-map', params: { lang: i18n.locale } });
-
-onMounted(() => campaign.fetchBestiary());
+onMounted(load);
 </script>
 
 <style scoped>
-.bg-dungeon {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(124, 45, 18, 0.45), transparent 60%),
-    linear-gradient(180deg, #14100c 0%, #0a0705 60%, #050303 100%);
-}
+.beast { display: flex; width: 100%; flex-direction: column; overflow: hidden; text-align: left; transition: border-color 0.16s var(--os-ease); }
+button.beast:hover { border-color: var(--os-line-strong); }
+.beast__face { display: grid; width: 100%; aspect-ratio: 1; place-items: center; overflow: hidden; background: var(--os-panel-raised); }
+.beast__face--hidden { background: transparent; }
+.beast__face--hidden img { opacity: 0.16; }
+.beast__face--large { aspect-ratio: 16 / 9; border-radius: 12px; }
 </style>

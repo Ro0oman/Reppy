@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="os-sheet" appear @after-enter="emit('opened')">
-      <div v-if="open" class="os-sheet-layer" :style="{ zIndex }" @click.self="close" @keydown.esc.stop="close" @keydown.tab="trapFocus">
+      <div v-if="open" class="os-sheet-layer" :style="{ zIndex }" @click.self="close">
         <section ref="panel" :role="role" aria-modal="true" :aria-labelledby="title ? titleId : undefined" :aria-label="title ? undefined : label"
           tabindex="-1" class="os-sheet" :class="`os-sheet--${size}`" v-bind="$attrs">
           <header v-if="title || closeButton" class="os-sheet__head">
@@ -21,9 +21,12 @@
 </template>
 
 <script>
-// Cuántas hojas hay abiertas: la página vuelve a desplazarse al cerrar la última.
-let openSheets = 0;
+// Las hojas abiertas, en orden (de cada una, su manejador de teclado). El teclado es de la de
+// arriba esté donde esté el foco: el botón que lo tenía puede haber desaparecido. Y la página
+// vuelve a desplazarse al cerrar la última.
+const openSheets = [];
 let sheetCount = 0;
+const onKeydown = (event) => { if (!event.defaultPrevented && !event.isComposing) openSheets.at(-1)?.(event); };
 </script>
 
 <script setup>
@@ -58,9 +61,11 @@ const close = () => { if (props.dismissible) emit('close'); };
 
 const lock = async () => {
   returnFocusTo = document.activeElement;
-  openSheets += 1;
   locked = true;
-  document.body.style.overflow = 'hidden';
+  if (openSheets.push(onKey) === 1) {
+    window.addEventListener('keydown', onKeydown);
+    document.body.style.overflow = 'hidden';
+  }
   await nextTick();
   // Un campo con autofocus dentro de la hoja tiene prioridad.
   if (!panel.value?.contains(document.activeElement)) panel.value?.focus({ preventScroll: true });
@@ -69,8 +74,11 @@ const lock = async () => {
 const unlock = () => {
   if (!locked) return;
   locked = false;
-  openSheets -= 1;
-  if (openSheets === 0) document.body.style.overflow = '';
+  openSheets.splice(openSheets.indexOf(onKey), 1);
+  if (!openSheets.length) {
+    window.removeEventListener('keydown', onKeydown);
+    document.body.style.overflow = '';
+  }
   returnFocusTo?.focus?.({ preventScroll: true });
   returnFocusTo = null;
 };
@@ -78,11 +86,16 @@ const unlock = () => {
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 const trapFocus = (event) => {
   const items = [...(panel.value?.querySelectorAll(FOCUSABLE) || [])].filter((el) => el.offsetParent !== null);
-  if (!items.length) { event.preventDefault(); return; }
-  const first = items[0];
-  const last = items[items.length - 1];
-  if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) { event.preventDefault(); last.focus(); }
-  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  const [first, last] = [items[0], items.at(-1)];
+  const focused = document.activeElement;
+  const leaving = event.shiftKey ? focused === first || focused === panel.value : focused === last;
+  if (items.length && !leaving && panel.value.contains(focused)) return;
+  event.preventDefault();
+  (event.shiftKey ? last : first)?.focus();
+};
+const onKey = (event) => {
+  if (event.key === 'Escape') close();
+  else if (event.key === 'Tab') trapFocus(event);
 };
 
 watch(() => props.open, (isOpen) => {

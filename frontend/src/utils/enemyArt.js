@@ -75,3 +75,9 @@ export const enemyArt = (enemy) => {
 };
 
 export const npcIcon = (slug) => icon(NPCS[slug] || 'hooded-assassin');
+
+/** Lo que se dibuja de un nodo del mapa: su enemigo, su personaje o la encrucijada. */
+export const nodeArt = (node) => {
+  if (node.enemy) return enemyArt(node.enemy);
+  return { image: null, focus: '', icon: node.npc ? npcIcon(node.npc.slug) : icon('direction-signs') };
+};

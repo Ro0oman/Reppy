@@ -479,7 +479,7 @@ CREATE TABLE IF NOT EXISTS npc_quests (
     chain_step          SMALLINT DEFAULT 1,
     name                JSONB NOT NULL DEFAULT '{}'::jsonb,
     description         JSONB NOT NULL DEFAULT '{}'::jsonb,
-    objective           JSONB NOT NULL DEFAULT '{}'::jsonb, -- {type:'kill',family,zone,count} | reps | damage | clear_node | stat_check | streak
+    objective           JSONB NOT NULL DEFAULT '{}'::jsonb, -- {type:'kill',family,zone,count} | reps | damage | clear_node | stat_check
     time_limit_hours    INTEGER,                            -- dark-path pacts only
     path_required       VARCHAR(10),                        -- NULL | light | dark
     rewards             JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -1151,6 +1151,18 @@ UPDATE enemy_types SET art = jsonb_set(art, '{image}', '"/images/bosses/coloso_v
   WHERE art->>'image' = '/images/bosses/coloso_volcanico.png';
 UPDATE boss_fights SET image_url = '/images/bosses/coloso_volcanico.webp'
   WHERE image_url = '/images/bosses/coloso_volcanico.png';
+
+-- «Valor ante la caída» pedía 5 caballeros y en la Ciudadela solo hay 4: no se podía completar.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM app_migrations WHERE id = '2026-12-aldric-cuatro-caballeros') THEN
+    UPDATE npc_quests
+      SET objective = jsonb_set(objective, '{count}', '4'),
+          description = '{"es": "Derrota a los 4 caballeros corruptos de la Ciudadela.", "en": "Defeat the 4 corrupted knights in the Citadel."}'
+      WHERE slug = 'aldric-valor' AND objective->>'count' = '5';
+    INSERT INTO app_migrations (id) VALUES ('2026-12-aldric-cuatro-caballeros');
+  END IF;
+END $$;
 
 -- El email se compara sin mayúsculas al entrar y al registrarse.
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
