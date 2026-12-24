@@ -40,8 +40,8 @@
           <ExerciseSigil :exercise="exercise" :size="44" />
           <div class="min-w-0"><h3 class="font-semibold text-foreground">{{ i18n.t('qs_opt_log_t') }}</h3><p class="text-sm text-muted">{{ nameOf(exercise) }}</p></div>
         </div>
-        <div class="mt-3 grid grid-cols-3 gap-2" role="group" :aria-label="i18n.t('qs_reps')">
-          <button v-for="n in [5, 10, 20]" :key="n" type="button" class="pick text-center text-lg font-semibold tabular-nums" :aria-pressed="reps === n" :disabled="saving" @click="reps = n">{{ n }}</button>
+        <div class="mt-3 grid auto-cols-fr grid-flow-col gap-2" role="group" :aria-label="i18n.t('qs_reps')">
+          <button v-for="n in amounts" :key="n" type="button" class="pick text-center text-lg font-semibold tabular-nums" :aria-pressed="reps === n" :disabled="saving" @click="reps = n">{{ n }}</button>
         </div>
         <button type="button" class="os-command mt-3 w-full" :disabled="saving" @click="logFirst">{{ i18n.t('qs_log_cta', { n: reps }) }}</button>
       </section>
@@ -73,6 +73,7 @@ import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { countedSet, settleCount } from '@/utils/countedSet';
 import { getLocalDateString } from '@/utils/dateUtils.js';
 import { markPushPromptEligible } from '@/utils/pushEligibility.js';
 
@@ -93,10 +94,14 @@ const LEVELS = [
 ];
 const OTHERS = [{ id: 'guide', icon: Target, event: 'guide' }, { id: 'explore', icon: Compass, event: 'close' }];
 
-const step = ref(1);
+// Quien viene de contar una serie sin cuenta empieza por guardarla.
+const counted = countedSet();
+const amounts = [...new Set([5, 10, 20, counted?.count ?? 10])].sort((a, b) => a - b);
+
+const step = ref(counted ? 3 : 1);
 const level = ref(null);
-const exercise = ref('pullups');
-const reps = ref(10);
+const exercise = ref(counted?.exercise ?? 'pullups');
+const reps = ref(counted?.count ?? 10);
 const saving = ref(false);
 const pickLevel = (option) => {
   level.value = option;
@@ -119,6 +124,7 @@ const logFirst = async () => {
   saving.value = true;
   try {
     await axios.post('/api/reps', { count: reps.value, date: getLocalDateString(), exercise_type: exercise.value, added_weight: 0 });
+    settleCount(exercise.value);
     await saveGoal();
     await auth.fetchProfile(true);
     markPushPromptEligible();

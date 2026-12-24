@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import fs from 'fs'
 import path from 'path'
+import { PAGE_PATHS } from './src/data/landings.js'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:5001';
 
@@ -73,39 +74,7 @@ export default defineConfig({
 
       const routes = [
         '/',
-        '/es',
-        '/en',
-        '/es/blog',
-        '/en/blog',
-        '/es/contador-dominadas',
-        '/en/pull-up-counter',
-        '/es/contador-flexiones',
-        '/en/push-up-counter',
-        '/es/app-calistenia',
-        '/en/calisthenics-app',
-        '/es/app-dominadas',
-        '/en/pull-up-app',
-        '/es/app-flexiones',
-        '/en/push-up-app',
-        '/es/app-fondos',
-        '/en/dips-app',
-        '/es/contador-fondos',
-        '/en/dips-counter',
-        '/es/contador-muscle-ups',
-        '/en/muscle-up-counter',
-        '/es/contador-dominadas-supinas',
-        '/en/chin-up-counter',
-        '/es/reto-calistenia-30-dias',
-        '/en/30-day-calisthenics-challenge',
-        '/es/reppy-vs-otras-apps-calistenia',
-        '/en/reppy-vs-calisthenics-apps',
-        '/es/alternativa-habitica-entrenar',
-        '/en/habitica-alternative-for-workouts',
-        '/es/apps-fitness-rpg-comparativa',
-        '/en/rpg-fitness-apps-compared',
-        '/en/free-rpg-pull-up-counter',
-        '/es/social',
-        '/en/social'
+        ...PAGE_PATHS,
       ];
 
       // Blog routes (slug por idioma: /en usa slugEn si existe)

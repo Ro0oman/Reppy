@@ -10,6 +10,7 @@ import { useAudio } from '@/composables/useAudio';
 import { logError } from '@/utils/logger';
 import { celebrate } from '@/utils/celebrate';
 import { formatDuration } from '@/utils/duration';
+import { settleCount } from '@/utils/countedSet';
 import { rememberLog } from '@/utils/lastLog';
 
 // Registrar una serie: POST /api/reps → número de daño y sonido → avisos → perfil al día. Lo usan
@@ -39,6 +40,7 @@ export function useRepLogger() {
         added_weight: addedWeight || 0,
       });
 
+      settleCount(exerciseType);
       rememberLog(authStore.user?.id, { exerciseType, count: repsToSubmit, addedWeight: addedWeight || 0, timed }, res.data.id,
         Math.round(res.data.damage_dealt_this_set ?? 0));
 

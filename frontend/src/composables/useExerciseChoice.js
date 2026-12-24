@@ -1,14 +1,18 @@
 import { ref, watch } from 'vue';
 import { useAuthStore } from '@/stores/auth';
 import { useEnergyStore } from '@/stores/energy';
+import { countedSet } from '@/utils/countedSet';
 import { getLastLog } from '@/utils/lastLog';
 
 const DEFAULT = 'pullups';
 
-/** El ejercicio que se va a registrar, en el panel y en las batallas. Empieza por el último que se usó. */
+/**
+ * El ejercicio que se va a registrar, en el panel y en las batallas. Empieza por el de la serie
+ * contada sin cuenta, si hay una por guardar, o por el último que se usó.
+ */
 export function useExerciseChoice() {
   const energy = useEnergyStore();
-  const remembered = getLastLog(useAuthStore().user?.id)?.exerciseType;
+  const remembered = countedSet()?.exercise ?? getLastLog(useAuthStore().user?.id)?.exerciseType;
   const exercise = ref(remembered || DEFAULT);
 
   // Sin historial en este dispositivo manda el primer favorito.

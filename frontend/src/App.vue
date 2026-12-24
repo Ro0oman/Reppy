@@ -67,7 +67,7 @@
     <main class="flex min-w-0 flex-1 flex-col overflow-x-clip" :class="[chromeless ? '' : 'pt-4', showChrome ? 'lg:pl-[76px]' : '']">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
-          <component :is="Component" @start="onStartAction" @view-profile="openProfile" />
+          <component :is="Component" @view-profile="openProfile" />
         </transition>
       </router-view>
     </main>
@@ -195,7 +195,6 @@ watch(() => isOver(rouletteStore.dailyNextSpinAt), (over) => { if (over) roulett
 
 // ── Eventos de las páginas ───────────────────────────────────
 const openProfile = (id) => router.push({ name: 'profile', params: { lang: i18n.locale, userId: id } });
-const onStartAction = () => router.push({ name: authStore.isAuthenticated ? 'social' : 'login', params: { lang: i18n.locale } });
 
 // ── Arranque ─────────────────────────────────────────────────
 /** Desbloquea los logros pendientes y los anuncia, todos en un aviso (una vez por carga de la app). */

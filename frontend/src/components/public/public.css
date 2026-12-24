@@ -1,0 +1,27 @@
+/* Lo que comparten la portada, las páginas de buscadores y el blog. */
+.lp { font-family: Figtree, Inter, system-ui, sans-serif; }
+
+.lp-btn { transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.lp-btn:hover { opacity: 0.9; }
+.lp-btn:active { transform: scale(0.98); }
+.lp-btn:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+
+/* Marco de móvil para las capturas: radio exterior 36 − padding 8 = 28 dentro. */
+.lp-phone {
+  border-radius: 36px;
+  padding: 8px;
+  background: #0f0f10;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 24px 48px rgb(0 0 0 / 0.35);
+}
+.lp-phone__img { display: block; width: 100%; height: auto; border-radius: 28px; }
+
+/* Tira que se desliza en horizontal, sin barra visible. */
+.lp-strip { scrollbar-width: none; }
+.lp-strip::-webkit-scrollbar { display: none; }
+
+/* Una sola entrada al cargar: el principio de la página sube 8 px y aparece. */
+.lp-rise { animation: lp-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lp-rise-2 { animation-delay: 60ms; }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-rise { animation: none; } }

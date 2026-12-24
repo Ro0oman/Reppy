@@ -55,6 +55,7 @@ import { useRepLogger } from '@/composables/useRepLogger';
 import { useAuthStore } from '@/stores/auth';
 import { useEnergyStore } from '@/stores/energy';
 import { useI18nStore } from '@/stores/i18n';
+import { countedSet } from '@/utils/countedSet';
 import { expectedDamage, matchMultiplier } from '@/utils/damageCalculator';
 import { formatDuration } from '@/utils/duration';
 import { getLastLogFor } from '@/utils/lastLog';
@@ -85,9 +86,10 @@ const weight = ref(null);
 const weightOpen = ref(false);
 const weightInput = ref(null);
 
-// Cada ejercicio se abre con lo último que registró en él.
+// Cada ejercicio se abre con lo último que registró en él, o con la serie contada sin cuenta.
 watch(() => props.exerciseType, (slug) => {
-  const previous = getLastLogFor(auth.user?.id, slug);
+  const counted = countedSet();
+  const previous = counted?.exercise === slug ? counted : getLastLogFor(auth.user?.id, slug);
   count.value = previous && !previous.timed ? previous.count : energy.profile.defaultReps;
   seconds.value = previous?.timed ? previous.count : 0;
   weight.value = previous?.addedWeight || null;

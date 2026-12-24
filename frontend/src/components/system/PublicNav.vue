@@ -1,6 +1,6 @@
 <template>
   <nav class="public-nav" :aria-label="i18n.t('nav_main')">
-    <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
+    <div class="mx-auto flex h-16 max-w-6xl items-center gap-2 px-5 md:px-8">
       <router-link :to="{ name: 'landing', params: { lang: i18n.locale } }" class="mr-auto flex items-center gap-2.5 sm:mr-4">
         <span class="grid h-9 w-9 place-items-center rounded-lg bg-primary-500 font-bold text-white" aria-hidden="true">R</span>
         <span class="text-xl font-bold tracking-tight text-foreground">Reppy</span>
@@ -27,6 +27,7 @@
 <script setup>
 import { useRoute, useRouter } from 'vue-router';
 import { useI18nStore } from '@/stores/i18n';
+import { localizedPath } from '@/utils/localizedPath';
 
 // Barra de quien visita sin sesión: portada, blog, landings y perfiles públicos.
 const LINKS = [
@@ -40,8 +41,7 @@ const route = useRoute();
 
 const switchLocale = () => {
   const lang = i18n.locale === 'es' ? 'en' : 'es';
-  if (route.name) router.push({ name: route.name, params: { ...route.params, lang }, query: route.query, hash: route.hash });
-  else router.push(`/${lang}`);
+  router.push({ path: localizedPath(route, lang) ?? `/${lang}`, query: route.query, hash: route.hash });
 };
 </script>
 

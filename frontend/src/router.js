@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/auth'
 import { useI18nStore } from './stores/i18n'
 import { trackPageview } from './utils/analytics'
+import { localizedPath } from './utils/localizedPath'
 
 // Lazy load components to optimize the landing performance
 const Landing = () => import('./components/pages/Landing.vue')
@@ -27,9 +28,26 @@ const Missions = () => import('./components/pages/Missions.vue')
 const NotFound = () => import('./components/pages/NotFound.vue')
 const ChallengeLanding = () => import('./components/pages/ChallengeLanding.vue')
 const ComparisonLanding = () => import('./components/pages/ComparisonLanding.vue')
-const RpgComparisonLanding = () => import('./components/pages/RpgComparisonLanding.vue')
-const RpgPullupCounterLanding = () => import('./components/pages/RpgPullupCounterLanding.vue')
 const PublicProfile = () => import('./components/pages/PublicProfile.vue')
+
+// Páginas a las que se llega desde un buscador: dirección en español y en inglés, componente y
+// nombre. Sus textos, títulos y descripciones están en data/landings.js.
+const SEARCH_PAGES = [
+  ['contador-dominadas', 'pull-up-counter', ExerciseLanding, 'seo-dominadas'],
+  ['contador-flexiones', 'push-up-counter', ExerciseLanding, 'seo-flexiones'],
+  ['contador-fondos', 'dips-counter', ExerciseLanding, 'seo-contador-fondos'],
+  ['contador-muscle-ups', 'muscle-up-counter', ExerciseLanding, 'seo-contador-muscleups'],
+  ['contador-dominadas-supinas', 'chin-up-counter', ExerciseLanding, 'seo-contador-chinups'],
+  [undefined, 'free-rpg-pull-up-counter', ExerciseLanding, 'seo-free-rpg-pullup'],
+  ['app-calistenia', 'calisthenics-app', Landing, 'seo-calistenia'],
+  ['app-dominadas', 'pull-up-app', ExerciseLanding, 'seo-app-dominadas'],
+  ['app-flexiones', 'push-up-app', ExerciseLanding, 'seo-app-flexiones'],
+  ['app-fondos', 'dips-app', ExerciseLanding, 'seo-app-fondos'],
+  ['reto-calistenia-30-dias', '30-day-calisthenics-challenge', ChallengeLanding, 'seo-reto-30'],
+  ['reppy-vs-otras-apps-calistenia', 'reppy-vs-calisthenics-apps', ComparisonLanding, 'seo-vs'],
+  ['alternativa-habitica-entrenar', 'habitica-alternative-for-workouts', ComparisonLanding, 'seo-vs-habitica'],
+  ['apps-fitness-rpg-comparativa', 'rpg-fitness-apps-compared', ComparisonLanding, 'seo-vs-rpg-apps'],
+];
 
 export const routes = [
   // Redirección adaptativa de la raíz basada en detección de idioma
@@ -54,11 +72,7 @@ export const routes = [
       { 
         path: '', 
         component: Landing, 
-        name: 'landing',
-        meta: { 
-          titleKey: 'landing_title',
-          descriptionKey: 'landing_hero_subtitle'
-        }
+        name: 'landing'
       },
       { 
         path: 'login', 
@@ -111,11 +125,7 @@ export const routes = [
       { 
         path: 'social', 
         component: Social, 
-        name: 'social',
-        meta: {
-          titleKey: 'nav_social',
-          description: 'Explore public Reppy routines, workout posts, athlete profiles, and community rankings.'
-        }
+        name: 'social'
       },
       { 
         path: 'shop', 
@@ -166,131 +176,18 @@ export const routes = [
         name: 'missions',
         meta: { requiresAuth: true, titleKey: 'nav_missions' }
       },
-      // SEO Routes
-      { 
-        path: 'contador-dominadas', 
-        alias: 'pull-up-counter',
-        component: ExerciseLanding, 
-        name: 'seo-dominadas',
-        props: { type: 'dominadas' },
-        meta: { 
-          titleKey: 'pullup_seo_title',
-          descriptionKey: 'pullup_seo_desc'
-        }
-      },
-      { 
-        path: 'contador-flexiones', 
-        alias: 'push-up-counter',
-        component: ExerciseLanding, 
-        name: 'seo-flexiones',
-        props: { type: 'flexiones' },
-        meta: { 
-          titleKey: 'pushup_seo_title',
-          descriptionKey: 'pushup_seo_desc'
-        }
-      },
-      {
-        path: 'app-calistenia',
-        alias: 'calisthenics-app',
-        component: Landing,
-        name: 'seo-calistenia',
-        meta: { titleKey: 'hero_eyebrow' }
-      },
-      {
-        path: 'app-dominadas',
-        alias: 'pull-up-app',
-        component: ExerciseLanding,
-        name: 'seo-app-dominadas',
-        props: { type: 'dominadas', appFocus: true },
-        meta: { titleKey: 'app_dominadas_seo_title', descriptionKey: 'app_dominadas_seo_desc' }
-      },
-      {
-        path: 'app-flexiones',
-        alias: 'push-up-app',
-        component: ExerciseLanding,
-        name: 'seo-app-flexiones',
-        props: { type: 'flexiones', appFocus: true },
-        meta: { titleKey: 'app_flexiones_seo_title', descriptionKey: 'app_flexiones_seo_desc' }
-      },
-      {
-        path: 'app-fondos',
-        alias: 'dips-app',
-        component: ExerciseLanding,
-        name: 'seo-app-fondos',
-        props: { type: 'fondos', appFocus: true },
-        meta: { titleKey: 'app_fondos_seo_title', descriptionKey: 'app_fondos_seo_desc' }
-      },
-      {
-        path: 'contador-fondos',
-        alias: 'dips-counter',
-        component: ExerciseLanding,
-        name: 'seo-contador-fondos',
-        props: { type: 'fondos' },
-        meta: { titleKey: 'contador_fondos_seo_title', descriptionKey: 'contador_fondos_seo_desc' }
-      },
-      {
-        path: 'contador-muscle-ups',
-        alias: 'muscle-up-counter',
-        component: ExerciseLanding,
-        name: 'seo-contador-muscleups',
-        props: { type: 'muscleups' },
-        meta: { titleKey: 'contador_muscleups_seo_title', descriptionKey: 'contador_muscleups_seo_desc' }
-      },
-      {
-        path: 'contador-dominadas-supinas',
-        alias: 'chin-up-counter',
-        component: ExerciseLanding,
-        name: 'seo-contador-chinups',
-        props: { type: 'chinups' },
-        meta: { titleKey: 'contador_chinups_seo_title', descriptionKey: 'contador_chinups_seo_desc' }
-      },
-      {
-        path: 'reto-calistenia-30-dias',
-        alias: '30-day-calisthenics-challenge',
-        component: ChallengeLanding,
-        name: 'seo-reto-30',
-        meta: { titleKey: 'challenge_seo_title', descriptionKey: 'challenge_seo_desc' }
-      },
-      {
-        path: 'reppy-vs-otras-apps-calistenia',
-        alias: 'reppy-vs-calisthenics-apps',
-        component: ComparisonLanding,
-        name: 'seo-vs',
-        meta: { titleKey: 'vs_seo_title', descriptionKey: 'vs_seo_desc' }
-      },
-      {
-        path: 'alternativa-habitica-entrenar',
-        alias: 'habitica-alternative-for-workouts',
-        component: RpgComparisonLanding,
-        name: 'seo-vs-habitica',
-        props: { variant: 'habitica' },
-        meta: { titleKey: 'vs_habitica_seo_title', descriptionKey: 'vs_habitica_seo_desc' }
-      },
-      {
-        path: 'apps-fitness-rpg-comparativa',
-        alias: 'rpg-fitness-apps-compared',
-        component: RpgComparisonLanding,
-        name: 'seo-vs-rpg-apps',
-        props: { variant: 'rpgApps' },
-        meta: { titleKey: 'vs_rpg_seo_title', descriptionKey: 'vs_rpg_seo_desc' }
-      },
-      {
-        path: 'free-rpg-pull-up-counter',
-        component: RpgPullupCounterLanding,
-        name: 'seo-free-rpg-pullup',
-        meta: {
-          title: 'Free RPG Pull-up Counter | Reppy',
-          description: 'Reppy is a free RPG pull-up counter and gamified calisthenics app. Track pull-ups, earn XP, level up attributes, keep streaks, and join boss fights.'
-        }
-      },
+      ...SEARCH_PAGES.map(([es, en, component, name]) => ({
+        path: es ?? en,
+        alias: es ? en : [],
+        component,
+        name,
+        props: component === Landing ? false : { id: en },
+        meta: { slugs: { es, en } },
+      })),
       { 
         path: 'blog', 
         component: BlogList, 
-        name: 'blog-list',
-        meta: { 
-          titleKey: 'blog_list_title',
-          descriptionKey: 'blog_list_subtitle'
-        }
+        name: 'blog-list'
       },
       {
         // Post consolidado en la guía pilar (nginx devuelve el 301 real para crawlers)
@@ -314,7 +211,7 @@ export const routes = [
         component: PublicProfile,
         name: 'public-profile',
         props: true,
-        meta: { title: 'Atleta | Reppy' }
+        meta: { title: 'Atleta | Reppy', slugs: { es: 'atleta', en: 'athlete' } }
       }
     ]
   },
@@ -345,8 +242,8 @@ export function setupRouterGuards(router) {
 
     // 2. Sincronizar Etiquetas SEO Globales (Canonical, Hreflang)
     const baseUrl = 'https://reppy.romandev.app'
-    const currentPath = to.path
     const currentLang = to.params.lang || 'es'
+    const currentPath = localizedPath(to, currentLang) ?? to.path
     
     // Canonical
     if (typeof document !== 'undefined') {
@@ -362,8 +259,7 @@ export function setupRouterGuards(router) {
       langs.forEach(l => {
         let alt = document.querySelector(`link[hreflang="${l}"]`)
         if (alt) {
-          const altPath = currentPath.replace(/^\/(es|en)/, `/${l}`)
-          alt.setAttribute('href', `${baseUrl}${altPath}`)
+          alt.setAttribute('href', `${baseUrl}${localizedPath(to, l) ?? currentPath}`)
         }
       })
     }
@@ -372,8 +268,7 @@ export function setupRouterGuards(router) {
     if (typeof document !== 'undefined') {
       let xDefault = document.querySelector('link[hreflang="x-default"]')
       if (xDefault) {
-        const esPath = currentPath.replace(/^\/(es|en)/, '/es')
-        xDefault.setAttribute('href', `${baseUrl}${esPath}`)
+        xDefault.setAttribute('href', `${baseUrl}${localizedPath(to, 'es') ?? currentPath}`)
       }
     }
 
@@ -383,11 +278,12 @@ export function setupRouterGuards(router) {
       en: 'Track pull-ups and push-ups, level up RPG stats, join boss fights, and get real-time notifications.'
     };
 
-    const title = to.meta.titleKey ? `${i18n.t(to.meta.titleKey)} | Reppy` : (to.meta.title || 'Reppy');
-    const description = to.meta.descriptionKey
-      ? i18n.t(to.meta.descriptionKey)
-      : (to.meta.description || defaultDescriptions[currentLang] || defaultDescriptions.es);
-    
+    // Las páginas públicas tienen los suyos en data/landings.js, los mismos que el HTML estático.
+    const isPublic = !to.meta.titleKey && !to.meta.title;
+    const seo = isPublic ? (await import('./data/landings')).pageForPath(currentPath)?.[currentLang]?.seo : null;
+    const title = seo?.title ?? (to.meta.titleKey ? `${i18n.t(to.meta.titleKey)} | Reppy` : (to.meta.title || 'Reppy'));
+    const description = seo?.description ?? (defaultDescriptions[currentLang] || defaultDescriptions.es);
+
     // Meta tags dinámicos para descripción y redes sociales
     const metas = {
       'description': description,

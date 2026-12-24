@@ -177,7 +177,8 @@ async function load() {
 }
 
 if (!import.meta.env.SSR) watch(() => props.username, load, { immediate: true });
-watch(() => i18n.locale, updateMeta);
+// Al cambiar de idioma, router.js pone antes los textos genéricos de la página.
+watch(() => route.path, updateMeta);
 onUnmounted(() => document.getElementById('athlete-jsonld')?.remove());
 </script>
 

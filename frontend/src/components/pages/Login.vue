@@ -15,6 +15,9 @@
     <p v-if="invited" class="os-card os-card--accent mt-5 flex gap-3 p-4 text-sm text-foreground">
       <Gift class="h-5 w-5 shrink-0 text-primary-500" />{{ i18n.t('login_invited') }}
     </p>
+    <p v-if="counted" class="os-card os-card--accent mt-5 flex gap-3 p-4 text-sm text-foreground">
+      <Dumbbell class="h-5 w-5 shrink-0 text-primary-500" />{{ i18n.t('login_counted', { n: counted.count, exercise: i18n.t(SHOWCASE_EXERCISES[counted.exercise].name) }) }}
+    </p>
 
     <OsTabs v-model="mode" class="mt-6" :tabs="tabs" :label="i18n.t('login_choose')" />
 
@@ -70,12 +73,14 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Eye, EyeOff, Gift } from 'lucide-vue-next';
+import { Dumbbell, Eye, EyeOff, Gift } from 'lucide-vue-next';
 import { GoogleSignInButton, useGsiScript } from 'vue3-google-signin';
 import OsTabs from '@/components/os/OsTabs.vue';
+import { SHOWCASE_EXERCISES } from '@/data/showcase';
 import { SESSION_EXPIRED_KEY, useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
+import { countedSet } from '@/utils/countedSet';
 
 const LABELS = { login: 'login_btn', signup: 'signup_btn' };
 // Con estos errores lo que toca es la otra pestaña: se ofrece, con el correo ya escrito.
@@ -94,6 +99,7 @@ const visible = ref(false);
 const loading = ref(false);
 const error = ref('');
 const invited = ref(false);
+const counted = ref(null); // la serie que viene de un contador y falta por guardar
 const google = ref(null);
 const googleWidth = ref(0);
 const { scriptLoadError: googleBlocked } = useGsiScript();
@@ -130,6 +136,7 @@ const withGoogle = ({ credential }) => enter(() => authStore.loginWithGoogle(cre
 
 onMounted(() => {
   if (LABELS[route.query.mode]) mode.value = route.query.mode;
+  counted.value = countedSet();
 
   if (route.query.ref) {
     const expiry = Date.now() + INVITE_DAYS * 24 * 60 * 60 * 1000;
