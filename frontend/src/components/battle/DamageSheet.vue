@@ -14,26 +14,43 @@
       </div>
     </dl>
 
+    <template v-if="exercises.length">
+      <h3 class="os-section mt-6">{{ i18n.t('dmg_exercises') }}</h3>
+      <dl class="os-rows mt-1 text-sm">
+        <div v-for="exercise in exercises" :key="exercise.slug" class="flex items-center gap-3 py-2">
+          <ExerciseSigil :exercise="exercise.slug" :size="32" />
+          <dt class="min-w-0 flex-1 text-foreground">{{ exercise.name }}</dt>
+          <dd class="font-medium tabular-nums text-foreground">{{ i18n.n(exercise.damage, 0) }}</dd>
+        </div>
+      </dl>
+      <p class="mt-2 text-sm leading-relaxed text-muted">{{ i18n.t('dmg_exercises_hint') }}</p>
+    </template>
+
     <template v-if="factors.length">
       <h3 class="os-section mt-6">{{ i18n.t('dmg_factors') }}</h3>
       <dl class="os-rows mt-1 text-sm">
         <div v-for="factor in factors" :key="factor.stat" class="flex items-center gap-3 py-2.5">
           <dt class="min-w-0 flex-1 text-foreground">{{ factor.label }}<span class="block text-muted">{{ factor.hint }}</span></dt>
-          <dd class="font-medium tabular-nums text-foreground">×{{ i18n.n(factor.multiplier, 2) }}</dd>
+          <dd class="text-right font-medium tabular-nums text-foreground">×{{ i18n.n(factor.multiplier, 2) }}<span v-if="factor.flat" class="block">{{ i18n.t('dmg_flat', { n: i18n.n(factor.flat, 0) }) }}</span></dd>
         </div>
       </dl>
     </template>
-    <p class="mt-5 text-sm leading-relaxed text-muted">{{ i18n.t('dmg_exercises') }}</p>
   </OsSheet>
 </template>
 
 <script setup>
 import { computed } from 'vue';
 import OsSheet from '@/components/os/OsSheet.vue';
+import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
+import { BASIC_EXERCISES } from '@/composables/useFavoriteExercises';
 import { useI18nStore } from '@/stores/i18n';
+import { expectedDamage } from '@/utils/damageCalculator';
 import { statLabel } from '@/utils/items';
+import { getRecentExercises } from '@/utils/lastLog';
+import { useAuthStore } from '@/stores/auth';
 
-// De qué depende lo que pegas: las partes de un golpe y lo que multiplica cada atributo.
+// De qué depende lo que pegas: las partes de un golpe, el ejercicio y cada atributo.
 const props = defineProps({
   open: { type: Boolean, default: false },
   // `combatPower` de GET /api/reps/stats
@@ -41,6 +58,8 @@ const props = defineProps({
 });
 const emit = defineEmits(['close']);
 const i18n = useI18nStore();
+const auth = useAuthStore();
+const { exerciseOf, isTimed, nameOf } = useExerciseUnits();
 
 const average = computed(() => props.power.average || 0);
 const parts = computed(() => {
@@ -55,6 +74,14 @@ const parts = computed(() => {
     },
   ].filter((part) => part.value > 0);
 });
+
+// Lo que hace una repetición de los ejercicios de siempre y de los que usa la persona.
+const exercises = computed(() => (props.open ? [...new Set([...BASIC_EXERCISES, ...getRecentExercises(auth.user?.id)])] : [])
+  .filter((slug) => !isTimed(slug))
+  .map((slug) => ({ slug, name: nameOf(slug), damage: expectedDamage(props.power.rates, exerciseOf(slug), 1) }))
+  .filter(({ damage }) => damage > 0)
+  .sort((a, b) => b.damage - a.damage));
+
 const factors = computed(() => (props.power.factors || [])
   .map((factor) => ({
     ...factor,

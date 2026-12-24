@@ -25,6 +25,8 @@ import { useNotificationStore } from '@/stores/notification';
 import { forgetLastHit, getLastLog, lastLogVersion, undoable } from '@/utils/lastLog';
 import { formatDuration } from '@/utils/duration';
 
+// `origin`: sobre quién sale el número del golpe, como en RepsInput.
+const props = defineProps({ origin: { type: Function, default: () => null } });
 const emit = defineEmits(['updated']);
 const authStore = useAuthStore();
 const i18n = useI18nStore();
@@ -44,7 +46,7 @@ const describe = (count, slug) => isTimed(slug)
 
 const repeat = async () => {
   const { count, exerciseType, addedWeight, timed } = last.value;
-  if (await logReps({ count, exerciseType, addedWeight, timed })) emit('updated');
+  if (await logReps({ count, exerciseType, addedWeight, timed, origin: props.origin() })) emit('updated');
 };
 
 // Una fila es el total del día: deshacer resta solo lo recién añadido.

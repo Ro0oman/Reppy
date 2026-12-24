@@ -168,8 +168,13 @@ const dockLinks = [
 ];
 
 const linkTo = (id) => ({ name: id, params: { lang: i18n.locale, ...(id === 'profile' ? { userId: authStore.user?.id } : {}) } });
-// El perfil de otra persona no es «Perfil» en el menú.
-const isActive = (id) => route.name === id && (id !== 'profile' || !route.params.userId || route.params.userId === authStore.user?.id);
+// Pantallas a las que se entra desde «Entrenar» y no están en el menú.
+const TRAIN_ROUTES = ['battle', 'campaign-map', 'campaign-battle', 'campaign-bestiary', 'achievements', 'missions'];
+const isActive = (id) => {
+  if (id === 'dashboard' && TRAIN_ROUTES.includes(route.name)) return true;
+  // El perfil de otra persona no es «Perfil» en el menú.
+  return route.name === id && (id !== 'profile' || !route.params.userId || route.params.userId === authStore.user?.id);
+};
 
 const hasNewInInventory = computed(() => badgesStore.inventory_new || badgesStore.chests_total > 0);
 

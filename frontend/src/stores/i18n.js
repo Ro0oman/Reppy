@@ -63,9 +63,9 @@ export const useI18nStore = defineStore('i18n', {
       return text;
     },
 
-    /** Un número como se escribe en este idioma: 12.345,6 o 12,345.6. */
+    /** Un número como se escribe en este idioma: 12.345,6 o 12,345.6. También con cuatro cifras. */
     n(value, decimals = 1) {
-      return (Number(value) || 0).toLocaleString(this.locale === 'es' ? 'es-ES' : 'en-GB', { maximumFractionDigits: decimals });
+      return (Number(value) || 0).toLocaleString(this.locale === 'es' ? 'es-ES' : 'en-GB', { maximumFractionDigits: decimals, useGrouping: 'always' });
     },
 
     /** «12,5 %» o «12.5%». */
@@ -76,6 +76,11 @@ export const useI18nStore = defineStore('i18n', {
     /** Con cantidad: `clave_one` si es 1 y `clave` en otro caso. `{n}` sale con separador de miles. */
     tn(key, n, params = {}) {
       return this.t(Number(n) === 1 ? `${key}_one` : key, { n: this.n(n), ...params });
+    },
+
+    /** Un texto que la base de datos guarda en los dos idiomas ({ es, en }), o en uno solo. */
+    pick(value) {
+      return (typeof value === 'object' ? value?.[this.locale] || value?.es || value?.en : value) || '';
     },
 
     /** «esto, eso y aquello» */

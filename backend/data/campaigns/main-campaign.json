@@ -207,7 +207,7 @@
       "weakness_stat": "fth", "resist_stat": "str",
       "scaling": { "hp_per_level": 0.06 },
       "loot": { "coins": [700, 1200], "xp": 300, "chest_chance": 0.50, "drop_table": { "especial": 45, "legendary": 45, "calistenico": 10 } },
-      "art": { "image": "/images/bosses/coloso_volcanico.png", "idle_video": "boss-idle.mp4", "damaged_video": "bossDamaged.mp4" } },
+      "art": { "image": "/images/bosses/coloso_volcanico.webp", "idle_video": "boss-idle.mp4", "damaged_video": "bossDamaged.mp4" } },
 
     { "slug": "boss-ender-dragon", "family": "demon", "tier": 5, "base_hp": 3400,
       "name": { "es": "El Dragón del Fin", "en": "The Ender Dragon" },

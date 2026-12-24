@@ -1,64 +1,30 @@
+// Lo que hará una serie, de media. La fórmula vive en el servidor (backend/utils/damage.js),
+// que manda ya calculado lo que depende de tu personaje (`rates`); aquí solo se cuentan el
+// ejercicio, el lastre y las repeticiones. Una prueba del servidor compara las dos.
+
+/** Cuánto vale una repetición: el multiplicador del ejercicio, y +1 por cada 20 kg (hasta +5). */
+export const exerciseMultiplier = (exercise, weight = 0) =>
+  Number(exercise?.difficulty_multiplier ?? 1) + Math.min(5, Math.max(0, Number(weight) || 0) / 20);
+
+/** Repeticiones que cuentan: por tiempo, 30 s son una y media, hasta una hora. */
+const damageReps = (exercise, count) =>
+  exercise.unit === 'seconds' ? (Math.min(count, 3600) / 30) * 1.5 : count;
+
+/** Contra un enemigo de campaña, el ejercicio puede dar en su debilidad o en su resistencia. */
+export const matchMultiplier = (exercise, enemy) => {
+  const stat = exercise?.combat_stat;
+  if (!stat || !enemy) return 1;
+  if (stat === enemy.weakness_stat) return 1.4;
+  return stat === enemy.resist_stat ? 0.7 : 1;
+};
+
 /**
- * Frontend Damage Estimator
- * Syncs with backend/utils/damage.js
+ * @param {{scaled: number, flat: number}} rates  de `combatPower` (/reps/stats) o de /campaign/status
+ * @param {object} exercise  fila de GET /api/exercises
+ * @param {number} count     repeticiones, o segundos
  */
-export const estimateDamage = (user, reps, type) => {
-  if (!user || !reps) return { total: 0, base: 0, gear: 0 };
-
-  let exerciseMult = 3.0;
-  const t = type?.toLowerCase();
-  if (t === 'muscleups') exerciseMult = 10.0;
-  else if (t === 'weighted_pullups') exerciseMult = 8.0;
-  else if (t === 'dips') exerciseMult = 4.0;
-  else if (t === 'pushups') exerciseMult = 2.0;
-  else if (t === 'legs') exerciseMult = 2.0;
-
-  const glvl = parseInt(user.current_level) || 1;
-  const strLvl = parseInt(user.str_lvl) || 1;
-  const endLvl = parseInt(user.end_lvl) || 1;
-  const intLvl = parseInt(user.int_lvl) || 1;
-  const fthLvl = parseInt(user.fth_lvl) || 1;
-  const chaLvl = parseInt(user.cha_lvl) || 1;
-
-  const baseStatStr = parseInt(user.base_str_lvl) || strLvl;
-  const baseStatEnd = parseInt(user.base_end_lvl) || endLvl;
-  const baseStatFth = parseInt(user.base_fth_lvl) || fthLvl;
-
-  // Per-rep math, mirroring backend/utils/damage.js: the flat divine bonuses are
-  // applied PER REP, so the preview matches a set logged all at once == one-by-one.
-  const perRepDamageValue = exerciseMult;
-  const levelMult = 1 + (glvl / 2);
-  const intBonus = 1 + (intLvl / 50);
-  const chaBonus = 1 + (chaLvl / 100);
-
-  const baseScale = (1 + (baseStatStr / 25)) * (1 + (baseStatEnd / 50)) * (1 + (baseStatFth / 40));
-  const baseDivine = baseStatFth * 25;
-  const perRepBase = (perRepDamageValue * levelMult * intBonus * chaBonus * baseScale) + baseDivine;
-  const baseFinalDamage = perRepBase * reps;
-
-  const strScale = 1 + (strLvl / 25);
-  const endScale = 1 + (endLvl / 50);
-  const fthScale = 1 + (fthLvl / 40);
-  const divineBonus = fthLvl * 25;
-
-  const perRepGear = (perRepDamageValue * levelMult * intBonus * chaBonus * strScale * endScale * fthScale) + divineBonus;
-  const damageBeforeCrit = perRepGear * reps;
-  
-  // Buff Multiplier
-  let activeMultiplier = 1.0;
-  if (user.damage_multiplier && user.damage_multiplier_expiry) {
-    const expiry = new Date(user.damage_multiplier_expiry);
-    if (expiry > new Date()) {
-      activeMultiplier = parseFloat(user.damage_multiplier) || 1.0;
-    }
-  }
-
-  const gearBonus = Math.max(0, damageBeforeCrit - baseFinalDamage);
-  const total = damageBeforeCrit * activeMultiplier;
-
-  return {
-    total: Math.round(total),
-    base: Math.round(baseFinalDamage * activeMultiplier),
-    gear: Math.round(gearBonus * activeMultiplier)
-  };
+export const expectedDamage = (rates, exercise, count, { weight = 0, enemy = null } = {}) => {
+  if (!rates || !exercise || !(count > 0)) return 0;
+  const perRep = exerciseMultiplier(exercise, weight) * rates.scaled + rates.flat;
+  return Math.round(damageReps(exercise, count) * perRep * matchMultiplier(exercise, enemy));
 };

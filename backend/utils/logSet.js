@@ -21,8 +21,8 @@ import { applyCampaignDamage } from './campaignEngine.js';
 import { updateChallengeScores } from './challenges.js';
 import { applyBossDamage, refundBossDamage } from './combat.js';
 import { getLocalDateString } from './date.js';
-import { getExerciseCombatStat } from './exerciseCombat.js';
-import { getDamageCount, getRewardExerciseCount, isTimedExerciseUnit } from './exerciseUnits.js';
+import { loadExercise } from './exercises.js';
+import { getDamageCount, getRewardExerciseCount } from './exerciseUnits.js';
 import { awardFirstHit } from './firstHit.js';
 import { MAX_INT, RequestError, toInt } from './input.js';
 import { getPerkBonuses } from './perks.js';
@@ -56,23 +56,6 @@ export async function exerciseExists(slug) {
   if (typeof slug !== 'string') return false;
   if (BUILT_IN_EXERCISES.has(slug)) return true;
   return (await query('SELECT 1 FROM exercises WHERE slug = $1', [slug])).rowCount > 0;
-}
-
-async function loadExercise(client, slug) {
-  const { rows: [row] } = await client.query(
-    'SELECT difficulty_multiplier, coin_multiplier, unit, stat_type, primary_muscle_group FROM exercises WHERE slug = $1',
-    [slug]
-  );
-  const numberOrNull = (value) => (value == null ? null : Number(value));
-  return {
-    slug,
-    unit: row?.unit || 'reps',
-    timed: isTimedExerciseUnit(row?.unit),
-    diffMult: numberOrNull(row?.difficulty_multiplier),
-    coinMult: numberOrNull(row?.coin_multiplier),
-    statType: row?.stat_type || null,
-    combatStat: getExerciseCombatStat(row),
-  };
 }
 
 const baseCoins = (exercise, count) => {
@@ -124,7 +107,7 @@ async function rollGemVein(client, user) {
 export async function recordSet(client, user, {
   exerciseType, count, date = getLocalDateString(), addedWeight = 0, weightBoostsDamage = true, isCorrection = false,
 }) {
-  const exercise = await loadExercise(client, exerciseType);
+  const exercise = await loadExercise(exerciseType, client);
 
   // «Bendición diaria» paga más desde la segunda sesión del día: se mira antes de insertar.
   const { rowCount: earlierToday } = await client.query(
@@ -205,7 +188,7 @@ const lockRep = async (client, userId, repId) => (await client.query(
  * las monedas que pagó de verdad y el daño al jefe. El de campaña es definitivo (regla R4).
  */
 async function shrinkSet(client, user, rep, count) {
-  const exercise = await loadExercise(client, rep.exercise_type);
+  const exercise = await loadExercise(rep.exercise_type, client);
   const ratio = rep.count > 0 ? count / rep.count : 0;
   const keep = (value) => Math.round((value || 0) * ratio);
 

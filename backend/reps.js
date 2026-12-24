@@ -2,6 +2,7 @@ import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
 import { calculateDamage } from './utils/damage.js';
+import { loadExercise, REFERENCE_EXERCISE } from './utils/exercises.js';
 import { getLocalDateString } from './utils/date.js';
 import { parseId, parseInteger, parseNumber, RequestError, sendError } from './utils/input.js';
 import { correctSet, exerciseExists, finishLog, MAX_ADDED_WEIGHT, MAX_COUNT, recordSet } from './utils/logSet.js';
@@ -200,9 +201,10 @@ router.get('/stats', authenticate, async (req, res) => {
       todayReps: overallRes.rows[0].today_reps,
     };
 
-    // 6. Combat Power (Damage per Rep)
-    const user = await getUserWithGear(userId);
-    const dmgPerRep = calculateDamage(user, 1, isGlobal ? 'pullups' : type, null, false, true);
+    // 6. Lo que pega una dominada, y de qué se compone. No depende del ejercicio elegido: el
+    // de cada uno sale de `rates` y su multiplicador.
+    const reference = await loadExercise(REFERENCE_EXERCISE);
+    const dmgPerRep = calculateDamage(await getUserWithGear(userId), 1, reference.slug, null, false, true, reference.diffMult);
 
     res.json({
       totalReps,
@@ -216,6 +218,8 @@ router.get('/stats', authenticate, async (req, res) => {
       combatPower: {
         total: dmgPerRep.totalDamage,
         average: dmgPerRep.avgDamage,
+        rates: dmgPerRep.rates,
+        exerciseMultiplier: dmgPerRep.exerciseMultiplier,
         factors: dmgPerRep.factors,
         base: dmgPerRep.baseDamage,
         gear: dmgPerRep.gearBonus,

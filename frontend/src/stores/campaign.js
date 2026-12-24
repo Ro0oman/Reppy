@@ -6,7 +6,7 @@ import axios from 'axios';
 export const useCampaignStore = defineStore('campaign', {
   state: () => ({
     run: null,
-    engaged: null,      // { node, enemy, progress } — the single active target
+    engaged: null,      // { node, enemy, progress, rates, weakness_bonus } — the single active target
     map: null,          // { run, zones, nodes, edges }
     bestiary: null,     // { total, discovered, enemies: [...] }
     prestigeStatus: null, // requisitos + lo que se perdería (GET /prestige-status)
@@ -131,8 +131,9 @@ export const useCampaignStore = defineStore('campaign', {
       this.engaging = true;
       try {
         const { data } = await axios.post(`/api/campaign/engage/${nodeId}`);
-        this.engaged = { node: data.node, enemy: data.enemy, progress: data.progress };
-        if (data.run) this.run = { ...this.run, ...data.run };
+        const { run, ...engaged } = data;
+        this.engaged = engaged;
+        this.run = { ...this.run, ...run };
         return { ok: true, body: data };
       } catch (e) {
         return { ok: false, body: e.response?.data || { message: 'Error' } };

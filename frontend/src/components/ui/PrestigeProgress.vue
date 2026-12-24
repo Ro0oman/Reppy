@@ -1,32 +1,19 @@
 <template>
-  <div v-if="status && !(hideWhenEligible && status.eligible)"
-    class="rounded-2xl border border-orange-500/25 bg-orange-500/[0.04] p-3">
-    <div class="flex items-center justify-between gap-2">
-      <p class="flex items-center gap-1.5 text-xs font-bold text-orange-300">
-        <Flame class="h-3.5 w-3.5" aria-hidden="true" />
-        {{ i18n.t('prestige_progress_title', { roman }) }}
-      </p>
-      <button v-if="status.eligible" type="button" @click="modal?.openModal()"
-        class="rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-semibold text-white active:scale-95">
-        {{ i18n.t('prestige_cta') }}
-      </button>
-      <span v-else class="text-xs text-muted/70">{{ i18n.t('prestige_progress_either') }}</span>
+  <section v-if="status && !(hideWhenEligible && status.eligible)" class="os-card p-4">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="flex items-center gap-2 font-semibold text-foreground"><Flame class="h-4 w-4 text-[var(--os-orange)]" />{{ i18n.t('prestige_progress_title', { roman }) }}</h2>
+      <button v-if="status.eligible" type="button" class="os-command os-command--sm os-command--secondary" @click="modal.openModal()">{{ i18n.t('prestige_see') }}</button>
+      <span v-else class="shrink-0 text-sm text-muted">{{ i18n.t('prestige_progress_either') }}</span>
     </div>
-
-    <div v-if="!status.eligible" class="mt-2 space-y-1.5">
-      <div v-for="row in rows" :key="row.key">
-        <div class="flex justify-between text-xs tabular-nums text-muted">
-          <span>{{ row.label }}</span><span>{{ row.value }} / {{ row.target }}</span>
-        </div>
-        <div class="mt-0.5 h-1.5 overflow-hidden rounded-full bg-foreground/10">
-          <div class="h-full rounded-full bg-orange-400 transition-[width] duration-700" :style="{ width: row.pct + '%' }"></div>
-        </div>
+    <p v-if="status.eligible" class="mt-1 text-sm text-muted">{{ i18n.t('prestige_banner_desc', { roman }) }}</p>
+    <div v-else class="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-6">
+      <div v-for="row in rows" :key="row.id">
+        <p class="flex justify-between text-sm text-muted"><span>{{ row.label }}</span><span class="tabular-nums">{{ row.value }} / {{ row.target }}</span></p>
+        <div class="os-minibar mt-1.5"><i :style="{ width: `${Math.min(100, (row.value / row.target) * 100)}%` }"></i></div>
       </div>
     </div>
-    <p v-else class="mt-1 text-xs text-muted">{{ i18n.t('prestige_banner_desc', { roman }) }}</p>
-
     <PrestigeModal v-if="!hideWhenEligible" ref="modal" @prestiged="onPrestiged" />
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -38,8 +25,8 @@ import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { toRoman } from '@/utils/roman';
 
-// Cuánto le falta al usuario para su próximo prestigio: nivel o campaña, lo que llegue antes.
-// `hideWhenEligible`: en el dashboard, cuando ya puede, se encarga el aviso grande.
+// Cuánto falta para el próximo prestigio: nivel o campaña, lo que llegue antes.
+// `hideWhenEligible`: en el panel, cuando ya se puede, lo anuncia PrestigeReadyBanner.
 defineProps({ hideWhenEligible: { type: Boolean, default: false } });
 
 const campaign = useCampaignStore();
@@ -48,14 +35,10 @@ const i18n = useI18nStore();
 const modal = ref(null);
 const status = computed(() => campaign.prestigeStatus);
 const roman = computed(() => toRoman(status.value?.next_lap || 1));
-const pct = (v, t) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 0);
-const rows = computed(() => {
-  const s = status.value;
-  if (!s) return [];
-  const out = [{ key: 'level', label: i18n.t('prestige_progress_level'), value: s.level, target: s.required_level, pct: pct(s.level, s.required_level) }];
-  if (s.campaign?.total) out.push({ key: 'campaign', label: i18n.t('prestige_progress_campaign'), value: s.campaign.cleared, target: s.campaign.total, pct: pct(s.campaign.cleared, s.campaign.total) });
-  return out;
-});
+const rows = computed(() => [
+  { id: 'level', label: i18n.t('prestige_progress_level'), value: status.value.level, target: status.value.required_level },
+  { id: 'campaign', label: i18n.t('prestige_progress_campaign'), value: status.value.campaign?.cleared, target: status.value.campaign?.total },
+].filter((row) => row.target > 0));
 
 function onPrestiged() {
   campaign.fetchPrestigeStatus();

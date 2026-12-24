@@ -1,98 +1,57 @@
 <template>
-  <div class="os-dashboard max-w-7xl mx-auto w-full px-4 space-y-4 sm:space-y-6 pt-2 sm:pt-4 animate-in fade-in slide-in-from-bottom-4 duration-700"
-    :class="'pb-24'">
-
+  <div class="os-page os-page--wide !gap-4 pb-24 sm:!gap-6">
     <!-- Registrar es lo primero de la pantalla: poco también cuenta. -->
-    <section ref="repsInputSection" class="log-card" :class="highlightRepsInput ? 'ring-2 ring-primary-500/60' : ''">
+    <section ref="repsInputSection" class="os-card log-card p-3.5 sm:p-4" :class="{ 'log-card--on': highlightRepsInput }">
       <div class="mb-3 flex items-baseline justify-between gap-2">
-        <h2 class="text-base font-semibold text-foreground">{{ i18n.t('dash_quick_log') }}</h2>
-        <span class="text-xs text-muted tabular-nums"><b class="text-sm text-primary-500">{{ animatedTodayProgress }}</b> / {{ stats.dailyGoal }} {{ i18n.t('dash_pts_short') }} · {{ i18n.t('comp_today') }}</span>
+        <h2 class="os-section">{{ i18n.t('dash_quick_log') }}</h2>
+        <span class="text-sm tabular-nums text-muted"><b class="font-semibold text-foreground">{{ animatedTodayProgress }}</b> / {{ stats.dailyGoal }} {{ i18n.t('dash_pts_short') }} · {{ i18n.t('comp_today') }}</span>
       </div>
-      <div class="space-y-3">
+      <div class="space-y-4">
         <EnergyPicker />
-        <HitTally :first-pending="!!overall && overall.todayReps === 0" />
-        <QuickStrike @updated="refreshAfterLog" />
-        <div class="grid gap-3 lg:grid-cols-2 lg:items-start lg:gap-5">
-          <ExerciseSelector v-model="activeExercise" compact hide-overview class="w-full" @favorites="pickFavorite" />
-          <RepsInput :exercise-type="logExercise" @updated="refreshAfterLog" class="w-full" />
+        <HitTally :first-pending="!!stats.overall && stats.overall.todayReps === 0" />
+        <QuickStrike :origin="bossOrigin" @updated="refreshAfterLog" />
+        <div class="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+          <ExerciseSelector v-model="exercise" @favorites="pickFavorite" />
+          <RepsInput :exercise-type="exercise" :rates="stats.combatPower?.rates" :origin="bossOrigin" @updated="refreshAfterLog" />
         </div>
       </div>
     </section>
 
     <!-- El jefe: vida, imagen, tu golpe y la entrada a la batalla -->
-    <BossCard ref="bossCardRef" :power="isLoading ? null : stats.combatPower" />
+    <BossCard ref="bossCardRef" :power="stats.combatPower" />
 
     <!-- ¿Puedes prestigiar? Solo aparece cuando se cumple el requisito -->
     <PrestigeReadyBanner />
 
     <!-- Hoy: meta, racha, retos y reto semanal -->
-    <TodayBlock ref="todayRef" :progress="animatedTodayProgress" :goal="stats.dailyGoal" :percent="dayRingPercent" />
+    <TodayBlock ref="todayRef" :progress="animatedTodayProgress" :goal="stats.dailyGoal" :percent="dayPercent" />
 
     <TrainingPlanSection :loaded="guidedTrainingStateLoaded" @changed="fetchData" @pick-plan="openPlanPicker" />
 
-    <!-- ✦ ESTACIONES DEL CAMPAMENTO — gestión entre batallas (rutas existentes) ✦ -->
-    <div class="grid grid-cols-4 gap-2 sm:gap-3">
-      <router-link v-for="st in campStations" :key="st.id" :to="st.to"
-        class="group os-station relative flex flex-col items-center justify-center gap-1.5 py-3 transition active:scale-[0.97]">
-        <span class="os-station__icon flex h-9 w-9 items-center justify-center transition-transform">
-          <component :is="st.icon" class="h-[18px] w-[18px]" />
-        </span>
-        <span class="os-station__label">{{ st.label }}</span>
-        <span v-if="st.count > 0"
-          class="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-semibold text-white ring-2 ring-background">
-          {{ st.count }}
-        </span>
-        <span v-else-if="st.dot"
-          class="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-background"></span>
+    <!-- Lo que no está en la barra de abajo -->
+    <nav class="grid grid-cols-4 gap-2 sm:gap-3">
+      <router-link v-for="st in campStations" :key="st.id" :to="st.to" class="os-card station">
+        <span class="os-tile"><component :is="st.icon" class="h-5 w-5" /></span>
+        <span class="text-sm">{{ st.label }}</span>
+        <span v-if="st.count > 0" class="os-count station__mark">{{ st.count }}</span>
+        <span v-else-if="st.dot" class="station__mark h-2 w-2 rounded-full bg-primary-500"></span>
       </router-link>
-    </div>
+    </nav>
 
-
-    <!-- ✦ BOSS LEVEL — tap to open the skill tree (Senda del Boss) ✦ -->
-    <div
-      class="tap-card relative overflow-hidden rounded-2xl border border-border/60 bg-foreground/[0.03] p-4 sm:p-5"
-      role="button"
-      tabindex="0"
-      @click="skillTreeStore.openModal()"
-      @keydown.enter="skillTreeStore.openModal()"
-    >
-      <ChevronRight class="absolute right-3 top-3 h-4 w-4 text-muted/40" aria-hidden="true" />
-      <div class="flex items-center gap-4">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2">
-            <p class="text-xs font-semibold text-muted">{{ i18n.t('dash_boss_level') }}</p>
-            <span
-              v-if="skillTreeStore.skillPoints > 0"
-              class="rounded-full bg-[hsl(var(--neon))]/15 px-2 py-0.5 text-xs font-bold text-[hsl(var(--neon))]"
-            >{{ i18n.t('skilltree_points_available', { n: skillTreeStore.skillPoints }) }}</span>
-          </div>
-          <p class="mt-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-none">
-            {{ i18n.t('comp_level_short') }} {{ userLevel }}
-          </p>
-          <div class="mt-3 h-2 rounded-full bg-foreground/10 overflow-hidden">
-            <div
-              class="h-full rounded-full transition-[width] duration-700"
-              :style="{ width: bossXpPercent + '%', background: 'linear-gradient(90deg, hsl(var(--neon)), hsl(var(--neon-violet)))' }"
-            ></div>
-          </div>
-          <p class="mt-1.5 text-xs text-muted/70 tabular-nums">{{ fmtNum(bossXpInto) }} / {{ fmtNum(bossXpFor) }} XP</p>
-        </div>
-        <div class="relative shrink-0 grid place-items-center">
-          <div class="absolute inset-0 rounded-2xl"></div>
-          <AvatarFrame
-            :src="authStore.user?.avatar_url"
-            :border-css="authStore.user?.border_css"
-            :size="isMobile ? 58 : 68"
-            class="relative rounded-2xl"
-          />
-        </div>
-      </div>
-    </div>
+    <!-- Tu nivel: abre el árbol de habilidades -->
+    <button type="button" class="os-card flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-[var(--os-panel-raised)]" @click="skillTreeStore.openModal()">
+      <AvatarFrame :src="authStore.user?.avatar_url" :border-css="authStore.user?.border_css" :size="56" class="shrink-0" />
+      <span class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-center gap-2"><span class="os-section">{{ i18n.t('dmg_level') }} {{ authStore.user?.current_level || 1 }}</span><span v-if="skillTreeStore.skillPoints > 0" class="os-chip os-chip--accent">{{ i18n.tn('skilltree_points_available', skillTreeStore.skillPoints) }}</span></span>
+        <span class="os-minibar mt-2 block"><i :style="{ width: `${levelPercent}%` }"></i></span>
+        <span class="mt-1.5 block text-sm tabular-nums text-muted">{{ i18n.n(levelXp, 0) }} / {{ i18n.n(levelXpNeeded, 0) }} XP</span>
+      </span>
+      <ChevronRight class="h-5 w-5 shrink-0 text-muted" />
+    </button>
 
     <!-- Cuánto falta para el próximo prestigio (cuando ya se puede, lo anuncia el aviso de arriba) -->
     <PrestigeProgress hide-when-eligible />
 
-    <!-- ✦ SKILL TREE modal (opened from the "Tu nivel" card) ✦ -->
     <SkillTreeModal />
 
     <QuickStartOnboardingModal
@@ -111,21 +70,19 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted, computed, reactive, watch, nextTick } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import axios from 'axios';
-import { Check, ChevronRight, ClipboardList, Gift, Shield, ShoppingBag } from 'lucide-vue-next';
+import { ChevronRight, ClipboardList, Gift, Shield, ShoppingBag } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 import { useI18nStore } from '@/stores/i18n';
 import { useNotificationStore } from '@/stores/notification';
 import { useTrainingStore } from '@/stores/training';
-import { useBossStore } from '@/stores/boss';
 import { useSkillTreeStore } from '@/stores/skilltree';
 import { useBadgesStore } from '@/stores/badges';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import RepsInput from '@/components/training/RepsInput.vue';
 import QuickStrike from '@/components/training/QuickStrike.vue';
 import HitTally from '@/components/training/HitTally.vue';
-import { getLastLog } from '@/utils/lastLog';
 import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
 import BossCard from '@/components/boss/BossCard.vue';
 import TodayBlock from '@/components/dashboard/TodayBlock.vue';
@@ -136,71 +93,40 @@ import EnergyPicker from '@/components/training/EnergyPicker.vue';
 import QuickStartOnboardingModal from '@/components/modals/QuickStartOnboardingModal.vue';
 import GoalOnboardingModal from '@/components/modals/GoalOnboardingModal.vue';
 import SkillTreeModal from '@/components/dashboard/SkillTreeModal.vue';
-import { useEnergyStore } from '@/stores/energy';
 import { getLocalDateString } from '@/utils/dateUtils.js';
+import { celebrate } from '@/utils/celebrate';
 import { useActiveBoosts } from '@/composables/useActiveBoosts';
+import { useExerciseChoice } from '@/composables/useExerciseChoice';
 
 const authStore = useAuthStore();
 const i18n = useI18nStore();
 const notificationStore = useNotificationStore();
 const trainingStore = useTrainingStore();
-const bossStore = useBossStore();
 const skillTreeStore = useSkillTreeStore();
 const badgesStore = useBadgesStore();
 
-// Camp "stations": quick access to the RPG-loop destinations that are NOT in the
-// bottom nav. Counts come from the shared badges store (fetched in App init).
 const campStations = computed(() => [
   { id: 'missions', icon: ClipboardList, label: i18n.t('camp_station_missions'),
     to: { name: 'missions', params: { lang: i18n.locale } }, count: badgesStore.missions_claimable },
   { id: 'chests', icon: Gift, label: i18n.t('camp_station_chests'),
-    to: { name: 'inventory', params: { lang: i18n.locale }, query: { cat: 'chests' } }, count: badgesStore.chests_total },
+    to: { name: 'inventory', params: { lang: i18n.locale }, query: { tab: 'bag' } }, count: badgesStore.chests_total },
   { id: 'gear', icon: Shield, label: i18n.t('camp_station_gear'),
-    to: { name: 'inventory', params: { lang: i18n.locale }, query: { tab: 'customization' } }, dot: badgesStore.inventory_new },
+    to: { name: 'inventory', params: { lang: i18n.locale } }, dot: badgesStore.inventory_new },
   { id: 'shop', icon: ShoppingBag, label: i18n.t('camp_station_shop'),
     to: { name: 'shop', params: { lang: i18n.locale } } },
 ]);
 
-const router = useRouter();
 const route = useRoute();
+const { exercise, pickFavorite } = useExerciseChoice();
 
-const reps = ref([]);
-const totalReps = ref(0);
-// Totales de todos los ejercicios (stats.overall); null hasta que llegan.
-const overall = ref(null);
-// Se abre con lo último que registraste.
-const remembered = getLastLog(authStore.user?.id)?.exerciseType;
-const activeExercise = ref(remembered || 'pullups');
-// Sin historial en este dispositivo manda el primer favorito.
-const pickFavorite = (slugs) => {
-  if (!remembered && slugs.length && activeExercise.value === 'pullups' && !slugs.includes('pullups')) activeExercise.value = slugs[0];
-};
-// «Tu energía hoy» (Vibe): con energía baja se preselecciona un ejercicio más suave.
-// Solo si el usuario no había cambiado el ejercicio; al subir la energía se deshace.
-const energyStore = useEnergyStore();
-let exerciseFromEnergy = false;
-watch(() => energyStore.profile.exercise, (suggested) => {
-  if (suggested && activeExercise.value === 'pullups') {
-    activeExercise.value = suggested;
-    exerciseFromEnergy = true;
-  } else if (!suggested && exerciseFromEnergy) {
-    activeExercise.value = 'pullups';
-    exerciseFromEnergy = false;
-  }
-}, { immediate: true });
-// Si el usuario elige otro ejercicio a mano, la energía deja de tocarlo.
-watch(activeExercise, (ex) => {
-  if (ex !== energyStore.profile.exercise) exerciseFromEnergy = false;
-});
 const bossCardRef = ref(null);
 const todayRef = ref(null);
-const isLoading = ref(false);
 const showQuickStartModal = ref(false);
 const showGoalOnboarding = ref(false);
-const goRoutines = () => router.push({ name: 'routines', params: { lang: i18n.locale } });
 const highlightRepsInput = ref(false);
 const repsInputSection = ref(null);
-const isMobile = ref(typeof window !== 'undefined' ? window.innerWidth < 768 : true);
+// Los golpes salen sobre el jefe si se está viendo.
+const bossOrigin = () => bossCardRef.value?.getOrigin();
 const quickStartEvaluated = ref(false);
 const guidedTrainingStateLoaded = ref(false);
 const QUICKSTART_SEEN_PREFIX = 'reppy_quickstart_seen_v1';
@@ -223,27 +149,15 @@ const getPlanPromoDismissedKey = () => `${PLAN_PROMO_DISMISSED_PREFIX}:${authSto
 const getFirstRepCelebratedKey = () => `${FIRST_REP_CELEBRATED_PREFIX}:${authStore.user?.id || 'guest'}`;
 
 // One-shot celebration the very first time a user goes from 0 → first logged rep.
-// Bigger confetti than the streak beat + a dedicated toast, marking the start of
-// their journey. Guarded per-user in localStorage so it never fires twice.
-const maybeCelebrateFirstRep = async () => {
+// Guarded per-user in localStorage so it never fires twice.
+const maybeCelebrateFirstRep = () => {
   if (typeof window === 'undefined') return;
   const key = getFirstRepCelebratedKey();
   if (localStorage.getItem(key) === '1') return;
   localStorage.setItem(key, '1');
 
   notificationStore.notify(i18n.t('dash_first_rep_celebrate'), 'success');
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  if (reduceMotion) return;
-  try {
-    const { default: confetti } = await import('canvas-confetti');
-    confetti({
-      particleCount: 110,
-      spread: 90,
-      startVelocity: 38,
-      origin: { y: 0.55 },
-      colors: ['#3b82f6', '#60a5fa', '#34d399', '#fbbf24', '#ffffff']
-    });
-  } catch (_) {}
+  celebrate({ particleCount: 110, spread: 90 });
 };
 
 // El estado del onboarding vive en el servidor (users.onboarding_flags). Lo que ya
@@ -301,7 +215,6 @@ const clearPlanPromoDismissed = () => {
 
 // Lleva la vista al registro (arriba del todo) y lo resalta un momento.
 const scrollToRepsInput = async () => {
-  if (activeExercise.value === 'all') activeExercise.value = 'pullups';
   await nextTick();
   repsInputSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   highlightRepsInput.value = true;
@@ -317,7 +230,7 @@ const handleStartQuickStart = async (payload = null) => {
   markQuickStartSeen();
   showQuickStartModal.value = false;
   if (payload?.exerciseType) {
-    activeExercise.value = payload.exerciseType;
+    exercise.value = payload.exerciseType;
   }
   await fetchData();
   await scrollToRepsInput();
@@ -338,45 +251,18 @@ const handleLogQueryIntent = async () => {
 };
 
 const stats = reactive({
-  streak: 0,
   dailyGoal: 50,
-  totalVolume: 0,
-  combatPower: { total: 0, base: 0, gear: 0, buff: 0, critChance: 0, critMultiplier: 1, minDamage: 0, maxDamage: 0 }
+  overall: null, // totales de todos los ejercicios
+  combatPower: null, // lo que pega una repetición, y de qué depende
 });
 
-const activeExerciseLabel = computed(() => {
-  return i18n.t(activeExercise.value);
-});
+// La meta diaria suma todos los ejercicios.
+const todayProgress = computed(() => stats.overall?.todayReps || 0);
+const dayPercent = computed(() => Math.min(100, Math.round((todayProgress.value / Math.max(1, stats.dailyGoal)) * 100)));
 
-// The exercise the inline counter logs to. The "all" overview isn't loggable,
-// so it falls back to pull-ups — keeps mobile quick-log always actionable.
-const logExercise = computed(() =>
-  activeExercise.value === 'all' ? 'pullups' : activeExercise.value
-);
-
-const userLevel = computed(() => authStore.user?.current_level || 1);
-
-// Reps de HOY sumando todos los ejercicios (la meta diaria es global). Mientras no
-// llega `overall` se cae al ejercicio seleccionado, como antes.
-const todayProgress = computed(() => {
-  if (overall.value) return overall.value.todayReps;
-  const today = getLocalDateString();
-  return reps.value
-    .filter(r => getLocalDateString(r.date) === today)
-    .reduce((acc, curr) => acc + Number(curr.count), 0);
-});
-
-// Day aura fill: today's reps for the selected exercise vs the daily goal.
-const dayRingPercent = computed(() => {
-  const goal = Math.max(1, Number(stats.dailyGoal) || 0);
-  return Math.min(100, Math.round((todayProgress.value / goal) * 100));
-});
-
-// Character-level XP (Boss Level + Next Milestone cards). Augmented by /users/me.
-const bossXpInto = computed(() => Math.max(0, Number(authStore.user?.xp_into_level) || 0));
-const bossXpFor = computed(() => Math.max(1, Number(authStore.user?.xp_for_next_level) || 1));
-const bossXpPercent = computed(() => Math.min(100, Math.round((bossXpInto.value / bossXpFor.value) * 100)));
-const fmtNum = (n) => Number(n || 0).toLocaleString(i18n.locale === 'es' ? 'es-ES' : 'en-US');
+const levelXp = computed(() => Math.max(0, Number(authStore.user?.xp_into_level) || 0));
+const levelXpNeeded = computed(() => Math.max(1, Number(authStore.user?.xp_for_next_level) || 1));
+const levelPercent = computed(() => Math.min(100, (levelXp.value / levelXpNeeded.value) * 100));
 
 // Count-up: the ring number tweens to the new total after logging instead of
 // snapping, giving the primary action a small celebratory beat. The ring stroke
@@ -406,63 +292,35 @@ watch(todayProgress, (to, from) => {
 const { activeTypes } = useActiveBoosts();
 watch(activeTypes, (types, before) => { if (types.length < before.length) refreshAfterLog(); });
 
-// Datos globales del panel: hoy solo el perfil (retos, racha y reto semanal viven en TodayBlock).
-const fetchGlobalData = () => authStore.fetchProfile();
-
-// Exercise-scoped data only: reps history, heatmap and stats for the selected
-// exercise. This is the ONLY thing that changes when you switch exercise — it
-// must NOT touch missions, the guided plan or the streak (they're global).
-// `silent` skips the loading skeletons: data is swapped in place without
-// unmounting anything. Used after logging reps so the scroll position and DOM
-// stay put — only the numbers change.
-const fetchExerciseData = async ({ silent = false } = {}) => {
-  if (!silent) isLoading.value = true;
-  try {
-    const params = { type: activeExercise.value };
-    const t = Date.now();
-    const [repsRes, statsRes] = await Promise.all([
-      axios.get('/api/reps', { params: { ...params, t } }),
-      axios.get('/api/reps/stats', { params: { ...params, today: getLocalDateString(), t } }),
-    ]);
-
-    reps.value = repsRes.data;
-    totalReps.value = statsRes.data.totalReps;
-    stats.streak = statsRes.data.streak;
-    stats.dailyGoal = statsRes.data.dailyGoal || 50;
-    stats.totalVolume = statsRes.data.totalVolume || 0;
-    overall.value = statsRes.data.overall || null;
-    stats.combatPower = statsRes.data.combatPower || { total: 0, base: 0, gear: 0, buff: 0 };
-    return statsRes;
-  } finally {
-    if (!silent) isLoading.value = false;
-  }
+const fetchStats = async () => {
+  const { data } = await axios.get('/api/reps/stats', { params: { today: getLocalDateString(), t: Date.now() } });
+  stats.dailyGoal = data.dailyGoal || 50;
+  stats.overall = data.overall;
+  stats.combatPower = data.combatPower;
 };
 
 // Lightweight refresh after a rep mutation (log/edit/delete) or a potion expiry.
-// Updates exercise data + global state IN PLACE, without flipping
+// Updates the figures IN PLACE, without flipping
 // `guidedTrainingStateLoaded` (which unmounts half the dashboard) or re-running
 // onboarding — that's what used to cause the jarring scroll jump.
 const refreshAfterLog = async () => {
   try {
-    // Capture the historical-total BEFORE the refresh to detect the very first rep.
-    const hadNoRepsBefore = Number(totalReps.value || 0) === 0;
-    await fetchExerciseData({ silent: true });
+    const isFirstEver = stats.overall?.totalReps === 0;
+    await fetchStats();
     await Promise.all([
       todayRef.value?.refresh(),
-      fetchGlobalData(),
+      authStore.fetchProfile(),
       trainingStore.fetchMine()
     ]);
     bossCardRef.value?.refresh();
     // 0 → first ever rep: celebrate the start of the journey (once per user).
-    if (hadNoRepsBefore && Number(totalReps.value || 0) > 0) {
-      maybeCelebrateFirstRep();
-    }
+    if (isFirstEver && stats.overall.totalReps > 0) maybeCelebrateFirstRep();
   } catch (error) {
     console.error('Error refreshing dashboard:', error);
   }
 };
 
-// Full load: exercise data + global state (streak, missions, guided plan, boss)
+// Full load: figures + streak, missions, guided plan, boss
 // + first-run onboarding. Used on mount and after a plan mutation.
 // IMPORTANT: it never flips `guidedTrainingStateLoaded` back to false. Once the
 // layout is up it stays mounted; only the data inside refreshes. Flipping it off
@@ -472,10 +330,10 @@ const refreshAfterLog = async () => {
 // GET /api/training/me. Mutation-triggered calls keep the default (refresh it).
 const fetchData = async ({ skipFetchMine = false } = {}) => {
   try {
-    const statsRes = await fetchExerciseData();
+    await fetchStats();
     await Promise.all([
       todayRef.value?.refresh(),
-      fetchGlobalData(),
+      authStore.fetchProfile(),
       ...(skipFetchMine ? [] : [trainingStore.fetchMine()])
     ]);
     guidedTrainingStateLoaded.value = true;
@@ -485,7 +343,7 @@ const fetchData = async ({ skipFetchMine = false } = {}) => {
     if (!quickStartEvaluated.value) {
       quickStartEvaluated.value = true;
       await authStore.fetchProfile().catch(() => {});
-      if (shouldShowQuickStart(statsRes.data.totalReps)) {
+      if (shouldShowQuickStart(stats.overall.totalReps)) {
         // Log-first activation: pick exercise → log first set, immediate reward.
         showQuickStartModal.value = true;
       } else if (trainingStore.canShowOnboarding && !hasDismissedGoalOnboarding()) {
@@ -499,12 +357,6 @@ const fetchData = async ({ skipFetchMine = false } = {}) => {
     guidedTrainingStateLoaded.value = true;
   }
 };
-
-// Switching exercise only refetches exercise-scoped data — missions, the guided
-// plan and the streak stay put (they don't depend on the selected exercise).
-watch(activeExercise, () => {
-  fetchExerciseData();
-});
 
 watch(
   () => route.query.log,
@@ -537,14 +389,7 @@ const openPlanPicker = () => {
   showGoalOnboarding.value = true;
 };
 
-// Companion (mobile) vs Momentum (desktop/tablet) layout switch
-const updateIsMobile = () => {
-  isMobile.value = window.innerWidth < 768;
-};
-
 onMounted(async () => {
-  updateIsMobile();
-  window.addEventListener('resize', updateIsMobile);
   // Populate the skill-point pill on the "Tu nivel" card (modal refetches on open).
   skillTreeStore.fetchTree();
 
@@ -552,7 +397,7 @@ onMounted(async () => {
   const urlParams = new URLSearchParams(window.location.search);
   const exerciseParam = urlParams.get('exercise');
   if (exerciseParam) {
-    activeExercise.value = exerciseParam;
+    exercise.value = exerciseParam;
   }
 
   // Don't let a single endpoint hiccup blank the whole dashboard.
@@ -572,57 +417,14 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (progressRaf) cancelAnimationFrame(progressRaf);
-  window.removeEventListener('resize', updateIsMobile);
 });
 
 </script>
 
 <style scoped>
-.log-card { scroll-margin-top: 72px; border-radius: var(--os-radius-card); border: 1px solid hsl(var(--border)); background: hsl(var(--surface)); padding: 0.875rem; }
-.dashboard-daily-quote {
-  line-height: 1.2;
-  max-width: min(100%, 22rem);
-  overflow-wrap: anywhere;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(10px);
-}
-
-/* Números grandes: mono tabular, peso 500 (tema único, nov 2026) */
-.os-dashboard :deep(.text-3xl.font-bold.tabular-nums),
-.os-dashboard :deep(.text-2xl.font-bold.tabular-nums),
-.os-dashboard :deep(.text-4xl.font-bold.tabular-nums) {
-  font-family: var(--os-font-mono);
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-/* Estaciones del campamento: rectángulos técnicos, no pills ámbar */
-.os-station {
-  border: 1px solid var(--os-line);
-  border-radius: 2px;
-  background: var(--os-panel);
-}
-.os-station:hover { border-color: var(--os-line-strong); background: var(--os-panel-raised); }
-.os-station__icon {
-  border: 1px solid var(--os-line);
-  border-radius: 2px;
-  background: var(--os-panel-raised);
-  color: var(--os-cyan);
-}
-.os-station__label {
-  font: 500 10px var(--os-font-mono);
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  color: var(--os-muted);
-}
-.os-station:hover .os-station__label { color: var(--os-text); }
+.log-card { scroll-margin-top: 72px; transition: border-color var(--os-dur-enter) var(--os-ease); }
+.log-card--on { border-color: var(--os-blue); }
+.station { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 10px; color: var(--os-text); transition: background-color var(--os-dur-fast) var(--os-ease); }
+.station:hover { background: var(--os-panel-raised); }
+.station__mark { position: absolute; top: 8px; right: 8px; }
 </style>

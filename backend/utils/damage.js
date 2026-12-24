@@ -178,8 +178,15 @@ export const calculateDamage = (user, reps, type, boss = null, skipBuffs = false
   // Theoretical bounds for the whole set: no rep crits ↔ every rep crits.
   const setNoCrit = perRepGearNoCrit * repsValue * weaknessBonus * exerciseMatchMult;
   const setAllCrit = setNoCrit * critMult;
-  // Lo que hace la serie de media, contando los críticos que tocan por probabilidad.
-  const average = setNoCrit * activeMultiplier * executionMult * (1 + (critChance / 100) * (critMult - 1));
+  // Lo que hace la serie de media, contando los críticos que tocan por probabilidad. `rates` es
+  // lo que depende del personaje (y del enemigo): con eso la web anuncia cualquier serie, a
+  // `multiplicador del ejercicio × scaled + flat` por repetición.
+  const expected = perkDamageMult * weaknessBonus * activeMultiplier * executionMult * (1 + (critChance / 100) * (critMult - 1));
+  const rates = {
+    scaled: levelMult * intBonus * chaBonus * strScale * endScale * fthScale * expected,
+    flat: divineBonus * expected,
+  };
+  const average = repsValue * (exerciseMult * rates.scaled + rates.flat) * exerciseMatchMult;
 
   return {
     totalDamage: Math.round(finalDamage),
@@ -187,6 +194,8 @@ export const calculateDamage = (user, reps, type, boss = null, skipBuffs = false
     minDamage: deterministic ? Math.round(finalDamage) : Math.round(setNoCrit),
     maxDamage: deterministic ? Math.round(finalDamage) : Math.round(setAllCrit),
     avgDamage: Math.round(average),
+    rates,
+    exerciseMultiplier: exerciseMult,
     baseDamage: Math.round(totalBase),
     gearBonus: Math.round(gearBonus),
     buffBonus: Math.round(buffBonus),
@@ -200,7 +209,7 @@ export const calculateDamage = (user, reps, type, boss = null, skipBuffs = false
       { stat: 'level', level: glvl, multiplier: levelMult },
       { stat: 'str', level: strLvl, multiplier: strScale },
       { stat: 'end', level: endLvl, multiplier: endScale },
-      { stat: 'fth', level: fthLvl, multiplier: fthScale },
+      { stat: 'fth', level: fthLvl, multiplier: fthScale, flat: divineBonus }, // y además suma fijo por repetición
       { stat: 'int', level: intLvl, multiplier: intBonus },
       { stat: 'cha', level: chaLvl, multiplier: chaBonus },
     ].map((factor) => ({ ...factor, multiplier: Math.round(factor.multiplier * 100) / 100 })),

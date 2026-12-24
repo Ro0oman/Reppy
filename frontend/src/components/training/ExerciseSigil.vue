@@ -18,12 +18,15 @@
 // músculos encendidos. Sustituye a las fotos de máquina (Reppy no las tiene).
 import { computed } from 'vue';
 import { Dumbbell } from 'lucide-vue-next';
+import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { musclesForExercise } from '@/utils/muscleMap';
 
 const props = defineProps({
-  exercise: { type: Object, required: true },
+  // Su slug, o una fila de la API con `exercise_type` y, si lo sabe, `muscle_group`.
+  exercise: { type: [String, Object], required: true },
   size: { type: Number, default: 48 },
 });
+const { exerciseOf } = useExerciseUnits();
 
 const oval = (cx, cy, rx, ry) => `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
 const pair = (cx, cy, rx, ry) => oval(cx, cy, rx, ry) + oval(150 - cx, cy, rx, ry);
@@ -53,7 +56,10 @@ const ZONES = {
   glutes: '23 82 104 120', calves: '23 118 104 122', forearms: '25 44 100 116',
 };
 
-const muscles = computed(() => musclesForExercise(props.exercise));
+const muscles = computed(() => {
+  const { exercise_type: slug, muscle_group: group } = typeof props.exercise === 'string' ? { exercise_type: props.exercise } : props.exercise;
+  return musclesForExercise({ exercise_type: slug, muscle_group: group || exerciseOf(slug)?.primary_muscle_group });
+});
 
 const focus = computed(() => {
   if (!muscles.value) return null;

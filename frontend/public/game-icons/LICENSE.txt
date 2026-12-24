@@ -1,0 +1,14 @@
+Los dibujos de esta carpeta son de https://game-icons.net, de Lorc, Delapouite y colaboradores,
+con licencia CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Aquí solo se les ha
+quitado el fondo negro y puesto el relleno blanco. Algunos llevan otro nombre de archivo, el que
+usan los objetos de la base de datos (items.svg_key):
+
+  cowl            cowled                   shoes            sonic-shoes
+  cuirass         breastplate              shoulder-pads    spiked-shoulder-armor
+  gaiter          greaves                  sword-blade      shining-sword
+  greatsword      two-handed-sword         tabard           robe
+  kunai           thrown-daggers           tiger-claws      claws
+  magic-armor     heart-armor              tunic            shirt
+  pegleg          wooden-pegleg            vambrace         bracer
+  plate-armor     scale-mail               visored-helmet   visored-helm
+  roman-helmet    galea

@@ -15,7 +15,7 @@
           <ol class="space-y-2">
             <li v-for="(block, i) in blocks" :key="block.key" class="block-card">
               <div class="flex items-center gap-2">
-                <ExerciseSigil :exercise="{ exercise_type: block.exerciseType }" :size="40" />
+                <ExerciseSigil :exercise="block.exerciseType" :size="40" />
                 <span class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{{ nameOf(block.exerciseType) }}</span>
                 <button type="button" class="icon !h-9 !w-9" :disabled="i === 0" :aria-label="i18n.t('routine_move_up')" @click="move(i, -1)"><ArrowUp class="h-4 w-4" /></button>
                 <button type="button" class="icon !h-9 !w-9" :disabled="i === blocks.length - 1" :aria-label="i18n.t('routine_move_down')" @click="move(i, 1)"><ArrowDown class="h-4 w-4" /></button>
@@ -44,18 +44,7 @@
           </ol>
 
           <button type="button" class="add" :aria-expanded="picking" @click="picking = !picking"><Plus class="h-4 w-4" /> {{ i18n.t('routine_add_exercise') }}</button>
-          <div v-if="picking" class="rounded-lg border border-border p-2">
-            <input v-model="query" type="search" class="field" :placeholder="i18n.t('picker_search_placeholder')" :aria-label="i18n.t('picker_search_placeholder')" />
-            <ul class="mt-1 max-h-48 overflow-y-auto">
-              <li v-for="r in results" :key="r.slug">
-                <button type="button" class="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md px-2 text-left text-sm text-foreground hover:bg-foreground/[0.07]" @click="add(r.slug)">
-                  <span class="truncate">{{ r.name }}</span>
-                  <span class="shrink-0 text-xs text-muted">{{ isTimed(r.slug) ? i18n.t('feed_duration') : i18n.t('session_reps') }}</span>
-                </button>
-              </li>
-              <li v-if="!results.length" class="px-2 py-3 text-sm text-muted">{{ i18n.t('picker_no_results') }}</li>
-            </ul>
-          </div>
+          <ExerciseSearch v-if="picking" @pick="add" />
           <p v-if="error" class="text-sm font-semibold text-red-400" role="alert">{{ error }}</p>
         </div>
 
@@ -68,9 +57,10 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-vue-next';
 import DurationInput from '@/components/training/DurationInput.vue';
+import ExerciseSearch from '@/components/training/ExerciseSearch.vue';
 import ExerciseSigil from '@/components/training/ExerciseSigil.vue';
 import { useExerciseUnits } from '@/composables/useExerciseUnits';
 import { useI18nStore } from '@/stores/i18n';
@@ -82,7 +72,7 @@ const emit = defineEmits(['close', 'saved']);
 
 const i18n = useI18nStore();
 const training = useTrainingStore();
-const { units, isTimed, nameOf } = useExerciseUnits();
+const { isTimed, nameOf } = useExerciseUnits();
 
 const title = ref(props.plan ? props.plan.title : '');
 const description = ref(props.plan?.description || '');
@@ -91,21 +81,12 @@ const loading = ref(!!props.plan);
 const saving = ref(false);
 const error = ref('');
 const picking = ref(false);
-const query = ref('');
 const titleInput = ref(null);
 let seq = 0;
-
-const plain = (text) => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const results = computed(() => Object.keys(units.value)
-  .map(slug => ({ slug, name: nameOf(slug) }))
-  .filter(r => plain(r.name).includes(plain(query.value.trim())))
-  .sort((a, b) => a.name.localeCompare(b.name))
-  .slice(0, 30));
 
 const add = (slug) => {
   blocks.value.push({ key: ++seq, exerciseType: slug, targetSets: 3, targetReps: isTimed(slug) ? 60 : 10, restSeconds: 60 });
   picking.value = false;
-  query.value = '';
 };
 const move = (i, d) => { const [b] = blocks.value.splice(i, 1); blocks.value.splice(i + d, 0, b); };
 

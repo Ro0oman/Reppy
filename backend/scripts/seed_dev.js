@@ -94,6 +94,12 @@ async function seedGear() {
      ON CONFLICT (name) DO NOTHING`);
 }
 
+/** Qué atributo trabaja cada ejercicio propio: decide contra qué enemigos de la campaña pega más. */
+async function setExerciseStats() {
+  await query("UPDATE exercises SET stat_type = 'str_xp' WHERE slug IN ('pullups', 'dips')");
+  await query("UPDATE exercises SET stat_type = 'pwr_xp' WHERE slug IN ('weighted_pullups', 'muscleups')");
+}
+
 /** Las imágenes de los jefes, de frontend/public en vez de una web externa. */
 async function useLocalBossImages() {
   await query(
@@ -159,8 +165,8 @@ async function train({ id, days, rate, streak, level, today }, bossId) {
   }
   await query(
     `INSERT INTO event_participants (boss_fight_id, user_id, damage_dealt, past_damage)
-     SELECT $2::int, $1::varchar, COALESCE(SUM(boss_damage_dealt) FILTER (WHERE date > CURRENT_DATE - 6), 0),
-            COALESCE(SUM(boss_damage_dealt) FILTER (WHERE date <= CURRENT_DATE - 6), 0)
+     SELECT $2::int, $1::varchar, COALESCE(SUM(boss_damage_dealt) FILTER (WHERE date > CURRENT_DATE - 2), 0),
+            COALESCE(SUM(boss_damage_dealt) FILTER (WHERE date <= CURRENT_DATE - 2), 0)
      FROM reps WHERE user_id = $1`, [id, bossId]);
 }
 
@@ -272,6 +278,7 @@ for (const script of SCRIPTS) {
   });
 }
 await seedGear();
+await setExerciseStats();
 await useLocalBossImages();
 
 const { rows: [boss] } = await query("SELECT id FROM boss_fights WHERE status <> 'defeated' ORDER BY order_index LIMIT 1");
@@ -290,7 +297,10 @@ for (const { id } of PEOPLE) await recalculateUserStats(id);
 // Los puntos de nivel y los avisos que acaba de crear el recálculo no son de ahora.
 await query("DELETE FROM notifications WHERE user_id = ANY($1) AND created_at > NOW() - INTERVAL '5 minutes'", [PEOPLE.map(({ id }) => id)]);
 await syncBossHealth();
-await query('UPDATE boss_fights SET current_hp = ROUND(total_hp * 0.42) WHERE id = $1', [boss.id]);
+// Le falta justo lo que le han quitado entre todos desde ayer.
+await query(
+  `UPDATE boss_fights SET current_hp = GREATEST(total_hp / 4, total_hp - (SELECT SUM(damage_dealt) FROM event_participants WHERE boss_fight_id = $1))
+   WHERE id = $1`, [boss.id]);
 
 const { rows } = await query(`SELECT name, ${STATS} FROM users WHERE id = ANY($1) ORDER BY total_xp DESC`, [PEOPLE.map(({ id }) => id)]);
 console.table(rows);

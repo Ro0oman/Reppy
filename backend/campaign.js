@@ -5,7 +5,7 @@ import { parseId } from './utils/input.js';
 import { getUserWithGear } from './utils/user.js';
 import {
   ensureActiveRun, getActiveRun, engageNode, loadGraphState, isNodeUnlocked, choosePath, prestige,
-  markNpcNodeVisited,
+  markNpcNodeVisited, describeEngaged,
 } from './utils/campaignEngine.js';
 import { prestigeEligibility, prestigeCoinMultiplier, GEAR_TYPES, CONSUMABLE_TYPES, GEMS_PER_PRESTIGE } from './utils/prestigeRules.js';
 import { getNpcWithQuests, acceptQuest, claimQuest } from './utils/campaignQuests.js';
@@ -15,39 +15,29 @@ const router = express.Router();
 // GET /status → the active run + the single engaged node (drives the battle view).
 router.get('/status', authenticate, async (req, res) => {
   try {
+    const user = await getUserWithGear(req.user.id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
+
     const result = await withTransaction(async (client) => {
       const run = await ensureActiveRun(client, req.user.id);
       if (!run) return { run: null, engaged: null };
 
-      const eng = await client.query(
-        `SELECT unp.node_id, unp.enemy_current_hp, unp.enemy_total_hp, unp.kills,
-                n.slug AS node_slug, n.type AS node_type, n.pack, z.slug AS zone_slug,
+      const { rows: [engaged] } = await client.query(
+        `SELECT n.id, n.slug, n.type, n.pack, z.slug AS zone_slug, z.theme AS zone_theme,
                 e.slug AS enemy_slug, e.family AS enemy_family, e.tier AS enemy_tier,
-                e.name AS enemy_name, e.art AS enemy_art,
-                e.weakness_stat, e.resist_stat
+                e.name AS enemy_name, e.art AS enemy_art, e.weakness_stat, e.resist_stat,
+                unp.status, unp.enemy_current_hp, unp.enemy_total_hp, unp.kills
          FROM user_node_progress unp
          JOIN campaign_nodes n ON n.id = unp.node_id
          JOIN campaign_zones z ON z.id = n.zone_id
-         LEFT JOIN enemy_types e ON e.id = n.enemy_type_id
+         JOIN enemy_types e ON e.id = n.enemy_type_id
          WHERE unp.run_id = $1 AND unp.status = 'engaged'
          LIMIT 1`,
         [run.id]
       );
-      const e = eng.rows[0] || null;
       return {
         run: { id: run.id, campaign_slug: run.campaign_slug, path: run.path, prestige_level: run.prestige_level, completed: !!run.completed_at },
-        engaged: e && {
-          node: { id: e.node_id, slug: e.node_slug, type: e.node_type, zone_slug: e.zone_slug, pack: e.pack || {} },
-          enemy: {
-            slug: e.enemy_slug, family: e.enemy_family, tier: e.enemy_tier,
-            name: e.enemy_name, art: e.enemy_art,
-            weakness_stat: e.weakness_stat, resist_stat: e.resist_stat,
-          },
-          progress: {
-            current_hp: e.enemy_current_hp, total_hp: e.enemy_total_hp,
-            kills: e.kills, pack_count: (e.pack && e.pack.count) || 1,
-          },
-        },
+        engaged: engaged ? describeEngaged(run, engaged, user) : null,
       };
     });
     res.json(result);

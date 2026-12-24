@@ -11,7 +11,7 @@
           <line v-if="group.length === 5" x1="1" y1="17" x2="33" y2="6" class="stroke"><title>{{ describe(group[4]) }}</title></line>
         </svg>
       </div>
-      <span v-if="damage" class="shrink-0 text-xs font-bold tabular-nums" style="color: #ff6b57">−{{ number(damage) }}</span>
+      <span v-if="damage" class="shrink-0 text-xs font-semibold tabular-nums text-[var(--os-danger)]">−{{ i18n.n(damage, 0) }}</span>
     </template>
     <span v-else-if="firstPending" class="text-xs font-semibold text-emerald-500">{{ i18n.t('hits_first_pending') }}</span>
     <span v-else class="text-xs text-muted">{{ i18n.t('hits_none_here') }}</span>
@@ -39,7 +39,6 @@ const hits = computed(() => {
 });
 const groups = computed(() => Array.from({ length: Math.ceil(hits.value.length / 5) }, (_, i) => hits.value.slice(i * 5, i * 5 + 5)));
 const damage = computed(() => hits.value.reduce((sum, h) => sum + (h.damage || 0), 0));
-const number = (v) => Math.round(v).toLocaleString(i18n.locale === 'es' ? 'es-ES' : 'en-GB');
 const describe = (h) => `${isTimed(h.exerciseType) ? formatDuration(h.count) : h.count} ${nameOf(h.exerciseType)}`;
 const summary = computed(() => hits.value.map(describe).join(', '));
 </script>

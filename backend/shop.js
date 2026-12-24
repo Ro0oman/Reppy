@@ -138,7 +138,7 @@ router.get('/bundle/:id/contents', authenticate, async (req, res) => {
 // Get daily shop items
 router.get('/daily', authenticate, async (req, res) => {
   try {
-    const deals = withDamageChange(await getUserWithGear(req.user.id), await getDailyDeals(req.user.id));
+    const deals = await withDamageChange(await getUserWithGear(req.user.id), await getDailyDeals(req.user.id));
     const { rows: [{ refreshes }] } = await query(`SELECT ${REFRESHES_TODAY} AS refreshes FROM users WHERE id = $1`, [req.user.id]);
 
     res.json({

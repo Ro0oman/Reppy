@@ -253,7 +253,7 @@ router.get('/inventory', authenticate, async (req, res) => {
       [req.user.id]
     );
     
-    const items = withDamageChange(await getUserWithGear(req.user.id), result.rows);
+    const items = await withDamageChange(await getUserWithGear(req.user.id), result.rows);
     res.json(items.map(item => ({ ...item, stats: item.stats || {}, owned: true, is_unlocked: true })));
   } catch (error) {
     console.error('Error fetching inventory:', error);

@@ -129,7 +129,7 @@
           <div class="mx-auto w-full max-w-2xl pb-40">
             <article v-for="block in workout.blocks" :key="block.id" class="border-b border-border py-5">
               <div class="flex items-center gap-3 px-4">
-                <ExerciseSigil :exercise="{ exercise_type: block.exerciseType || 'pullups' }" :size="52" />
+                <ExerciseSigil :exercise="block.exerciseType || 'pullups'" :size="52" />
                 <button type="button" class="min-w-0 flex-1 text-left" @click="openExerciseDetail(block.exerciseType || 'pullups')">
                   <span class="flex items-center gap-1.5 text-base font-semibold text-primary-500">
                     {{ block.title }} <Info class="h-3.5 w-3.5 shrink-0 opacity-60" />

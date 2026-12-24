@@ -22,33 +22,9 @@ const FALLBACKS = {
   title: Tag, border: CircleUserRound, avatar: UserRound, background: Image, post_background: Image,
 };
 
-// Iconos que la base de datos nombra pero no están en public/game-icons (17 de los 105 objetos
-// salían con la imagen rota). Mientras no se añada el suyo, el más parecido de los que hay.
-const ALIASES = {
-  cowl: 'hood',
-  cuirass: 'breastplate',
-  gaiter: 'greaves',
-  greatsword: 'broadsword',
-  kunai: 'spear-hook',
-  'magic-armor': 'chest-armor',
-  pegleg: 'leg',
-  'plate-armor': 'metal-plate',
-  'roman-helmet': 'spartan-helmet',
-  shoes: 'running-shoe',
-  'shoulder-pads': 'shoulder-armor',
-  'sword-blade': 'gladius',
-  tabard: 'robe',
-  'tiger-claws': 'claws',
-  tunic: 'leather-vest',
-  vambrace: 'bracers',
-  'visored-helmet': 'closed-barbute',
-};
-
 const src = computed(() => {
   if (['ticket', 'gi:ticket'].includes(props.name)) return '/assets/chests/ticket.svg';
-  if (!props.name?.startsWith('gi:')) return null;
-  const icon = props.name.slice(3);
-  return `/game-icons/${ALIASES[icon] || icon}.svg`;
+  return props.name?.startsWith('gi:') ? `/game-icons/${props.name.slice(3)}.svg` : null;
 });
 
 const failed = ref(false);

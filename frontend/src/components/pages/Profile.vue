@@ -90,7 +90,7 @@
 
       <!-- ── HEATMAP ── -->
       <div class="space-y-3">
-        <ExerciseSelector v-model="activeExercise" class="w-full" />
+        <ExerciseFilter v-model="activeExercise" />
         <div class="rounded-2xl border border-border bg-foreground/[0.02] p-4">
           <Heatmap :data="heatmapData" />
         </div>
@@ -259,7 +259,7 @@ import ProfileStats from '@/components/profile/ProfileStats.vue';
 import ProfilePosts from '@/components/profile/ProfilePosts.vue';
 import RpgModal from '@/components/profile/RpgModal.vue';
 import CustomizeModal from '@/components/profile/CustomizeModal.vue';
-import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
+import ExerciseFilter from '@/components/training/ExerciseFilter.vue';
 import CodexModal from '@/components/modals/CodexModal.vue';
 import SettingsModal from '@/components/modals/SettingsModal.vue';
 import PvpConfigModal from '@/components/modals/PvpConfigModal.vue';

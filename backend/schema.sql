@@ -1146,6 +1146,12 @@ BEGIN
   END LOOP;
 END $$;
 
+-- La misma ilustración en WebP: 28 KB en vez de 2,9 MB.
+UPDATE enemy_types SET art = jsonb_set(art, '{image}', '"/images/bosses/coloso_volcanico.webp"')
+  WHERE art->>'image' = '/images/bosses/coloso_volcanico.png';
+UPDATE boss_fights SET image_url = '/images/bosses/coloso_volcanico.webp'
+  WHERE image_url = '/images/bosses/coloso_volcanico.png';
+
 -- El email se compara sin mayúsculas al entrar y al registrarse.
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
 -- Los seguidores se buscan por la segunda columna; el UNIQUE solo sirve para la primera.

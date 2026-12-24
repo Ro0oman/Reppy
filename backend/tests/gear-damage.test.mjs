@@ -82,8 +82,8 @@ test('las partes en que se explica el daño son las que lo forman', opts, async 
   assert.ok(Math.abs(base + gear + buff - total) <= 2, 'base, equipo y poción suman el golpe sin crítico');
   assert.ok(average > total, 'la media cuenta los críticos');
   assert.ok(Math.abs(average - total * (1 + (critChance / 100) * (critMultiplier - 1))) / average < 0.02);
-  // Dominada: ×3, y la fe suma además 5 por nivel.
-  const product = factors.reduce((all, factor) => all * factor.multiplier, 3) + factors.find((f) => f.stat === 'fth').level * 5;
+  // Lo que vale el ejercicio, multiplicado por cada atributo, y lo que la fe suma aparte.
+  const product = factors.reduce((all, factor) => all * factor.multiplier, combatPower.exerciseMultiplier) + factors.find((f) => f.stat === 'fth').flat;
   assert.ok(Math.abs(product - total) / total < 0.02, `${product.toFixed(1)} frente a ${total}`);
   assert.equal(factors.find((f) => f.stat === 'str').level, (await getUserWithGear(nora)).str_lvl, 'con lo que suma el equipo');
 });

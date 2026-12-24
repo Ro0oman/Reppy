@@ -121,7 +121,7 @@ export async function engageNode(client, userId, nodeId, augmentedUser) {
   if (!run) return { status: 400, body: { message: 'No hay campaña disponible' } };
 
   const nodeRes = await client.query(
-    `SELECT n.*, z.campaign_id, z.slug AS zone_slug,
+    `SELECT n.*, z.campaign_id, z.slug AS zone_slug, z.theme AS zone_theme,
             e.slug AS enemy_slug, e.family AS enemy_family, e.tier AS enemy_tier,
             e.base_hp, e.weakness_stat, e.resist_stat, e.scaling AS enemy_scaling,
             e.name AS enemy_name, e.art AS enemy_art
@@ -144,6 +144,14 @@ export async function engageNode(client, userId, nodeId, augmentedUser) {
     return { status: 400, body: { message: 'Este nodo no es un combate' } };
   }
 
+  const engagedResponse = (progress) => ({
+    status: 200,
+    body: {
+      ...describeEngaged(run, { ...node, ...progress }, augmentedUser),
+      run: { id: run.id, path: run.path, prestige_level: run.prestige_level },
+    },
+  });
+
   // If already engaged, keep the snapshot (don't reset a fight in progress).
   const prog = await client.query(
     `SELECT status, enemy_current_hp, enemy_total_hp, kills
@@ -152,7 +160,7 @@ export async function engageNode(client, userId, nodeId, augmentedUser) {
   );
   const existing = prog.rows[0];
   if (existing && existing.status === 'engaged' && existing.enemy_current_hp > 0) {
-    return { status: 200, body: buildEngagedBody(run, node, existing) };
+    return engagedResponse(existing);
   }
   if (existing && existing.status === 'cleared') {
     return { status: 400, body: { message: 'Ya has completado este nodo' } };
@@ -179,28 +187,27 @@ export async function engageNode(client, userId, nodeId, augmentedUser) {
     [run.id, nodeId, totalHp]
   );
 
-  return { status: 200, body: buildEngagedBody(run, node, upsert.rows[0]) };
+  return engagedResponse(upsert.rows[0]);
 }
 
-function buildEngagedBody(run, node, progress) {
+/**
+ * The enemy a player is facing, as both GET /status and POST /engage return it.
+ * @param {object} row  the node, its zone, its enemy and the run's progress on it, in one row
+ */
+export function describeEngaged(run, row, user) {
   return {
-    node: {
-      id: node.id, slug: node.slug, type: node.type,
-      zone_slug: node.zone_slug, pack: node.pack || {},
-    },
+    node: { id: row.id, slug: row.slug, type: row.type, zone_slug: row.zone_slug, theme: row.zone_theme, pack: row.pack || {} },
     enemy: {
-      slug: node.enemy_slug, family: node.enemy_family, tier: node.enemy_tier,
-      name: node.enemy_name, art: node.enemy_art,
-      weakness_stat: node.weakness_stat, resist_stat: node.resist_stat,
+      slug: row.enemy_slug, family: row.enemy_family, tier: row.enemy_tier,
+      name: row.enemy_name, art: row.enemy_art,
+      weakness_stat: row.weakness_stat, resist_stat: row.resist_stat,
     },
     progress: {
-      status: progress.status,
-      current_hp: progress.enemy_current_hp,
-      total_hp: progress.enemy_total_hp,
-      kills: progress.kills,
-      pack_count: (node.pack && node.pack.count) || 1,
+      status: row.status,
+      current_hp: row.enemy_current_hp, total_hp: row.enemy_total_hp,
+      kills: row.kills, pack_count: row.pack?.count || 1,
     },
-    run: { id: run.id, path: run.path, prestige_level: run.prestige_level },
+    ...expectedHit(user, row, run),
   };
 }
 
@@ -455,6 +462,32 @@ async function grantPrestigeTitle(client, userId, prestigeLevel) {
   }
 }
 
+/** Un nodo en combate con la forma que espera calculateDamage (debilidad y mejora de ejecución). */
+const asTarget = (row) => ({
+  weakness_stat: row.weakness_stat, resist_stat: row.resist_stat,
+  current_hp: row.enemy_current_hp, total_hp: row.enemy_total_hp,
+});
+
+/**
+ * Dark-path curse: the Senda Oscura trades raw power (−25% campaign damage by default) for
+ * higher reward variance. Data-driven: `config.path.dark.curse_damage_multiplier`.
+ */
+export function curseMultiplier(path, campaignConfig) {
+  const curse = path === 'dark' ? Number(campaignConfig?.path?.dark?.curse_damage_multiplier) : 1;
+  return Number.isFinite(curse) && curse > 0 ? curse : 1;
+}
+
+/**
+ * Lo que le hará a ese enemigo cada repetición, para anunciarlo antes de registrar.
+ * @returns {{rates: {scaled: number, flat: number}, weakness_bonus: number}} `weakness_bonus`:
+ *   lo que suma tener nivel en el atributo al que es débil, hagas el ejercicio que hagas.
+ */
+function expectedHit(user, row, run) {
+  const { rates, weaknessBonus } = calculateDamage(user, 1, null, asTarget(row), false, true);
+  const curse = curseMultiplier(run.path, run.campaign_config);
+  return { rates: { scaled: rates.scaled * curse, flat: rates.flat * curse }, weakness_bonus: weaknessBonus };
+}
+
 /**
  * Route a logged set's damage to the player's currently engaged campaign node,
  * if any. Called from utils/logSet.js, so a single set can feed both a raid and
@@ -496,8 +529,7 @@ export async function applyCampaignDamage(client, { user, effectiveCount, exerci
   if (!engRes.rows[0]) return null;
   const row = engRes.rows[0];
 
-  // Shape the enemy like a boss for calculateDamage (weakness + execution use it).
-  // resist_stat is read there by the exercise-match multiplier (opción B): the
+  // resist_stat is read by calculateDamage's exercise-match multiplier (opción B): the
   // LOGGED exercise's combat stat vs the enemy's resist → ×0.7.
   //
   // There used to be a second, per-LEVEL resist penalty right here (damage
@@ -508,27 +540,8 @@ export async function applyCampaignDamage(client, { user, effectiveCount, exerci
   // touch the resist — punishing them for having leveled the stat at all, which
   // is backwards for a fitness RPG. Resist now keys off what you TRAIN, not off
   // what you've already built.
-  const enemyAsBoss = {
-    weakness_stat: row.weakness_stat,
-    resist_stat: row.resist_stat,
-    current_hp: row.enemy_current_hp,
-    total_hp: row.enemy_total_hp,
-  };
-  const dmg = calculateDamage(user, effectiveCount, exerciseType, enemyAsBoss, false, false, diffMult, addedWeight, exerciseStat);
-  let damage = dmg.totalDamage;
-
-  // Dark-path curse: the Senda Oscura trades raw power (−25% campaign damage by
-  // default) for higher reward variance. The multiplier lives in the campaign
-  // config (`config.path.dark.curse_damage_multiplier`) so balance stays data-
-  // driven; only applied on the dark path and when the value is a sane fraction.
-  if (row.path === 'dark') {
-    const curse = Number(row.campaign_config?.path?.dark?.curse_damage_multiplier);
-    if (Number.isFinite(curse) && curse > 0 && curse !== 1) {
-      damage = Math.round(damage * curse);
-    }
-  }
-
-  damage = Math.max(0, damage);
+  const { totalDamage } = calculateDamage(user, effectiveCount, exerciseType, asTarget(row), false, false, diffMult, addedWeight, exerciseStat);
+  const damage = Math.max(0, Math.round(totalDamage * curseMultiplier(row.path, row.campaign_config)));
 
   const packCount = (row.pack && row.pack.count) || 1;
   const newHp = Math.max(0, row.enemy_current_hp - damage);
@@ -677,7 +690,7 @@ async function grantEnemyLoot(client, userId, enemyLoot, prestige, campaignConfi
          ON CONFLICT (user_id, item_id) DO NOTHING`,
         [userId, item.id]
       );
-      out.item = { id: item.id, name: item.name, rarity: item.rarity, type: item.type, image_url: item.image_url };
+      out.item = { id: item.id, name: item.name, rarity: item.rarity, type: item.type, svg_key: item.svg_key, css_value: item.css_value, image_url: item.image_url };
     }
   }
 

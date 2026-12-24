@@ -149,27 +149,7 @@
       <!-- Rankings Section -->
       <div class="space-y-4">
         <div class="card-stats !p-0 overflow-hidden border-border bg-surface/20 backdrop-blur-sm">
-          <div class="p-4 border-b border-border bg-foreground/[0.02]">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <BarChart3 class="w-4 h-4 text-primary-500" />
-                <div>
-                  <h3 class="text-sm font-semibold text-foreground tracking-tight leading-none">
-                    {{ activeExerciseLabel }} <span class="text-muted/80 text-xs">{{ i18n.t('protocol_label') }}</span>
-                  </h3>
-                  <p class="text-xs font-semibold text-muted mt-1 opacity-50">{{ i18n.t('live_sync') }}</p>
-                </div>
-              </div>
-              <button @click="showFilter = !showFilter" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border/60 bg-foreground/[0.03] hover:bg-foreground/[0.07] transition active:scale-95">
-                <SlidersHorizontal class="w-3 h-3 text-muted" />
-                <span class="text-xs font-semibold text-muted">{{ i18n.t('community_filter') }}</span>
-                <ChevronDown class="w-3 h-3 text-muted transition-transform duration-200" :class="showFilter ? 'rotate-180' : ''" />
-              </button>
-            </div>
-            <div v-if="showFilter" class="mt-3 pt-3 border-t border-border/40">
-              <ExerciseSelector v-model="activeExercise" class="!bg-transparent !p-0 w-full md:w-auto scale-90 md:origin-left" />
-            </div>
-          </div>
+          <div class="border-b border-border p-4"><ExerciseFilter v-model="activeExercise" /></div>
           <Leaderboard 
             :exercise-type="activeExercise"
             @viewProfile="$emit('viewProfile', $event)"
@@ -310,7 +290,7 @@ import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
 import {
   Users, Search, SearchX, UserPlus, Heart, Check,
-  Trophy, ChevronRight, UserMinus, Users2, BarChart3, Activity, Plus, Flame, ChevronDown, SlidersHorizontal
+  Trophy, ChevronRight, UserMinus, Users2, Activity, Plus, Flame
 } from 'lucide-vue-next';
 import { Swords, Target } from 'lucide-vue-next';
 import { useI18nStore } from '@/stores/i18n';
@@ -319,13 +299,12 @@ import { useBossStore } from '@/stores/boss';
 import { useNotificationStore } from '@/stores/notification';
 import AvatarFrame from '@/components/ui/AvatarFrame.vue';
 import Leaderboard from '@/components/social/Leaderboard.vue';
-import ExerciseSelector from '@/components/training/ExerciseSelector.vue';
+import ExerciseFilter from '@/components/training/ExerciseFilter.vue';
 import SocialFeed from '@/components/social/SocialFeed.vue';
 import FeedSidebar from '@/components/social/FeedSidebar.vue';
 import PvpBattlesTab from '@/components/social/PvpBattlesTab.vue';
 import AsyncChallengesTab from '@/components/social/AsyncChallengesTab.vue';
 import LivePresence from '@/components/ui/LivePresence.vue';
-import { useExerciseUnits } from '@/composables/useExerciseUnits';
 
 const emit = defineEmits(['viewProfile', 'start']);
 
@@ -338,7 +317,6 @@ const searchResults = ref([]);
 const friends = ref([]);
 const loadingSearch = ref(false);
 const activeExercise = ref('all');
-const { nameOf } = useExerciseUnits();
 const route = useRoute();
 const router = useRouter();
 const VALID_TABS = ['feed', 'rankings', 'battles', 'challenges'];
@@ -347,10 +325,8 @@ const activeTab = computed({
   get: () => (VALID_TABS.includes(route.query.tab) ? route.query.tab : 'feed'),
   set: (tab) => router.replace({ query: tab === 'feed' ? {} : { tab } }),
 });
-const showFilter = ref(false);
 const streakStatus = ref(null);
 
-const activeExerciseLabel = computed(() => (activeExercise.value === 'all' ? i18n.t('community_all') : nameOf(activeExercise.value)));
 
 const activeBoss = computed(() => bossStore.activeBoss?.boss || null);
 const bossHealthPercent = computed(() => {

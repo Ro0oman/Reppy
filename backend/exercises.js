@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
+import { getExerciseCombatStat } from './utils/exerciseCombat.js';
 import { parseText, RequestError, sendError } from './utils/input.js';
 
 const router = express.Router();
@@ -23,7 +24,8 @@ const NEW_PER_DAY = 10;
 router.get('/', authenticate, async (req, res) => {
   try {
     const result = await query(`SELECT ${COLUMNS} FROM exercises e WHERE e.is_active = TRUE ORDER BY e.title_key ASC`);
-    res.json(result.rows);
+    // `combat_stat`: contra qué debilidades de la campaña cuenta.
+    res.json(result.rows.map((row) => ({ ...row, combat_stat: getExerciseCombatStat(row) })));
   } catch (error) {
     sendError(res, error, 'Error al cargar los ejercicios');
   }

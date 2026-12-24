@@ -111,6 +111,8 @@ html .os-shell.has-custom-bg { background-color: transparent; background-image: 
 .os-chip--success { background: color-mix(in srgb, var(--os-success) 16%, transparent); color: var(--os-success); }
 .os-chip--warn { background: color-mix(in srgb, var(--os-orange) 16%, transparent); color: var(--os-orange); }
 .os-chip--danger { background: color-mix(in srgb, var(--os-danger) 16%, transparent); color: var(--os-danger); }
+/* Sobre una ilustración */
+.os-chip--scene { padding: 5px 10px; background: rgba(12, 12, 14, 0.74); color: #fff; }
 
 /* Contador sobre un icono o junto a un nombre */
 .os-count {
