@@ -58,6 +58,7 @@ test('los ajustes del perfil se validan antes de guardar', opts, async () => {
   const bad = [
     { is_private: 'quizás' }, { name: 'x'.repeat(51) }, { name: '   ' }, { name: { a: 1 } },
     { daily_goal: 'mucho' }, { daily_goal: -5 }, { body_weight: 'NaN' }, { body_weight: 5000 }, { theme: 'x'.repeat(100) },
+    { locale: 'fr' }, { locale: 'EN' }, { locale: ['en'] },
   ];
   for (const body of bad) assert.equal((await patch(body)).status, 400, JSON.stringify(body));
   for (const body of [undefined, {}, { body_weight: null, daily_goal: '', name: '' }]) {
@@ -65,11 +66,11 @@ test('los ajustes del perfil se validan antes de guardar', opts, async () => {
     assert.deepEqual([status, Number(json.user.body_weight), json.user.password_hash], [200, 70, undefined], 'en blanco no cambia nada');
   }
 
-  const { status, json } = await patch({ is_private: true, name: '  Ana  ', daily_goal: 120, body_weight: '71.5', theme: 'dark' });
+  const { status, json } = await patch({ is_private: true, name: '  Ana  ', daily_goal: 120, body_weight: '71.5', theme: 'dark', locale: 'en' });
   assert.equal(status, 200);
   assert.deepEqual(
-    [json.user.is_private, json.user.name, json.user.daily_goal, Number(json.user.body_weight), json.user.theme],
-    [true, 'Ana', 120, 71.5, 'dark']);
+    [json.user.is_private, json.user.name, json.user.daily_goal, Number(json.user.body_weight), json.user.theme, json.user.locale],
+    [true, 'Ana', 120, 71.5, 'dark', 'en']);
 });
 
 test('un ajuste antiguo fuera de rango no impide guardar los demás', opts, async () => {

@@ -227,6 +227,12 @@ watch(() => authStore.isAuthenticated, (loggedIn) => {
   checkAchievements();
 }, { immediate: true });
 
+// Los avisos del móvil van en el idioma de la app: si no es el que consta en la cuenta, se guarda.
+// Con `null` la cuenta aún no tiene ninguno; con `undefined` es que no ha llegado el perfil.
+watch([() => i18n.locale, () => authStore.user?.locale], ([locale, saved]) => {
+  if (saved !== undefined && saved !== locale) authStore.saveLocale(locale);
+}, { immediate: true });
+
 // Al tocar un aviso del móvil con la app abierta, el service worker pide aquí su página.
 const onWorkerMessage = ({ data }) => { if (data?.type === 'open') router.push(data.url); };
 

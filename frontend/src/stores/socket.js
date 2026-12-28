@@ -75,8 +75,9 @@ export const useSocketStore = defineStore('socket', {
       this.followBoss(pusher.subscribe('global-events'));
       pusher.subscribe(`private-user-${user.id}`).bind('notification', (notification) => {
         useNotificationsStore().receive(notification);
-        const { actor_name: actor, content } = notification;
-        useNotificationStore().notify(actor ? `${actor} ${content}` : content, 'info');
+        const { actor_name: actor, content: es, content_en: en } = notification;
+        const text = useI18nStore().pick({ es, en });
+        useNotificationStore().notify(actor ? `${actor} ${text}` : text, 'info');
       });
     },
 

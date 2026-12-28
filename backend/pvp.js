@@ -113,7 +113,7 @@ router.post('/challenge', authenticate, economyLimiter, async (req, res) => {
       return row;
     });
 
-    await createNotification(rival.id, 'PVP_CHALLENGE', challengerId, 'te ha retado a un duelo PvP ⚔', fight.id, rival.id);
+    await createNotification(rival.id, 'PVP_CHALLENGE', { actorId: challengerId, targetId: fight.id });
     res.json(fight);
   } catch (error) {
     sendError(res, error, 'Error al enviar el reto');
@@ -139,7 +139,7 @@ router.post('/:id/accept', authenticate, async (req, res) => {
     await query('INSERT INTO pvp_events (fight_id, user_id, type) VALUES ($1, $2, $3)', [id, userId, 'start']);
     broadcastPvP(id, 'start', { userId });
     // El reloj ya corre: quien retó tiene que enterarse aunque no esté en la pantalla del duelo.
-    await createNotification(started.challenger_id, 'PVP_ACCEPTED', userId, 'ha aceptado tu duelo ⚔ ¡Ya ha empezado!', id, started.challenger_id);
+    await createNotification(started.challenger_id, 'PVP_ACCEPTED', { actorId: userId, targetId: id });
     res.json(await visibleFight(req));
   } catch (error) {
     sendError(res, error, 'Error al aceptar el reto');

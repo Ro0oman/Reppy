@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
 import { detachPush } from '@/utils/pushService'
+import { useI18nStore } from './i18n'
 
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
@@ -33,10 +34,13 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => !!state.token,
   },
   actions: {
-    /** Pide la sesión al servidor. Si falla lanza un Error cuyo mensaje es una clave de i18n (`ERR_…`). */
+    /**
+     * Pide la sesión al servidor y le dice en qué idioma está la app, que será el de los avisos.
+     * Si falla lanza un Error cuyo mensaje es una clave de i18n (`ERR_…`).
+     */
     async enter(path, data) {
       try {
-        const { data: session } = await axios.post(`/api/auth/${path}`, data);
+        const { data: session } = await axios.post(`/api/auth/${path}`, { ...data, locale: useI18nStore().locale });
         this.startSession(session);
         return this.user;
       } catch (error) {
@@ -101,6 +105,16 @@ export const useAuthStore = defineStore('auth', {
       this.endSession();
       sessionStorage.setItem(SESSION_EXPIRED_KEY, '1');
       window.location.reload();
+    },
+
+    /** Guarda en qué idioma usa la app: en ese le llegan los avisos al móvil. */
+    async saveLocale(locale) {
+      this.user.locale = locale;
+      try {
+        await axios.patch('/api/users/profile', { locale });
+      } catch (error) {
+        console.error('Saving locale failed:', error);
+      }
     },
 
     // Estado del onboarding en el servidor (users.onboarding_flags). Se aplica de

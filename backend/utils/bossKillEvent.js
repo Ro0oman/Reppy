@@ -38,11 +38,9 @@ export async function createBossKillEvent(boss, killer) {
     // de 10 KB de Pusher y el aviso no llegaba a nadie.
     broadcastBossKill({ postId: post.id, bossId: boss.id, bossName: boss.name, killerUserId: liveId(killer), killerName });
 
-    await sendPushToEveryone({
-      title: `☠️ ${boss.name} ha caído`,
-      body: `${killerName} dio el último golpe. ¡Ve a reclamar tu recompensa!`,
-      data: { url: '/social' },
-    }, { exceptUserId: killer.id });
+    await sendPushToEveryone(
+      { type: 'BOSS_KILL', vars: { boss: boss.name, killer: killer.is_private ? null : killer.name }, url: '/social' },
+      { exceptUserId: killer.id });
   } catch (err) {
     console.error('[BOSS_KILL_EVENT] Error creating boss kill event:', err);
   }

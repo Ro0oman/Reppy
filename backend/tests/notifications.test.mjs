@@ -1,9 +1,11 @@
-// Avisos: lo que se guarda, lo que llega al móvil y qué dispositivos lo reciben.
+// Avisos: lo que se guarda, lo que llega al móvil y qué dispositivos lo reciben. Que cada persona
+// los reciba en su idioma está en notification-language.test.mjs.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, randomBytes } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 import webpush from 'web-push';
-import { HAS_DB, startApi } from './helpers/api.mjs';
+import { BACKEND, HAS_DB, startApi } from './helpers/api.mjs';
 
 const vapid = webpush.generateVAPIDKeys();
 Object.assign(process.env, { VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_EMAIL: 'mailto:test@test.local' });
@@ -61,7 +63,7 @@ after(() => HAS_DB && api.close());
 
 test('un aviso se guarda y llega al móvil con quién, qué y adónde lleva', opts, async () => {
   await subscribe(luis, device('movil-luis'));
-  await notify.createNotification(luis, 'LIKE', ana, 'le ha dado like a tu entrenamiento', '2026-10-02', luis);
+  await notify.createNotification(luis, 'LIKE', { actorId: ana, targetId: '2026-10-02' });
 
   const [saved] = await notificationsOf(luis);
   const url = `/social?date=2026-10-02&user=${luis}`;
@@ -84,30 +86,39 @@ test('cada tipo de aviso abre su página', opts, async () => {
   };
   const social = ['COMMENT', 'FRIEND_ADDED', 'PVP_CHALLENGE', 'PVP_ACCEPTED', 'CHALLENGE_RECEIVED', 'CHALLENGE_ACCEPTED'];
   for (const type of Object.keys(expected)) {
-    await notify.createNotification(luis, type, social.includes(type) ? ana : null, 'texto', 7);
+    await notify.createNotification(luis, type, { actorId: social.includes(type) ? ana : null, targetId: 7 });
   }
   const urls = Object.fromEntries((await notificationsOf(luis)).map(({ type, url }) => [type, url]));
   assert.deepEqual(urls, expected);
 });
 
-test('todos los tipos que crea el servidor tienen su título y su página', async () => {
-  const { readFileSync, readdirSync } = await import('node:fs');
-  const { BACKEND } = await import('./helpers/api.mjs');
+test('todos los tipos que manda el servidor están en los dos idiomas y, los de la campana, tienen su página', async () => {
   const files = ['', 'utils/'].flatMap(dir => readdirSync(`${BACKEND}/${dir}`).filter(f => f.endsWith('.js')).map(f => `${BACKEND}/${dir}${f}`));
-  const used = new Set(files.flatMap(file =>
-    [...readFileSync(file, 'utf8').matchAll(/createNotifications?\([^;]*?'([A-Z][A-Z_]+)'/g)].map(([, type]) => type)));
-  assert.ok(used.size >= 12, `solo se han encontrado ${[...used]}`);
+  const source = files.map(file => readFileSync(file, 'utf8')).join('\n');
+  const used = (call) => [...new Set([...source.matchAll(call)].map(([, type]) => type))];
+  const inBell = used(/createNotifications?\([^;]*?'([A-Z][A-Z_]+)'/g);
+  const pushOnly = used(/sendPush\w+\([^;]*?type: '([A-Z][A-Z_]+)'/g);
+  assert.ok(inBell.length >= 14 && pushOnly.length >= 5, `solo se han encontrado ${[...inBell, ...pushOnly]}`);
+
+  const { notificationTexts } = await import('../utils/notificationTexts.js');
+  for (const type of [...inBell, ...pushOnly]) {
+    const { es, en } = notificationTexts(type);
+    for (const part of ['title', 'body']) {
+      assert.ok(es[part] && en[part] && es[part] !== en[part], `${type}: falta el ${part} en un idioma`);
+      assert.doesNotMatch(en[part], /[¡¿áéíóúñ]/, `${type}: el ${part} inglés está en español`);
+    }
+  }
   const { notificationUrl } = await import('../utils/notifications.js');
-  for (const type of used) {
-    assert.notEqual(notificationUrl({ type, target_id: '1', target_user_id: 'x', actor_id: 'y' }), '/notifications', `${type} no está en KINDS`);
+  for (const type of inBell) {
+    assert.notEqual(notificationUrl({ type, target_id: '1', target_user_id: 'x', actor_id: 'y' }), '/notifications', `${type} no está en URLS`);
   }
 });
 
 test('un hilo de comentarios avisa a cada persona con su texto, y a quien comenta no', opts, async () => {
   await notify.createNotifications('COMMENT', ana, [
-    { userId: luis, content: 'ha comentado en tu publicación', targetId: '2026-10-02', targetUserId: luis },
-    { userId: eva, content: 'ha respondido en una publicación que sigues', targetId: '2026-10-02', targetUserId: luis },
-    { userId: ana, content: 'no debería llegar', targetId: '2026-10-02', targetUserId: luis },
+    { userId: luis, vars: { isOwner: true }, targetId: '2026-10-02', targetUserId: luis },
+    { userId: eva, vars: { isOwner: false }, targetId: '2026-10-02', targetUserId: luis },
+    { userId: ana, targetId: '2026-10-02', targetUserId: luis },
   ]);
   const inbox = async (who) => (await notificationsOf(who)).map(({ content, target_user_id: author }) => [content, author]);
   assert.deepEqual(await inbox(luis), [['ha comentado en tu publicación', luis]]);
@@ -115,9 +126,19 @@ test('un hilo de comentarios avisa a cada persona con su texto, y a quien coment
   assert.deepEqual(await inbox(ana), []);
 });
 
+test('los avisos de antes, que solo se guardaron en español, siguen en la campana', opts, async () => {
+  await api.query(
+    `INSERT INTO notifications (user_id, type, actor_id, content, target_id, target_user_id)
+     VALUES ($1, 'LIKE', $2, 'le ha dado like a tu entrenamiento', '2026-10-02', $1)`, [luis, ana]);
+  const [old] = await notificationsOf(luis);
+  assert.deepEqual(
+    [old.actor_name, old.content, old.content_en, old.url],
+    ['Ana', 'le ha dado like a tu entrenamiento', null, `/social?date=2026-10-02&user=${luis}`]);
+});
+
 test('una foto enorme no impide que llegue el aviso', opts, async () => {
   await subscribe(luis, device('movil-luis'));
-  await notify.createNotification(luis, 'FRIEND_ADDED', eva, 'te ha añadido como amigo');
+  await notify.createNotification(luis, 'FRIEND_ADDED', { actorId: eva });
   const [message] = await waitForPushes(1);
   assert.equal(message.icon, undefined);
   assert.ok(JSON.stringify(message).length < 1000);
@@ -129,7 +150,7 @@ test('un dispositivo es de quien tiene la sesión abierta en él', opts, async (
   assert.equal((await subscribe(luis, shared)).status, 201);
   assert.deepEqual([await devicesOf(ana), await devicesOf(luis)], [[], ['movil-compartido']]);
 
-  await notify.createNotification(ana, 'NEW_CHEST', null, 'cofre de Ana');
+  await notify.createNotification(ana, 'NEW_CHEST', { vars: { chests: 1 } });
   await waitForPushes(1);
   assert.equal(pushed.length, 0, 'el aviso de Ana le ha llegado a Luis');
 });
@@ -181,24 +202,24 @@ test('con los avisos desactivados en Ajustes no llega ninguno', opts, async () =
   assert.equal((await api.call('PATCH', '/push/preferences', { as: ana, body: { push_disabled: 'sí' } })).status, 400);
   await api.call('PATCH', '/push/preferences', { as: ana, body: { push_disabled: true } });
   assert.deepEqual((await api.call('GET', '/push/preferences', { as: ana })).json, { push_disabled: true });
-  await push.sendPushNotification(ana, { title: 'x', body: 'x', data: { url: '/' } });
-  await push.sendPushToEveryone({ title: 'x', body: 'x', data: { url: '/' } });
+  await push.sendPushNotification(ana, { type: 'LEVEL_UP', url: '/' });
+  await push.sendPushToEveryone({ type: 'LEVEL_UP', url: '/' });
   assert.deepEqual(pushed.filter(({ to }) => to === 'movil'), []);
 });
 
 test('un dispositivo que ya no existe se borra; con un fallo pasajero, no', opts, async () => {
   await subscribe(ana, device('movil'));
   answer = 500;
-  await push.sendPushNotification(ana, { title: 'x', body: 'x', data: { url: '/' } });
+  await push.sendPushNotification(ana, { type: 'LEVEL_UP', url: '/' });
   assert.deepEqual(await devicesOf(ana), ['movil']);
   answer = 410;
-  await push.sendPushNotification(ana, { title: 'x', body: 'x', data: { url: '/' } });
+  await push.sendPushNotification(ana, { type: 'LEVEL_UP', url: '/' });
   assert.deepEqual(await devicesOf(ana), []);
 });
 
 test('cada cual marca como leídos solo sus avisos', opts, async () => {
-  await notify.createNotification(ana, 'LEVEL_UP', null, 'uno');
-  await notify.createNotification(ana, 'NEW_CHEST', null, 'dos');
+  await notify.createNotification(ana, 'LEVEL_UP', { vars: { level: 2 } });
+  await notify.createNotification(ana, 'NEW_CHEST', { vars: { chests: 1 } });
   const [second, first] = await notificationsOf(ana);
   assert.equal((await api.call('PUT', `/notifications/read/${first.id}`, { as: luis })).status, 404);
   assert.equal((await api.call('PUT', '/notifications/read/abc', { as: ana })).status, 404);

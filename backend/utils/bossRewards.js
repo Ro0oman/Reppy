@@ -68,13 +68,7 @@ export async function autoGrantPendingChests(userId) {
 
     if (pendingCount > 0) {
       // Notify outside the transaction (best-effort).
-      await createNotification(
-        userId,
-        'NEW_CHEST',
-        null,
-        `¡Has recibido ${pendingCount} cofre(s) de jefe!`,
-        'BOSS_CHEST'
-      );
+      await createNotification(userId, 'NEW_CHEST', { vars: { chests: pendingCount }, targetId: 'BOSS_CHEST' });
     }
 
     return pendingCount;
@@ -183,13 +177,7 @@ export async function settleBossKill(user, boss) {
   const reward = await grantLastHitBonus(user.id, boss.id);
   if (!reward) return null;
 
-  createNotification(
-    user.id,
-    'BOSS_DEFEATED',
-    null,
-    `¡Has asestado el golpe de gracia a ${boss.name}! Recompensa otorgada.`,
-    'BOSS_REWARD'
-  );
+  createNotification(user.id, 'BOSS_DEFEATED', { vars: { boss: boss.name }, targetId: 'BOSS_REWARD' });
   // Un perfil privado remata igual que los demás, pero su nombre no se publica.
   broadcastDamage({ type: 'LAST_HIT', userId: liveId(user), userName: publicIdentity(user).name, bossName: boss.name, reward });
   createBossKillEvent(boss, user);

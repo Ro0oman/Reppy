@@ -253,10 +253,10 @@ export const recalculateUserStats = async (userId, { maxAgeMs = 0 } = {}) => {
 
   // Avisos y misiones, ya con todo guardado: si fallan no deshacen el progreso.
   if (leveledUp) {
-    await createNotification(userId, 'LEVEL_UP', null, `¡Has alcanzado el nivel ${saved.current_level}!`, String(saved.current_level));
+    await createNotification(userId, 'LEVEL_UP', { vars: { level: saved.current_level }, targetId: saved.current_level });
   }
   if (streakCoins > 0) {
-    await createNotification(userId, 'STREAK_REWARD', null, `¡Racha de ${streak} días! Has ganado ${streakCoins} Reppy Coins`, String(streak));
+    await createNotification(userId, 'STREAK_REWARD', { vars: { streak, coins: streakCoins }, targetId: streak });
   }
   await updateMissions(userId, {
     streak,

@@ -39,13 +39,7 @@ export const updateMissions = async (userId, progress, { incremental = true } = 
     `, [userId, entries.map(([type]) => type), entries.map(([, value]) => value), incremental]);
 
     for (const mission of rows.filter(row => row.is_completed)) {
-      await createNotification(
-        userId,
-        'MISSION_COMPLETED',
-        null,
-        'Misión completada: ¡Reclama tu recompensa!',
-        mission.id
-      );
+      await createNotification(userId, 'MISSION_COMPLETED', { targetId: mission.id });
     }
   } catch (err) {
     console.error('[MISSIONS] Error updating progress:', err);

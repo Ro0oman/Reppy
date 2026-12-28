@@ -106,7 +106,7 @@ router.post('/add', authenticate, async (req, res) => {
     });
 
     // Avisa a la otra persona (no crítico: createNotification ya captura sus errores).
-    await createNotification(friendId, 'FRIEND_ADDED', userId, 'te ha añadido como amigo');
+    await createNotification(friendId, 'FRIEND_ADDED', { actorId: userId });
 
     // Mission: Social Friends (Absolute count)
     const friendCountRes = await query(

@@ -85,6 +85,8 @@ Historial de decisiones: `memory/reppy-seo-setup.md`.
 - Textos de UI mediante i18n: `frontend/src/locales/{es,en}.js` + `useI18nStore()` → `i18n.t('clave')`.
   No hardcodear strings visibles; añade la clave en **ambos** locales.
 - Mensajes de error/labels de cara al usuario suelen ir en español.
+- Los avisos (campana y push) se escriben en `backend/utils/notificationTexts.js`, en los dos idiomas; quien
+  avisa pasa el tipo y los datos. El push va en `users.locale` (sin él, español); la campana, en el de la app.
 - Estilo Tailwind con dark mode (`dark:`). Color de marca: primary (azul eléctrico).
 - Dos estilos (`grafito.css`, por defecto, y `tokens.css`, «Ceniza y brasa»), cada uno en claro y oscuro. Usar
   las clases `.os-*` y las piezas de `components/os/`. Las reglas están en `docs/rediseno-unslop-2026-11.md`.

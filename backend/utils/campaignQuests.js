@@ -118,10 +118,7 @@ export async function advanceNpcQuests(userId, events) {
       [target, Math.round(added), atLeast, quest.id]
     );
     if (updated?.status === 'completed') {
-      createNotification(
-        userId, 'QUEST_COMPLETED', null,
-        'Misión de campaña completada: ¡reclama tu recompensa!', quest.name?.es || 'quest'
-      );
+      createNotification(userId, 'QUEST_COMPLETED', { targetId: quest.name?.es || 'quest' });
     }
   }
 }
@@ -303,10 +300,7 @@ export async function sweepExpiredPacts() {
     if (!failed) continue;
 
     count++;
-    createNotification(
-      pact.user_id, 'QUEST_FAILED', null,
-      `Pacto roto: ${pact.name?.es || 'misión'}. Sufres las consecuencias.`, null
-    );
+    createNotification(pact.user_id, 'QUEST_FAILED', { vars: { quest: pact.name } });
   }
   return count;
 }

@@ -2,7 +2,7 @@ import express from 'express';
 import { query } from './db.js';
 import { authenticate } from './middleware.js';
 import { autoGrantPendingChests } from './utils/bossRewards.js';
-import { parseInteger, parseNumber, parseText, RequestError, sendError } from './utils/input.js';
+import { parseInteger, parseLocale, parseNumber, parseText, RequestError, sendError } from './utils/input.js';
 import { withDamageChange } from './utils/items.js';
 import { prestigeSql } from './utils/prestige.js';
 import { imageLimiter } from './utils/rateLimiters.js';
@@ -109,6 +109,7 @@ const PROFILE_FIELDS = {
   daily_goal: [(v) => parseInteger(v, { max: 100_000 }), 'La meta diaria tiene que ser un número entre 0 y 100000'],
   body_weight: [(v) => parseNumber(v, { min: 20, max: 500 }), 'El peso tiene que estar entre 20 y 500 kg'],
   theme: [(v) => (THEMES.includes(v) ? v : null), 'Ese tema no existe'],
+  locale: [parseLocale, 'Ese idioma no existe'],
 };
 
 // Update user profile

@@ -22,10 +22,10 @@ export async function runStreakReminders() {
       if (!status.showRisk) continue;
 
       await sendPushNotification(row.user_id, {
-        title: '🔥 Racha en riesgo',
-        body: `${row.name}, te quedan ${status.hoursLeftToday} h para salvar tu racha de ${status.streak} días.`,
+        type: 'STREAK_REMINDER',
+        vars: { name: row.name, hours: status.hoursLeftToday, streak: status.streak },
+        url: '/dashboard?log=1',
         tag: 'STREAK_REMINDER',
-        data: { url: '/dashboard?log=1', type: 'STREAK_REMINDER' },
       }, { ttl: status.hoursLeftToday * 3600 });
       sentCount += 1;
     }
