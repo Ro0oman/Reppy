@@ -13,6 +13,7 @@ import pool, { query, withTransaction } from '../db.js';
 import { syncBossHealth } from '../utils/boss.js';
 import { ensureActiveRun, engageNode } from '../utils/campaignEngine.js';
 import { getLocalDateString } from '../utils/date.js';
+import { notificationTexts } from '../utils/notificationTexts.js';
 import { applySchema } from '../utils/schema.js';
 import { recalculateUserStats } from '../utils/stats.js';
 import { getUserWithGear } from '../utils/user.js';
@@ -229,19 +230,20 @@ async function socialize() {
 
   const yesterday = dayAgo(1);
   const notices = [
-    ['PVP_CHALLENGE', 'demo_marc', 'te ha retado a un duelo', null, 0.2],
-    ['CHALLENGE_RECEIVED', 'demo_ada', 'te reta: 150 reps en 24 h', null, 0.6],
-    ['LIKE', 'demo_iria', 'le ha dado like a tu entrenamiento', yesterday, 3],
-    ['COMMENT', 'demo_leo', 'ha comentado: «Mañana te alcanzo.»', yesterday, 4],
-    ['STREAK_REWARD', null, '¡Racha de 12 días! Has ganado 110 Reppy Coins', null, 20],
-    ['LEVEL_UP', null, '¡Has alcanzado un nuevo nivel!', null, 26],
-    ['FRIEND_ADDED', 'demo_marc', 'te ha añadido como amigo', null, 50],
+    ['PVP_CHALLENGE', 'demo_marc', {}, null, 0.2],
+    ['CHALLENGE_RECEIVED', 'demo_ada', {}, null, 0.6],
+    ['LIKE', 'demo_iria', {}, yesterday, 3],
+    ['COMMENT', 'demo_leo', { isOwner: true }, yesterday, 4],
+    ['STREAK_REWARD', null, { streak: 12, coins: 110 }, null, 20],
+    ['LEVEL_UP', null, { level: 14 }, null, 26],
+    ['FRIEND_ADDED', 'demo_marc', {}, null, 50],
   ];
-  for (const [type, actor, content, target, hoursAgo] of notices) {
+  for (const [type, actor, vars, target, hoursAgo] of notices) {
+    const { es, en } = notificationTexts(type, vars);
     await query(
-      `INSERT INTO notifications (user_id, type, actor_id, content, target_id, target_user_id, is_read, created_at)
-       VALUES ('demo', $1, $2, $3, $4, 'demo', $5, NOW() - $6 * INTERVAL '1 hour')`,
-      [type, actor, content, target, hoursAgo > 10, hoursAgo]);
+      `INSERT INTO notifications (user_id, type, actor_id, content, content_en, target_id, target_user_id, is_read, created_at)
+       VALUES ('demo', $1, $2, $3, $4, $5, 'demo', $6, NOW() - $7 * INTERVAL '1 hour')`,
+      [type, actor, es.body, en.body, target, hoursAgo > 10, hoursAgo]);
   }
 }
 

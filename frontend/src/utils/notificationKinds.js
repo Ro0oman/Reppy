@@ -3,7 +3,7 @@ import {
 } from 'lucide-vue-next';
 
 // Icono y color de cada tipo de aviso. La página que abre la decide el servidor (`url`):
-// backend/utils/notifications.js, donde también está el título que lleva en el móvil.
+// backend/utils/notifications.js. Lo que dice está en backend/utils/notificationTexts.js.
 const KINDS = {
   LIKE: { icon: BicepsFlexed, color: 'text-amber-500' },
   COMMENT: { icon: MessageSquare, color: 'text-primary-500' },

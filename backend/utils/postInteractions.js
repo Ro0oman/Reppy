@@ -93,7 +93,7 @@ export async function notifyLike(viewerId, ownerId, date) {
     [ownerId, viewerId, date]
   );
   if (rowCount === 0) {
-    await createNotification(ownerId, 'LIKE', viewerId, 'le ha dado like a tu entrenamiento', date, ownerId);
+    await createNotification(ownerId, 'LIKE', { actorId: viewerId, targetId: date });
   }
 }
 
@@ -145,7 +145,7 @@ export async function notifyComment(viewerId, ownerId, date, summaryId) {
     'SELECT user_id FROM summary_comment_subscribers WHERE summary_id = $1 AND user_id <> $2', [summaryId, viewerId]);
   await createNotifications('COMMENT', viewerId, rows.map(({ user_id: userId }) => ({
     userId,
-    content: userId === ownerId ? 'ha comentado en tu publicación' : 'ha respondido en una publicación que sigues',
+    vars: { isOwner: userId === ownerId },
     targetId: date,
     targetUserId: ownerId,
   })));

@@ -5,7 +5,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { query, withTransaction } from './db.js';
 import { authenticate } from './middleware.js';
-import { parseText, RequestError, sendError } from './utils/input.js';
+import { parseLocale, parseText, RequestError, sendError } from './utils/input.js';
 import { ensureUsername } from './utils/username.js';
 import { createNotification } from './utils/notifications.js';
 import { generateReferralCode } from './utils/referralCode.js';
@@ -37,8 +37,13 @@ const generateToken = async (userId, isAdmin) => {
   return jwt.sign({ id: userId, is_admin: isAdmin, tv }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
 
-/** Lo que recibe el cliente al entrar, sea por Google, por contraseña o recién registrado. */
-const openSession = async (user) => {
+/**
+ * Lo que recibe el cliente al entrar, sea por Google, por contraseña o recién registrado.
+ * @param {unknown} currentLocale  idioma en que está viendo la app: se guarda para sus avisos
+ */
+const openSession = async (user, currentLocale) => {
+  const locale = parseLocale(currentLocale) ?? user.locale;
+  if (locale !== user.locale) await query('UPDATE users SET locale = $1 WHERE id = $2', [locale, user.id]);
   const token = await generateToken(user.id, user.is_admin);
   const { rows } = await query('SELECT post_slug FROM user_read_blogs WHERE user_id = $1', [user.id]);
   return {
@@ -54,6 +59,7 @@ const openSession = async (user) => {
       is_admin: user.is_admin,
       cha_xp: user.cha_xp,
       theme: user.theme,
+      locale,
       read_blogs: rows.map(r => r.post_slug)
     }
   };
@@ -91,7 +97,7 @@ const createAccount = async ({ id, name, email, passwordHash = null, referralCod
       [id, name, email, passwordHash, generateReferralCode()]);
     return { user: created, referrerId: await applyReferral(tx, id, referralCode) };
   });
-  if (referrerId) await createNotification(referrerId, 'FRIEND_ADDED', id, 'se ha unido con tu invitación y ya sois amigos');
+  if (referrerId) await createNotification(referrerId, 'FRIEND_ADDED', { actorId: id, vars: { invited: true } });
   return user;
 };
 
@@ -105,7 +111,7 @@ router.post('/google', oauthLimiter, async (req, res) => {
   }
 
   try {
-    const { token, referral_code: referralCode } = req.body || {};
+    const { token, referral_code: referralCode, locale } = req.body || {};
     const ticket = await client.verifyIdToken({ idToken: token, audience: process.env.GOOGLE_CLIENT_ID }).catch((error) => {
       console.warn('Google token rejected:', error.message);
       throw new RequestError(401, 'Invalid Google token');
@@ -139,7 +145,7 @@ router.post('/google', oauthLimiter, async (req, res) => {
     ensureUsername(user.id, user.name).catch(error => console.warn('No se pudo asignar username:', error.message));
 
     // `is_new_user` lo usa el cliente para medir el alta (evento `signup` de GA4) también con Google.
-    res.json({ ...await openSession(user), is_new_user: isNewUser });
+    res.json({ ...await openSession(user, locale), is_new_user: isNewUser });
   } catch (error) {
     sendError(res, error, 'Google login failed');
   }
@@ -148,7 +154,7 @@ router.post('/google', oauthLimiter, async (req, res) => {
 // Manual Signup
 router.post('/signup', signupLimiter, async (req, res) => {
   try {
-    const { password, referral_code: referralCode } = req.body || {};
+    const { password, referral_code: referralCode, locale } = req.body || {};
     const name = parseText(req.body?.name, { max: 50 });
     const email = parseText(req.body?.email, { max: 254 })?.toLowerCase();
     if (!name) throw authError(400, 'ERR_INVALID_NAME', 'Invalid name');
@@ -166,7 +172,7 @@ router.post('/signup', signupLimiter, async (req, res) => {
         throw error.code === UNIQUE_VIOLATION ? authError(400, 'ERR_USER_EXISTS', 'Email already exists') : error;
       });
     ensureUsername(user.id, user.name).catch(error => console.warn('No se pudo asignar username:', error.message));
-    res.json(await openSession(user));
+    res.json(await openSession(user, locale));
   } catch (error) {
     sendError(res, error, 'Signup failed');
   }
@@ -175,7 +181,7 @@ router.post('/signup', signupLimiter, async (req, res) => {
 // Manual Login
 router.post('/login', loginLimiter, async (req, res) => {
   try {
-    const { password } = req.body || {};
+    const { password, locale } = req.body || {};
     const email = parseText(req.body?.email);
     if (!email || typeof password !== 'string') throw authError(400, 'ERR_WRONG_PASSWORD', 'Email and password are required');
 
@@ -184,7 +190,7 @@ router.post('/login', loginLimiter, async (req, res) => {
     if (!user.password_hash) throw authError(401, 'ERR_GOOGLE_ONLY', 'This account uses Google Login');
     if (!await bcrypt.compare(password, user.password_hash)) throw authError(401, 'ERR_WRONG_PASSWORD', 'Incorrect password');
 
-    res.json(await openSession(user));
+    res.json(await openSession(user, locale));
   } catch (error) {
     sendError(res, error, 'Login failed');
   }

@@ -42,6 +42,9 @@ export const parseDay = (value) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(day) ? day : null;
 };
 
+/** Idioma de la app («es» o «en»), o null si es cualquier otra cosa. */
+export const parseLocale = (value) => (['es', 'en'].includes(value) ? value : null);
+
 /** Error que la ruta puede enseñar tal cual al usuario, con su código HTTP. */
 export class RequestError extends Error {
   constructor(status, message, extra = {}) {

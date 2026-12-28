@@ -1179,3 +1179,10 @@ UPDATE items SET description = 'Un giro extra en la ruleta de cada 4 horas.'
 CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
 -- Los seguidores se buscan por la segunda columna; el UNIQUE solo sirve para la primera.
 CREATE INDEX IF NOT EXISTS idx_friendships_user_2 ON friendships(user_id_2);
+
+-- Idioma en que cada persona usa la app, 'es' o 'en': en ese le llegan los avisos al móvil. NULL: aún
+-- no se sabe, y le llegan en español.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS locale VARCHAR(2);
+-- La campana enseña el aviso en el idioma de la pantalla: `content` está en español y `content_en`, en
+-- inglés. Los anteriores a esta columna solo se guardaron en español.
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS content_en TEXT;

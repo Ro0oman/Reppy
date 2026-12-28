@@ -16,23 +16,6 @@ import { sendPushNotification } from './pushNotifications.js';
  */
 const WINBACK_STAGES = [3, 7, 14];
 
-function buildMessage(name, stage, prevStreak, totalReps) {
-  const who = name || 'Atleta';
-  const streakHook = prevStreak >= 2;
-  if (stage === 3) {
-    return streakHook
-      ? `${who}, hace 3 días que no entrenas. Tenías una racha de ${prevStreak} días — aún estás a tiempo de retomarla. 💪`
-      : `${who}, hace 3 días que no entrenas. Una serie corta y vuelves al ruedo. 💪`;
-  }
-  if (stage === 7) {
-    return `${who}, una semana sin entrenar. Tus ${totalReps} reps en Reppy te esperan. ¡Vuelve a la barra!`;
-  }
-  // stage 14
-  return streakHook
-    ? `${who}, dos semanas fuera. Tu yo de ${prevStreak} días de racha no se rendiría. Vuelve hoy.`
-    : `${who}, dos semanas fuera. Un último empujón: retoma tu entrenamiento hoy.`;
-}
-
 // Length of the consecutive-day island that ends on the user's most recent rep
 // date = the streak they had when they stopped training.
 async function streakBeforeBreak(userId) {
@@ -69,13 +52,16 @@ export async function runWinbackReminders() {
     let sentCount = 0;
 
     for (const row of result.rows) {
-      const stage = row.days_inactive;
-      const prevStreak = await streakBeforeBreak(row.user_id);
       await sendPushNotification(row.user_id, {
-        title: '¿Te has perdido? 🏋️',
-        body: buildMessage(row.name, stage, prevStreak, row.total_reps || 0),
+        type: 'WINBACK',
+        vars: {
+          name: row.name,
+          days: row.days_inactive,
+          streak: await streakBeforeBreak(row.user_id),
+          reps: row.total_reps || 0,
+        },
+        url: '/dashboard?log=1',
         tag: 'WINBACK',
-        data: { url: '/dashboard?log=1', type: 'WINBACK', stage },
       });
       sentCount += 1;
     }

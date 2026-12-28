@@ -31,14 +31,7 @@ export async function runReferralReminders() {
     const sentIds = [];
 
     for (const row of result.rows) {
-      await sendPushNotification(row.user_id, {
-        title: '¡Gana 50 gemas gratis!',
-        body: 'Invita a amigos desde tu perfil, sección "Invita amigos", para ganar 50 gemas.',
-        data: {
-          url: '/profile',
-          type: 'REFERRAL_REMINDER'
-        }
-      });
+      await sendPushNotification(row.user_id, { type: 'REFERRAL_REMINDER', url: '/profile' });
       sentIds.push(row.user_id);
       sentCount += 1;
     }

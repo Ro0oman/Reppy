@@ -98,7 +98,7 @@ router.post('/', authenticate, economyLimiter, async (req, res) => {
       return row;
     });
 
-    await createNotification(rival.id, 'CHALLENGE_RECEIVED', challengerId, 'te ha enviado un reto de 24h ⚔️', challenge.id);
+    await createNotification(rival.id, 'CHALLENGE_RECEIVED', { actorId: challengerId, targetId: challenge.id });
     res.status(201).json(challenge);
   } catch (error) {
     sendError(res, error, 'Error al enviar el reto');
@@ -115,7 +115,7 @@ router.post('/:id/accept', authenticate, async (req, res) => {
        RETURNING *`, [challengeId(req), userId]);
     if (!challenge) throw new RequestError(404, 'Reto no encontrado o ya contestado');
 
-    await createNotification(challenge.challenger_id, 'CHALLENGE_ACCEPTED', userId, 'ha aceptado tu reto ⚔️ ¡Tenéis 24 horas!', challenge.id);
+    await createNotification(challenge.challenger_id, 'CHALLENGE_ACCEPTED', { actorId: userId, targetId: challenge.id });
     res.json(challenge);
   } catch (error) {
     sendError(res, error, 'Error al aceptar el reto');

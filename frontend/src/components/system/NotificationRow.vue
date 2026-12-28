@@ -7,7 +7,7 @@
     </span>
     <span class="min-w-0 flex-1">
       <span class="block text-[0.9375rem] leading-snug text-foreground">
-        <b v-if="notif.actor_name" class="font-semibold">{{ notif.actor_name }}</b> {{ notif.content }}
+        <b v-if="notif.actor_name" class="font-semibold">{{ notif.actor_name }}</b> {{ text }}
       </span>
       <span class="mt-0.5 block text-sm text-muted">{{ time }}</span>
     </span>
@@ -27,6 +27,8 @@ const props = defineProps({
 });
 const i18n = useI18nStore();
 const kind = computed(() => notificationKind(props.notif.type));
+// Los avisos antiguos solo están en español.
+const text = computed(() => i18n.pick({ es: props.notif.content, en: props.notif.content_en }));
 </script>
 
 <style scoped>

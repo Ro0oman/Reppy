@@ -17,7 +17,6 @@ El detalle de las auditorías sigue en `auditoria-2026-07-tasks.md` (`⏸️` es
 - [ ] **Recuperar la contraseña** por email, y verificar el email al registrarse. Es lo primero: hoy quien
       la olvida pierde la cuenta. Necesita un servicio de envío de correo.
 - [ ] **Página de privacidad** (qué se guarda, para qué y cómo borrarlo), enlazada en el pie y en el registro.
-- [ ] **Notificaciones en el idioma de cada persona**: ahora sus textos solo están en español.
 
 ## 3. Por decidir (Roman)
 

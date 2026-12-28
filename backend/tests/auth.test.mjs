@@ -100,6 +100,28 @@ test('Google: las altas a la vez salen bien en cualquier orden', opts, async () 
   }
 });
 
+test('al registrarse y al entrar se guarda el idioma de la app, y solo si es español o inglés', opts, async () => {
+  const saved = async (id) => (await row(id)).locale;
+  const { user } = (await signup({ email: mail('idioma'), locale: 'en' })).json;
+  assert.deepEqual([user.locale, await saved(user.id)], ['en', 'en']);
+
+  const enter = (locale) => api.call('POST', '/auth/login', { body: { email: mail('idioma'), password: 'contraseña1', locale } });
+  for (const locale of [undefined, null, 'fr', 'EN', ['es'], { es: 1 }]) {
+    const { status, json } = await enter(locale);
+    assert.deepEqual([status, json.user?.locale, await saved(user.id)], [200, 'en', 'en'], `${JSON.stringify(locale)} ni impide entrar ni cambia nada`);
+  }
+  assert.equal((await enter('es')).json.user.locale, 'es');
+  assert.equal(await saved(user.id), 'es');
+
+  const profile = { sub: `g3_${run}`, name: 'Gema', email: `gema3_${run}@gmail.test` };
+  for (const [sent, expected] of [[undefined, null], ['en', 'en'], [undefined, 'en'], ['es', 'es']]) {
+    assert.equal((await google(profile, { locale: sent })).json.user.locale, expected);
+    assert.equal(await saved(profile.sub), expected);
+  }
+  assert.equal((await google({ ...profile, sub: `g4_${run}`, email: `gema4_${run}@gmail.test` }, { locale: 'en' })).json.user.locale, 'en');
+  assert.equal(await saved(`g4_${run}`), 'en');
+});
+
 test('Google con el correo de una cuenta con contraseña lo explica y no toca la cuenta', opts, async () => {
   const owner = (await signup({ email: mail('con_clave') })).json.user.id;
   const { status, json } = await google({ sub: `g2_${run}`, name: 'Otra', email: mail('CON_CLAVE') });
